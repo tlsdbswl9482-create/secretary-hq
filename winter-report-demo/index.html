@@ -155,6 +155,43 @@
   .note b{color:var(--burg)}
   .divider{height:1px; background:var(--line); margin:10px 0}
 
+  /* ── 빠른 점프 칩 ─────────────────────────── */
+  .jump{
+    position:sticky; top:-14px; z-index:6; display:flex; flex-wrap:wrap; gap:5px;
+    padding:9px 2px 9px; margin:-4px -2px 8px;
+    background:linear-gradient(#FBF7F0 82%, rgba(251,247,240,.92));
+  }
+  .jump::-webkit-scrollbar{display:none}
+  .jump button{
+    border:1px solid var(--edge); background:#fff; color:var(--body); border-radius:20px;
+    padding:5px 10px; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap;
+  }
+  .jump button:active{background:var(--burg); color:#fff; border-color:var(--burg)}
+  .jump button.key{border-color:#E3C9C6; background:#FDF3F1; color:var(--burg)}
+  .card{scroll-margin-top:58px}
+
+  /* ── 단원 점수 표 ─────────────────────────── */
+  .utable .uhead{display:grid; grid-template-columns:1fr 54px 54px; gap:6px; color:var(--faint); margin-bottom:5px; font-size:10px}
+  .utable .urow{display:grid; grid-template-columns:1fr 54px 54px; gap:6px; align-items:center; margin-bottom:5px}
+  .utable .urow .uname{color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11.5px}
+  .utable .urow .uname i{font-style:normal; color:var(--faint); margin-right:4px; font-size:10px}
+  .utable .urow input{padding:5px 6px; font-size:11.5px}
+  .utable .urow.today .uname{color:var(--burg); font-weight:700}
+  .utable .urow.future .uname{color:var(--faint)}
+  .utable .urow .st{font-size:10px; color:var(--faint); text-align:center; line-height:1.9}
+  .utable .urow .st.today{color:#fff; background:var(--burg); border-radius:9px}
+
+  /* ── 과정·단원 관리 ───────────────────────── */
+  .cblock{border:1px solid var(--edge); border-radius:10px; padding:10px; margin-bottom:10px; background:#FDFBF7}
+  .cblock .crow{display:grid; grid-template-columns:1fr 92px 34px; gap:6px; align-items:center; margin-bottom:5px}
+  .cblock .crow.unit{grid-template-columns:118px 1fr 34px}
+  .cblock .crow input{padding:5px 7px; font-size:11.5px}
+  .cblock .crow .ucount{font-size:10.5px; color:var(--faint); text-align:right}
+  @media (max-width:900px){
+    .jump{top:-14px}
+    .card{scroll-margin-top:54px}
+  }
+
   /* ── toast / modal ────────────────────────── */
   #toast{
     position:fixed; left:50%; bottom:26px; transform:translate(-50%,20px);
@@ -216,6 +253,7 @@
     <button class="btn primary" id="btnPng">⬇ 이 학생 PNG 저장</button>
     <button class="btn" id="btnAll">🗂 반 전체 ZIP</button>
     <button class="btn" id="btnSheet">📤 시트에도 저장</button>
+    <button class="btn ghost" id="btnCourses" title="과정·단원 관리">📚</button>
     <button class="btn ghost" id="btnSettings" title="연결 설정">⚙</button>
   </div>
 </header>
@@ -260,6 +298,22 @@
       <button class="btn ghost" id="cfgClear">초기화</button>
       <button class="btn" id="cfgClose">닫기</button>
       <button class="btn primary" id="cfgSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 과정 · 단원 관리 -->
+<div class="modal" id="mCourses">
+  <div class="box">
+    <h2>📚 과정 · 단원 관리</h2>
+    <p class="lead">과정마다 단원 개수가 달라도 <b>그래프 가로 눈금이 단원 수에 맞춰</b> 자동으로 늘고 줄어요. 여기서 고친 목록은 이 브라우저에 저장되고, 위 입력 패널의 <b>대단원 · 소단원 · 단원테스트 단원</b> 드롭다운에 바로 반영돼요.</p>
+    <div id="courseList"></div>
+    <div style="display:flex; gap:8px; margin-top:4px">
+      <button class="btn sm" id="addCourse">＋ 과정 추가</button>
+      <button class="btn sm ghost" id="resetCourses">기본 단원 목록으로 되돌리기</button>
+    </div>
+    <div class="foot">
+      <button class="btn primary" id="coursesClose">닫기</button>
     </div>
   </div>
 </div>
@@ -499,6 +553,50 @@ const LW = LX1 - LX0, RW = RX1 - RX0;
 const HEADER_H = 144, NAME_BAR_H = 96, BODY_LEAD = 28;
 const SEC_TITLE_H = 38, SEC_NUM_R = 13, SEC_NUM_DX = 38;
 
+/* ── 개별 오답번호: 카드 폭에 맞춰 여러 줄로 ─────────────── */
+const W_LINE_H = 22;
+function clipEllipsis(s, fnt, maxw){
+  let out = String(s);
+  if (tw(out, fnt) <= maxw) return out;
+  while (out.length > 1 && tw(out + '…', fnt) > maxw) out = out.slice(0, -1);
+  return out + '…';
+}
+function wrongPlan(d, x0, x1, fLblSize = 14, fValSize = 17, maxLines = 3, lineH = W_LINE_H){
+  const txt = (d.wrong_answers || '').trim();
+  const f_lbl = F('500', fLblSize), f_val = F('500', fValSize);
+  const lbl = '개별 오답번호';
+  const textX = x0 + 30 + tw(lbl, f_lbl) + 16;
+  const textW = Math.max(60, (x1 - 22) - textX);
+  let lines = txt ? wrap(txt, f_val, textW).filter(x => x.trim() !== '') : [];
+  if (lines.length > maxLines){
+    lines = lines.slice(0, maxLines);
+    lines[maxLines - 1] = clipEllipsis(lines[maxLines - 1], f_val, textW);
+  }
+  const wmax = lines.reduce((a, ln) => Math.max(a, tw(ln, f_val)), 0);
+  return {txt, f_lbl, f_val, lbl, textX, textW, lines, n: lines.length, lineH, wmax};
+}
+
+/* ── 그래프 X축 눈금 라벨 (단원 수가 달라도 겹치지 않게) ───────
+   같은 글자 크기를 모든 단원에 쓰고, 단어 중간에서 끊기지 않는 선에서
+   가장 큰 크기를 고른다. (앞번호 “4. ”는 그래프에서 뺀다) */
+const XL_LH = 17.5;
+function chartLabels(names, maxw){
+  const clean = names.map(stripUnitNo);
+  for (const sz of [15, 14, 13, 12, 11]){
+    const f = F('500', sz);
+    const tokensOk = clean.every(t => t.split(' ').every(w => !w || tw(w, f) <= maxw));
+    const plans = clean.map(t => wrap(t, f, maxw));
+    if (tokensOk && plans.every(l => l.length <= 2)) return {font: f, plans, size: sz, lines: 2};
+  }
+  const f = F('500', 11);
+  const plans = clean.map(t => {
+    let l = wrap(t, f, maxw);
+    if (l.length > 3){ l = l.slice(0, 3); l[2] = clipEllipsis(l[2], f, maxw); }
+    return l;
+  });
+  return {font: f, plans, size: 11, lines: 3};
+}
+
 function dLayoutFull(d, slackL = 0, slackR = 0){
   const g = {};
   g.CARD_TOP = M;
@@ -517,14 +615,20 @@ function dLayoutFull(d, slackL = 0, slackR = 0){
   const M_BOT = M_TOP + M_H;
   const S2 = M_BOT + (30 + 0.25*slackL); g.S2 = S2;
   const HW_TOP = S2 + SEC_TITLE_H;
-  const ROW_H = 54 + (0.45*slackL)/Math.max(1, d.homework.length);
+  /* 교재 수(2~3권)에 상관없이 줄 높이는 54~66 사이로만 늘리고,
+     남는 여백은 카드 위·아래에 반씩 넣어 균형을 맞춘다. */
+  const nHw = Math.max(1, d.homework.length);
+  const ROW_H = Math.min(66, 54 + (0.45*slackL)/nHw);
   g.HW_TOP = HW_TOP; g.ROW_H = ROW_H;
-  const rows_top = HW_TOP + 12; g.rows_top = rows_top;
-  const wrong = !!(d.wrong_answers || '').trim();
-  const W_ZONE = wrong ? 52 : 0;
+  const wp = wrongPlan(d, LX0, LX1);
+  g.WRONG = wp;
+  const W_ZONE = wp.n ? Math.max(52, wp.n*wp.lineH + 26) : 0;
+  const padExtra = Math.max(0, 0.45*slackL - Math.max(0, ROW_H - 54)*nHw);
+  const padTop = 12 + padExtra/2;
+  const rows_top = HW_TOP + padTop; g.rows_top = rows_top;
   const rows_bot = rows_top + ROW_H*d.homework.length;
-  g.rows_bot = rows_bot; g.W_ZONE = W_ZONE;
-  g.L_BOT = rows_bot + (wrong ? W_ZONE + 8 : 12);
+  g.rows_bot = rows_bot; g.W_ZONE = W_ZONE; g.pad_top = padTop;
+  g.L_BOT = rows_bot + (wp.n ? W_ZONE + 8 : 8) + 12 + padExtra/2;
 
   const S3 = BODY_TOP; g.S3 = S3;
   const TS_TOP = S3 + SEC_TITLE_H, TS_H = 96;
@@ -534,10 +638,21 @@ function dLayoutFull(d, slackL = 0, slackR = 0){
   const CAP_H = 44, HEAD_ZONE = 26;
   const PLOT_TOP = CH_TOP + CAP_H;
   const Y100 = PLOT_TOP + HEAD_ZONE;
-  const PLOT_H = 186 + 0.60*slackR;
+  /* 단원 목록 개수만큼 가로 눈금을 나누고, 라벨은 최대 2줄로 줄바꿈 */
+  const chartUnits = (d.test && d.test.units) || [];
+  const PX0 = RX0 + 54, PX1 = RX1 - 26;
+  const gw = (PX1 - PX0)/Math.max(1, chartUnits.length);
+  const XL = chartLabels(chartUnits.map(u => u.name), gw - 6);
+  const xlab = XL.plans;
+  const labelLines = xlab.reduce((a, x) => Math.max(a, x.length), 0);
+  const labelH = labelLines*XL_LH;
+  g.xlabFont = XL.font; g.xlab = xlab; g.labelH = labelH; g.PX0 = PX0; g.PX1 = PX1; g.gw = gw;
+  const TAG_H = 22;
+  const labelExtra = Math.max(0, (10 + labelH + 8 + TAG_H + 10) - 64);
+  const PLOT_H = Math.max(140, 186 + 0.60*slackR - labelExtra);
   const BASE_Y = Y100 + PLOT_H;
   g.PLOT_TOP = PLOT_TOP; g.Y100 = Y100; g.PLOT_H = PLOT_H; g.BASE_Y = BASE_Y;
-  const CH_BOT = BASE_Y + 64; g.CH_BOT = CH_BOT;
+  const CH_BOT = BASE_Y + 10 + labelH + 8 + TAG_H + 12; g.CH_BOT = CH_BOT; g.TAG_H = TAG_H;
   const comment = !!(d.comment || '').trim();
   const S4 = CH_BOT + (30 + 0.25*slackR); g.S4 = S4;
   const C_TOP = S4 + SEC_TITLE_H;
@@ -640,17 +755,17 @@ function buildDailyFull(d){
 
   /* ② 과제 · 개별오답 */
   const HW_TOP = g.HW_TOP, rows_top = g.rows_top, ROW_H = g.ROW_H, rows_bot = g.rows_bot;
-  const W_ZONE = g.W_ZONE, wrong = !!(d.wrong_answers || '').trim();
-  const HW_BOT = rows_bot + (wrong ? W_ZONE + 8 : 12);
+  const W_ZONE = g.W_ZONE, wp = g.WRONG;
+  const HW_BOT = rows_bot + (wp.n ? W_ZONE + 8 : 8);
   s.r(LX0, HW_TOP, LX1, HW_BOT, 16, {fill:COL.WHITE, outline:COL.CARD_LINE, width:1.5});
   d.homework.forEach((h, k) => { s.circle(LX0 + 45, rows_top + ROW_H*k + ROW_H/2, 13, {fill:COL.TINT}); });
   for (let k = 1; k < d.homework.length; k++) s.hline(LX0 + 22, LX1 - 22, rows_top + ROW_H*k, [241,233,226]);
-  if (wrong){
+  if (wp.n){
     s.hline(LX0 + 22, LX1 - 22, rows_bot, [241,233,226]);
-    const w_lbl = '개별 오답번호';
-    const wpw = tw(d.wrong_answers, f_w_val) + 34;
-    const wpx0 = LX0 + 30 + tw(w_lbl, f_w_lbl) + 16;
-    s.r(wpx0, rows_bot + W_ZONE/2 - 17, wpx0 + wpw, rows_bot + W_ZONE/2 + 17, 17, {fill:COL.TINT});
+    const blockH = wp.n*wp.lineH;
+    const blockTop = rows_bot + (W_ZONE - blockH)/2;
+    g.WRONG_TOP = blockTop;
+    s.r(wp.textX - 10, blockTop - 5, wp.textX - 10 + Math.min(wp.textW, wp.wmax + 22), blockTop + blockH + 5, 9, {fill:COL.TINT});
   }
 
   /* ③ 단원테스트 */
@@ -661,8 +776,8 @@ function buildDailyFull(d){
   const STAT_W = 108;
   const stats = [['내 점수', test.mine, true], ['반평균', test.avg, false], ['최고점', test.top, false]];
   const STAT_X0 = RX1 - 22 - STAT_W*stats.length;
-  const PX0 = RX0 + 54, PX1 = RX1 - 26;
-  const gw = (PX1 - PX0)/units.length;
+  const PX0 = g.PX0, PX1 = g.PX1;
+  const gw = g.gw;
   const centers = units.map((_, i) => PX0 + gw*(i + 0.5));
   const GRID_VALS = [0, 25, 50, 75, 100];
   const yval = v => BASE_Y - (BASE_Y - Y100)*v/100.0;
@@ -707,9 +822,10 @@ function buildDailyFull(d){
   });
   units.forEach((u, i) => {
     if (u.state !== 'today') return;
+    const tagY = BASE_Y + 10 + g.labelH + 8;
     const tw_ = tw('오늘', f_today) + 22;
     const px0_ = centers[i] - tw_/2;
-    s.r(px0_, BASE_Y + 34, px0_ + tw_, BASE_Y + 56, 11, {fill:COL.BURGUNDY});
+    s.r(px0_, tagY, px0_ + tw_, tagY + g.TAG_H, 11, {fill:COL.BURGUNDY});
   });
 
   const leg_y = CH_TOP + 14, leg_ly = leg_y + 10;
@@ -769,7 +885,7 @@ function buildDailyFull(d){
     }
   });
 
-  s.sectionLabel(LX0, LX1, g.S2, '과제 · 개별오답', d.homework_note || null, 2,
+  s.sectionLabel(LX0, LX1, g.S2, '과제 · 개별오답', null, 2,
                  {f_title:f_sec, f_note:f_sec_sub, num_r:SEC_NUM_R, num_dx:SEC_NUM_DX});
   d.homework.forEach(([name, val], k) => {
     const cyc = rows_top + ROW_H*k + ROW_H/2;
@@ -777,10 +893,11 @@ function buildDailyFull(d){
     s.t(LX0 + 70, cyc, name, f_hw_name, COL.INK, 'lm');
     s.t(LX1 - 30, cyc, val, f_hw_val, COL.BODY, 'rm');
   });
-  if (wrong){
-    const cyw = rows_bot + W_ZONE/2;
-    s.t(LX0 + 30, cyw, '개별 오답번호', f_w_lbl, COL.MUTED, 'lm');
-    s.t(LX0 + 30 + tw('개별 오답번호', f_w_lbl) + 16 + 17, cyw + 1, d.wrong_answers, f_w_val, COL.BURGUNDY, 'lm');
+  if (wp.n){
+    const blockH = wp.n*wp.lineH;
+    const blockTop = g.WRONG_TOP;
+    s.t(LX0 + 30, blockTop + blockH/2, wp.lbl, wp.f_lbl, COL.MUTED, 'lm');
+    wp.lines.forEach((ln, k) => s.t(wp.textX, blockTop + wp.lineH*k + wp.lineH/2, ln, wp.f_val, COL.BURGUNDY, 'lm'));
   }
 
   s.sectionLabel(RX0, RX1, g.S3, '단원테스트', null, 3, {f_title:f_sec, f_note:f_sec_sub, num_r:SEC_NUM_R, num_dx:SEC_NUM_DX});
@@ -808,18 +925,14 @@ function buildDailyFull(d){
     s.line(p_, leg_ly, Math.min(p_ + 5, leg_avg_x + 20), leg_ly, COL.AVG_LINE, 2);
   s.t(leg_avg_x + 27, leg_y, '반 평균', f_leg, COL.MUTED, 'la');
   GRID_VALS.forEach(v => s.t(PX0 - 12, yval(v), String(v), f_grid, [198,189,178], 'rm'));
+  const tagY = BASE_Y + 10 + g.labelH + 8;
   units.forEach((u, i) => {
     const c = centers[i];
-    const f_xl = fit(u.name, '500', 15, gw - 8, 12);
-    if (u.state === 'future'){
-      s.t(c, BASE_Y + 8, u.name, f_xl, [190,181,170], 'ma');
-      s.t(c, BASE_Y + 34, '(예정)', f_future, COL.FAINT, 'ma');
-    } else if (u.state === 'today'){
-      s.t(c, BASE_Y + 8, u.name, f_xl, COL.BURGUNDY, 'ma');
-      s.t(c, BASE_Y + 48, '오늘', f_today, COL.WHITE, 'mm');
-    } else {
-      s.t(c, BASE_Y + 8, u.name, f_xl, COL.BODY, 'ma');
-    }
+    const lines = g.xlab[i];
+    const col = u.state === 'future' ? [190,181,170] : (u.state === 'today' ? COL.BURGUNDY : COL.BODY);
+    lines.forEach((ln, k) => s.t(c, BASE_Y + 8 + XL_LH*k, ln, g.xlabFont, col, 'ma'));
+    if (u.state === 'future') s.t(c, tagY + g.TAG_H/2, '(예정)', f_future, COL.FAINT, 'mm');
+    else if (u.state === 'today') s.t(c, tagY + g.TAG_H/2, '오늘', f_today, COL.WHITE, 'mm');
   });
   units.forEach((u, i) => {
     if (u.mine === null || u.mine === undefined) return;
@@ -849,9 +962,10 @@ function dLayoutCompact(d){
 
   const banner_h = 112, name_h = 80, lead = 20, sec = 34, foot = 72;
   const hw = d.homework;
-  const row_h = 47, hw_pad_top = 10, w_zone = 44;
-  const wrong = !!(d.wrong_answers || '').trim();
-  const hw_h = hw_pad_top + row_h*hw.length + (wrong ? w_zone + 6 : 10);
+  const row_h = 47, hw_pad_top = 10;
+  const wp = wrongPlan(d, rx0, rx1, 13, 16, 2, 20);
+  const w_zone = wp.n ? Math.max(44, wp.n*wp.lineH + 20) : 0;
+  const hw_h = hw_pad_top + row_h*hw.length + (wp.n ? w_zone + 6 : 10);
   const comment = (d.comment || '').trim();
   const f_body = F('400', 20);
   const cmt_lines = comment ? wrap(comment, f_body, (rx1 - rx0) - 28 - 30) : [];
@@ -903,7 +1017,7 @@ function dLayoutCompact(d){
     BANNER_H:banner_h, CARD_TOP:card_top, BANNER_BOT:banner_bot,
     NAME_TOP:name_top, NAME_BOT:name_bot, BODY_TOP:body_top, SEC:sec,
     BODY_BOT:body_bot, CARD_BOT:body_bot + foot, FOOT:foot,
-    W_ZONE_ROW:w_zone, CMT_LINES:cmt_lines,
+    W_ZONE_ROW:w_zone, CMT_LINES:cmt_lines, WRONG:wp,
   });
   g.H = g.CARD_BOT + m;
   return g;
@@ -918,7 +1032,7 @@ function buildDailyCompact(d){
   const name_top = g.NAME_TOP, name_bot = g.NAME_BOT;
   const body_bot = g.BODY_BOT, card_bot = g.CARD_BOT, pad = g.PAD;
   const hw = d.homework;
-  const wrong = (d.wrong_answers || '').trim();
+  const wp = g.WRONG;
   const comment = (d.comment || '').trim();
 
   const f_eyebrow = F('500',14), f_title = F('700',31), f_course = F('500',18),
@@ -1003,11 +1117,12 @@ function buildDailyCompact(d){
   s.r(rx0, hw_top, rx1, hw_bot, 16, {fill:COL.WHITE, outline:COL.CARD_LINE, width:1.5});
   hw.forEach((_, k) => s.circle(rx0 + 45, rows_top + row_h*k + row_h/2, 13, {fill:COL.TINT}));
   for (let k = 1; k < hw.length; k++) s.hline(rx0 + 22, rx1 - 22, rows_top + row_h*k, [241,233,226]);
-  if (wrong){
+  if (wp.n){
     s.hline(rx0 + 22, rx1 - 22, rows_bot, [241,233,226]);
-    const cyw = rows_bot + w_zone/2, lbl = '개별 오답번호', lvlw = tw(lbl, f_w_lbl);
-    const wpx0 = rx0 + 30 + lvlw + 16, wpw2 = tw(wrong, f_w_val) + 34;
-    s.r(wpx0, cyw - 16, wpx0 + wpw2, cyw + 16, 16, {fill:COL.TINT});
+    const blockH = wp.n*wp.lineH;
+    const blockTop = rows_bot + (w_zone - blockH)/2;
+    g.WRONG_TOP = blockTop;
+    s.r(wp.textX - 10, blockTop - 4, wp.textX - 10 + Math.min(wp.textW, wp.wmax + 20), blockTop + blockH + 4, 8, {fill:COL.TINT});
   }
 
   /* ③ 관리 코멘트 */
@@ -1066,7 +1181,7 @@ function buildDailyCompact(d){
     }
   });
 
-  s.sectionLabel(rx0, rx1, g.S2, '과제 · 개별오답', d.homework_note || null, 2, {
+  s.sectionLabel(rx0, rx1, g.S2, '과제 · 개별오답', null, 2, {
     f_title:f_sec, f_note:f_sec_sub, num_r:12.5, num_dx:36, cy_off:13,
     title_dy:0, note_dy:6, note_gap:14, note_tgap:9, rule_color:[235,226,215]});
   hw.forEach(([name, val], k) => {
@@ -1076,10 +1191,11 @@ function buildDailyCompact(d){
     s.t(rx0 + 70, cyc, name, f_n, COL.INK, 'lm');
     s.t(rx1 - 30, cyc, val, f_hw_val, COL.BODY, 'rm');
   });
-  if (wrong){
-    const cyw = rows_bot + w_zone/2;
-    s.t(rx0 + 30, cyw, '개별 오답번호', f_w_lbl, COL.MUTED, 'lm');
-    s.t(rx0 + 30 + tw('개별 오답번호', f_w_lbl) + 16 + 17, cyw + 1, wrong, f_w_val, COL.BURGUNDY, 'lm');
+  if (wp.n){
+    const blockH = wp.n*wp.lineH;
+    const blockTop = g.WRONG_TOP;
+    s.t(rx0 + 30, blockTop + blockH/2, wp.lbl, wp.f_lbl, COL.MUTED, 'lm');
+    wp.lines.forEach((ln, k) => s.t(wp.textX, blockTop + wp.lineH*k + wp.lineH/2, ln, wp.f_val, COL.BURGUNDY, 'lm'));
   }
 
   if (comment){
@@ -1381,6 +1497,40 @@ const CLASS_TABS = ['1반_SB','2반_A1','3반_A2','4반_B1','5반_B2','6반_C1',
 const CLASS_NAME = {'1반_SB':'중1 의특 SB','2반_A1':'중1 의특 A1','3반_A2':'중1 의특 A2',
   '4반_B1':'중1 의특 B1','5반_B2':'중1 의특 B2','6반_C1':'중1 의특 C1','7반_C2':'중1 의특 C2'};
 
+/* ── 과정 · 단원 목록 (기본값: 공통수학1 10단원) ─────────
+   ★ 이 목록이 그래프 가로 눈금 수를 정한다. ⚙ 옆 📚 에서 직접 고칠 수 있다. */
+const DEFAULT_COURSES = [
+  { id:'common1', name:'공통수학1', units:[
+    {major:'Ⅰ. 다항식',        minor:'1. 다항식의 연산'},
+    {major:'Ⅰ. 다항식',        minor:'2. 나머지정리'},
+    {major:'Ⅰ. 다항식',        minor:'3. 인수분해'},
+    {major:'Ⅱ. 방정식과 부등식', minor:'4. 복소수'},
+    {major:'Ⅱ. 방정식과 부등식', minor:'5. 이차방정식'},
+    {major:'Ⅱ. 방정식과 부등식', minor:'6. 이차함수'},
+    {major:'Ⅱ. 방정식과 부등식', minor:'7. 여러 가지 방정식'},
+    {major:'Ⅱ. 방정식과 부등식', minor:'8. 부등식'},
+    {major:'Ⅲ. 경우의 수',      minor:'9. 경우의 수'},
+    {major:'Ⅳ. 행렬',          minor:'10. 행렬'}
+  ]}
+];
+const cloneCourses = () => JSON.parse(JSON.stringify(DEFAULT_COURSES));
+const courseOf = (c) => (state.courses || []).find(x => x.id === c.courseId) || state.courses[0];
+const courseUnits = (c) => ((courseOf(c) || {}).units) || [];
+
+/* 오늘 본 단원의 위치(0부터). 과정 단원 목록에서 찾고, 없으면 단원명으로 맞춘다. */
+function unitIdxOf(c){
+  const units = courseUnits(c);
+  let i = Number.isInteger(c.testIdx) ? c.testIdx : null;
+  if (i !== null && (i < 0 || i >= units.length)) i = null;
+  if (i === null){
+    const f = units.findIndex(u => u.minor === c.testUnit);
+    i = f >= 0 ? f : null;
+  }
+  return i;
+}
+const stripUnitNo = s => String(s || '').replace(/^\s*\d+\s*[.)]\s*/, '');
+const numOrNull = v => (v === '' || v == null || isNaN(Number(v))) ? null : Number(v);
+
 const todayStr = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -1389,13 +1539,12 @@ const todayStr = () => {
 function baseClass(tab, teacher){
   return {
     tab, name: CLASS_NAME[tab] || tab, teacher: teacher || '',
-    badge: '예비 중1 선행반 (가칭)', date: todayStr(), course: '공통수학1 (기본)',
-    major: 'Ⅱ. 방정식과 부등식', minor: '1. 복소수 개념·유형', page: 'p.62~67',
+    badge: '예비 중1 선행반 (가칭)', date: todayStr(),
+    courseId:'common1', course:'공통수학1',
+    major: 'Ⅱ. 방정식과 부등식', minor: '4. 복소수 개념·유형', page: 'p.62~67',
     hw: [{n:'정석 유제',v:'p.68~71'},{n:'RPM',v:'p.45~48 B단계'},{n:'정석 연습문제',v:'3-1~6'}],
-    hwNote: '교재 2~3권 · 권마다 따로',
-    hasTest: true, testUnit: '4. 복소수', testAvg: 78, testTop: 95,
-    units: [{name:'1. 다항식의 연산', avg:74},{name:'2. 나머지정리', avg:76},{name:'3. 인수분해', avg:71}],
-    nextUnit: '5. 이차방정식',
+    hasTest: true, testUnit: '4. 복소수', testIdx: 3, testAvg: 78, testTop: 95,
+    unitAvg: [74,76,71,null,null,null,null,null,null,null],
     students: [],
     weekly: {
       weekNo: 4, items: 10, minutes: 20, rangeNow: '중3-1', rangeTrack: '대수',
@@ -1412,7 +1561,7 @@ function baseClass(tab, teacher){
 function sampleStudent(name, o = {}){
   return Object.assign({
     name, note:'가상 예시', attend:'출석', hw:95, wrongDone:'완료', wrong:'', score:'', comment:'',
-    units:[null,null,null], wscores:{}, wcomment:'전반적인 중등 개념 이해도가 양호합니다. 이번 주 오답 단원만 가볍게 복습해 주시면 좋겠습니다.'
+    units:[], wscores:{}, wcomment:'전반적인 중등 개념 이해도가 양호합니다. 이번 주 오답 단원만 가볍게 복습해 주시면 좋겠습니다.'
   }, o);
 }
 
@@ -1421,19 +1570,48 @@ function seedData(){
   CLASS_TABS.forEach((tab, i) => { classes[tab] = baseClass(tab, i === 0 ? '김선생T' : ''); });
   const c1 = classes['1반_SB'];
   c1.students = [
-    sampleStudent('김가상', {hw:95, wrong:'쎈 #112, #118', score:92, units:[82,88,76],
+    sampleStudent('김가상', {hw:95, wrong:'쎈 #112, #118', score:92, uScores:[82,88,76],
       comment:'계산 실수 1문항만 보완하면 좋아요', wscores:{1:70,2:90,3:85,4:80}}),
-    sampleStudent('이예시', {hw:88, wrongDone:'미완료', score:'', units:[78,null,null],
+    sampleStudent('이예시', {hw:88, wrongDone:'미완료', score:'', uScores:[78],
       comment:'합류 첫 주라 개념 정리에 집중했어요. 다음 시간 단원테스트를 봐요.',
       wscores:{1:64,2:72}}),
-    sampleStudent('박테스트', {hw:100, wrong:'RPM #45', score:76, units:[70,74,68],
+    sampleStudent('박테스트', {hw:100, wrong:'RPM #45', score:76, uScores:[70,74,68],
       comment:'오답 정리까지 잘 마쳤어요', wscores:{1:55,2:60,4:60},
       wcomment:'기본 계산은 안정적이에요. 이번 주는 도형 단원 문제를 조금 더 풀어 보면 좋겠습니다.'})
   ];
   return classes;
 }
 
-let state = { tab:'daily', clsTab:'1반_SB', stuIdx:0, classes: seedData() };
+/* v1(단원 3칸 고정) 저장값을 v2(과정 단원 목록)로 옮긴다. */
+function migrateState(saved){
+  if (!saved) return;
+  if (!Array.isArray(saved.courses) || !saved.courses.length) saved.courses = cloneCourses();
+  const courses = saved.courses;
+  const findUnit = (courseId, name) => {
+    const co = courses.find(x => x.id === courseId) || courses[0];
+    const list = (co && co.units) || [];
+    const i = list.findIndex(u => u.minor === name);
+    return i >= 0 ? i : 0;
+  };
+  Object.values(saved.classes || {}).forEach(c => {
+    if (!c || typeof c !== 'object') return;
+    if (!c.courseId) c.courseId = 'common1';
+    if (!Array.isArray(c.unitAvg)) c.unitAvg = [];
+    if (Array.isArray(c.units) && c.units.length){          // v1: [{name, avg}, ...]
+      c.units.forEach((u, i) => { c.unitAvg[i] = numOrNull(u && u.avg); });
+      if (c.testIdx === undefined && c.testUnit) c.testIdx = findUnit(c.courseId, c.testUnit);
+      delete c.units;
+    }
+    if (c.testIdx === undefined && c.testUnit) c.testIdx = findUnit(c.courseId, c.testUnit);
+    delete c.hwNote; delete c.nextUnit;
+    (c.students || []).forEach(s => {
+      if (Array.isArray(s.units)){ s.uScores = s.units.map(numOrNull); delete s.units; }
+      if (!Array.isArray(s.uScores)) s.uScores = [];
+    });
+  });
+}
+
+let state = { tab:'daily', clsTab:'1반_SB', stuIdx:0, courses: cloneCourses(), classes: seedData() };
 let cfg = { url:'', pw:'', sheet:DEFAULT_SHEET, tab:'📅 수업_아카이브' };
 let lastPayload = null;
 
@@ -1442,11 +1620,13 @@ try{
   if (raw){
     const saved = JSON.parse(raw);
     if (saved && saved.classes && saved.classes['1반_SB']){
+      migrateState(saved);
       state = Object.assign(state, saved);
       if (saved._cfg) cfg = Object.assign(cfg, saved._cfg);
     }
   }
 }catch(e){ console.warn('저장된 값 불러오기 실패', e); }
+if (!Array.isArray(state.courses) || !state.courses.length) state.courses = cloneCourses();
 
 let saveTimer = null;
 function persist(){
@@ -1462,22 +1642,24 @@ const curStu = () => cls().students[state.stuIdx] || null;
 
 /* ── 렌더 데이터 ─────────────────────────────── */
 function dailyData(c, s){
-  const hasTest = !!c.hasTest && (c.testUnit || '').trim() !== '';
+  const ti = unitIdxOf(c);
+  const units = courseUnits(c);
+  const hasTest = !!c.hasTest && ti !== null && (c.testUnit || '').trim() !== '';
   const sc = (s.score === '' || s.score == null) ? null : Number(s.score);
-  const units = [];
-  c.units.forEach((u, i) => {
-    const v = s.units && s.units[i] !== '' && s.units[i] != null ? Number(s.units[i]) : null;
-    units.push({name:u.name, mine:v, avg:(u.avg === '' || u.avg == null) ? null : Number(u.avg), state:'past'});
-  });
-  if (hasTest){
-    units.push({name:c.testUnit, mine:sc, avg:(c.testAvg === '' ? null : Number(c.testAvg)), state:'today'});
-    if ((c.nextUnit || '').trim()) units.push({name:c.nextUnit, mine:null, avg:null, state:'future'});
-  }
+  const uScores = Array.isArray(s.uScores) ? s.uScores : [];
+  const uAvg = Array.isArray(c.unitAvg) ? c.unitAvg : [];
+  /* 과정 단원 목록 전체를 그래프 눈금으로 쓴다 (오늘 이전=지난 회차, 오늘=강조, 이후=예정) */
+  const chart = units.map((u, i) => ({
+    name: u.minor,
+    mine: (i === ti) ? sc : numOrNull(uScores[i]),
+    avg: numOrNull(uAvg[i]),
+    state: (ti !== null && i > ti) ? 'future' : (i === ti ? 'today' : 'past')
+  }));
   const test = (hasTest && sc !== null) ? {
     unit: c.testUnit, mine: sc,
     avg: (c.testAvg === '' ? 0 : Number(c.testAvg)),
     top: (c.testTop === '' ? 0 : Number(c.testTop)),
-    units
+    units: chart
   } : null;
   return {
     eyebrow:'겨울학기 일일문자', title:'겨울학기 수업 리포트',
@@ -1488,7 +1670,6 @@ function dailyData(c, s){
              ['과제율', (s.hw === '' || s.hw == null) ? '—' : `${s.hw}%`, null],
              ['오답완료여부', s.wrongDone || '완료', (s.wrongDone || '완료') === '완료' ? 'check' : null]],
     homework: c.hw.filter(h => (h.n || '').trim() !== '').map(h => [h.n, h.v]),
-    homework_note: c.hwNote || '',
     wrong_answers: s.wrong || '',
     test,
     comment: s.comment || '',
@@ -1583,95 +1764,144 @@ function renderPanel(){
   panel.innerHTML = state.tab === 'daily' ? dailyPanelHTML() : weeklyPanelHTML();
 }
 
+function jumpBar(kind){
+  const items = kind === 'daily'
+    ? [['sec1','① 반·수업'],['sec2','② 진도'],['sec3','③ 숙제'],['sec4','④ 단원테스트'],['sec5','⑤ 누적 그래프'],['sec6','⑥ 학생별 기록', 1]]
+    : [['sec1','① 이번 주 시험'],['sec2','② 주차별 점수'],['sec3','③ 학생별 기록', 1]];
+  return `<div class="jump">${items.map(([id, label, key]) =>
+    `<button data-jump="${id}"${key ? ' class="key"' : ''}>${label}</button>`).join('')}</div>`;
+}
+
 function dailyPanelHTML(){
   const c = cls();
   const s = curStu();
+  const course = courseOf(c);
+  const units = (course && course.units) || [];
+  const ti = unitIdxOf(c);
   const chips = c.students.map((x, i) =>
     `<button class="chip ${i === state.stuIdx ? 'on' : ''}" data-stu="${i}">${esc(x.name || `학생 ${i+1}`)}</button>`).join('');
+
+  /* 과정 단원 목록 → 드롭다운 */
+  const majors = [...new Set(units.map(u => u.major))];
+  const curMinorIdx = units.findIndex(u => u.minor === c.minor);
+  const majorSel = `<select data-k="pick:major">
+      <option value="">대단원 선택…</option>
+      ${majors.map(m => `<option value="${esc(m)}"${m === c.major ? ' selected' : ''}>${esc(m)}</option>`).join('')}
+    </select>`;
+  const minorSel = `<select data-k="pick:minor">
+      <option value="">단원 목록에서 선택…</option>
+      ${units.map((u, i) => `<option value="${i}"${i === curMinorIdx ? ' selected' : ''}>${esc(u.minor)}</option>`).join('')}
+    </select>`;
+  const testSel = `<select data-k="pick:testUnit">
+      <option value="">단원 선택…</option>
+      ${units.map((u, i) => `<option value="${i}"${i === ti ? ' selected' : ''}>${esc(u.minor)}</option>`).join('')}
+    </select>`;
+  const courseSel = `<select data-k="pick:course">
+      ${state.courses.map(co => `<option value="${esc(co.id)}"${co.id === c.courseId ? ' selected' : ''}>${esc(co.name)} · ${(co.units || []).length}단원</option>`).join('')}
+    </select>`;
+
+  /* 누적 성취도 · 단원별 점수 표 (단원 개수만큼 자동) */
+  const unitRows = units.map((u, i) => {
+    const st = i === ti ? 'today' : (ti !== null && i > ti ? 'future' : '');
+    const cell = i === ti
+      ? `<span class="st today">오늘 점수</span>`
+      : (ti !== null && i > ti
+          ? `<span class="st">예정</span>`
+          : `<input type="number" data-k="s:uScores.${i}" value="${esc(s && s.uScores ? (s.uScores[i] ?? '') : '')}" placeholder="점수">`);
+    return `<div class="urow ${st}">
+        <span class="uname"><i>${i+1}</i>${esc(stripUnitNo(u.minor))}</span>
+        <input type="number" data-k="unitAvg.${i}" value="${esc(c.unitAvg ? (c.unitAvg[i] ?? '') : '')}" placeholder="평균">
+        ${cell}
+      </div>`;
+  }).join('');
 
   const stuFields = s ? `
     <div class="row2">
       ${field('s:name', '학생 이름', s.name)}
-      ${field('s:note', '이름 옆 메모', s.note, {ph:'가상 예시 / 실제는 비워두기'})}
+      ${field('s:score', '오늘 단원테스트 점수', s.score, {ph:'비우면 테스트 없는 날', type:'number'})}
     </div>
-    <div class="row3">
+    <div class="row2">
       <label class="f"><span>출결</span><select data-k="s:attend">
         ${ATTENDS.map(a => `<option${a === s.attend ? ' selected' : ''}>${a}</option>`).join('')}
       </select></label>
       ${field('s:hw', '과제율 (%)', s.hw, {type:'number'})}
+    </div>
+    <div class="row2">
       <label class="f"><span>오답완료</span><select data-k="s:wrongDone">
         ${WRONG_DONE.map(a => `<option${a === s.wrongDone ? ' selected' : ''}>${a}</option>`).join('')}
       </select></label>
+      ${field('s:note', '이름 옆 메모', s.note, {ph:'가상 예시 / 실제는 비워두기'})}
     </div>
-    <div class="row2">
-      ${field('s:wrong', '개별 오답번호', s.wrong, {ph:'예: 쎈 #112, #118'})}
-      ${field('s:score', '오늘 단원테스트 점수', s.score, {ph:'비우면 테스트 없는 날', type:'number'})}
-    </div>
+    <label class="f"><span>개별 오답번호 <b style="color:var(--faint); font-weight:400">(줄바꿈해서 여러 줄 가능)</b></span>
+      <textarea data-k="s:wrong" rows="3" placeholder="예: 쎈 #112, #118&#10;RPM #45, #52&#10;일품 #88">${esc(s.wrong)}</textarea>
+    </label>
     <label class="f"><span>관리 코멘트</span><textarea data-k="s:comment" rows="2">${esc(s.comment)}</textarea></label>
-    <div class="row3">
-      ${field('s:units.0', '1단원 점수', s.units[0], {type:'number'})}
-      ${field('s:units.1', '2단원 점수', s.units[1], {type:'number'})}
-      ${field('s:units.2', '3단원 점수', s.units[2], {type:'number'})}
-    </div>
-    <p class="hint">단원 점수 3칸은 그래프의 지난 회차예요. 오늘 점수와 함께 선이 이어집니다. (구글 시트의 1~4단원 누적 점수 열)</p>
   ` : `<p class="hint">이 반에 학생이 아직 없어요. 아래 <b>＋ 학생 추가</b>로 명단을 만들면 미리보기가 나타나요.</p>`;
 
   return `
-  <div class="note">왼쪽에서 값을 바꾸면 <b>오른쪽 미리보기가 즉시</b> 바뀌고, <b>이 학생 PNG 저장</b>으로 바로 내려받을 수 있어요. 지금은 <b>샘플 데이터</b>라 실제 학생 이름은 들어 있지 않아요.</div>
+  ${jumpBar('daily')}
+  <div class="note">값을 바꾸면 <b>오른쪽 미리보기가 즉시</b> 바뀌고, <b>이 학생 PNG 저장</b>으로 바로 내려받을 수 있어요. 지금은 <b>샘플 데이터</b>라 실제 학생 이름은 들어 있지 않아요.</div>
 
-  <section class="card">
+  <section class="card" id="sec1">
     <h3><span class="n">1</span>반 · 수업 정보</h3>
     <div class="row2">
       ${field('teacher', '담당 선생님', c.teacher)}${field('date', '날짜', c.date, {type:'date'})}
     </div>
     ${field('badge', '배너 오른쪽 배지', c.badge)}
-    ${field('course', '과정명', c.course)}
+    <label class="f"><span>과정 (단원 목록 · 그래프 눈금)</span>${courseSel}</label>
+    ${field('course', '과정명 (리포트에 표시)', c.course)}
+    <p class="hint">과정을 바꾸면 그래프 가로 눈금이 그 과정의 단원 수에 맞춰 늘고 줈어요. 목록은 상단 <b>📚</b>에서 고칩니다.</p>
   </section>
 
-  <section class="card">
+  <section class="card" id="sec2">
     <h3><span class="n">2</span>오늘의 진도</h3>
-    ${field('major', '대단원', c.major)}
-    ${field('minor', '소단원 (오늘 배운 것)', c.minor)}
+    <div class="row2">
+      <label class="f"><span>대단원 (드롭다운)</span>${majorSel}</label>
+      ${field('major', '대단원 (직접 수정)', c.major)}
+    </div>
+    <div class="row2">
+      <label class="f"><span>소단원 (드롭다운)</span>${minorSel}</label>
+      ${field('minor', '소단원 (직접 수정)', c.minor)}
+    </div>
     ${field('page', '문제 번호 / 페이지', c.page)}
+    <p class="hint">왼쪽 드롭다운에서 고르면 오른쪽 간에 바로 들어가고, 거기서 더 고쳐 쓸 수 있어요.</p>
   </section>
 
-  <section class="card">
-    <h3><span class="n">3</span>공통 숙제</h3>
+  <section class="card" id="sec3">
+    <h3><span class="n">3</span>공통 숙제 <span style="color:var(--faint); font-weight:400">(비운 줄은 리포트에서 빠짐)</span></h3>
     ${c.hw.map((h, i) => `
       <div class="hwrow"><i>${i+1}</i>
         <input type="text" data-k="hw.${i}.n" value="${esc(h.n)}" placeholder="교재명">
         <input type="text" data-k="hw.${i}.v" value="${esc(h.v)}" placeholder="범위">
       </div>`).join('')}
-    ${field('hwNote', '숙제 메모', c.hwNote, {ph:'비우면 표시 안 됨'})}
   </section>
 
-  <section class="card">
+  <section class="card" id="sec4">
     <h3><span class="n">4</span>오늘 단원테스트</h3>
     <label class="switch"><input type="checkbox" data-k="hasTest"${c.hasTest ? ' checked' : ''}> 오늘 단원테스트를 봤어요</label>
     <div id="testFields" style="${c.hasTest ? '' : 'display:none'}">
-      ${field('testUnit', '단원명', c.testUnit, {ph:'예: 4. 복소수'})}
+      <label class="f"><span>단원명 (드롭다운)</span>${testSel}</label>
+      ${field('testUnit', '단원명 (직접 수정)', c.testUnit, {ph:'예: 4. 복소수'})}
       <div class="row2">
         ${field('testAvg', '반평균', c.testAvg, {type:'number'})}
         ${field('testTop', '최고점', c.testTop, {type:'number'})}
       </div>
+      <p class="hint">그래프에서 이 단원이 <b>오늘</b>로 강조되고, 뒤 단원은 <b>예정</b> 점선으로 나옵니다.</p>
     </div>
-    <p class="hint">끄면 '테스트 없는 날' 컴팩트 레이아웃(1600×707)으로 바뀌어요.</p>
+    <p class="hint">끄면 '테스트 없는 날' 컴팩트 레이아웃(1600×707)으로 바뀝니다.</p>
   </section>
 
-  <details class="card">
-    <summary>누적 성취도 그래프 · 단원별 점수</summary>
-    ${c.units.map((u, i) => `
-      <div class="mini">
-        <input type="text" data-k="units.${i}.name" value="${esc(u.name)}" placeholder="단원명">
-        <input type="text" data-k="units.${i}.avg" value="${esc(u.avg)}" placeholder="반평균">
-        <span style="text-align:right">지난 회차</span>
-      </div>`).join('')}
-    ${field('nextUnit', '다음 단원 (예정)', c.nextUnit, {ph:'비우면 예정 칸 없음'})}
-    <p class="hint">가운데 값이 그 회차의 반평균(점선)이에요. 학생별 점수는 아래 학생 칸에서 넣어요.</p>
-  </details>
+  <section class="card" id="sec5">
+    <h3><span class="n">5</span>누적 성취도 · 단원별 점수 <span style="color:var(--faint); font-weight:400">(${units.length}단원)</span></h3>
+    <div class="utable">
+      <div class="uhead"><span>단원</span><span style="text-align:center">반평균</span><span style="text-align:center">이 학생</span></div>
+      ${unitRows || '<p class="hint">과정에 단원이 없어요. 📚에서 단원을 추가해 주세요.</p>'}
+    </div>
+    <p class="hint">가운데는 그 회차의 반평균(점선), 오른쪽은 학생 점수(실선)예요. 오늘 점수는 ④·⑥에서 넣으면 여기 자동으로 들어가요.</p>
+  </section>
 
-  <section class="card">
-    <h3><span class="n">5</span>학생별 입력 <span style="color:var(--faint); font-weight:400">(${c.students.length}명)</span></h3>
+  <section class="card" id="sec6">
+    <h3><span class="n">6</span>학생별 기록 <span style="color:var(--faint); font-weight:400">(${c.students.length}명)</span></h3>
     <div class="chips">${chips || '<span class="hint">아직 학생이 없어요.</span>'}</div>
     <div class="row2" style="margin-bottom:10px">
       <button class="btn sm" id="addStudent">＋ 학생 추가</button>
@@ -1704,9 +1934,10 @@ function weeklyPanelHTML(){
   }
 
   return `
+  ${jumpBar('weekly')}
   <div class="note">주간 누적테스트는 <b>네이비</b> 톤이에요. 주차별 내 점수를 넣으면 대수·기하 칸에 막대가 쌓이고, 이번 주 칸이 강조됩니다.</div>
 
-  <section class="card weekly">
+  <section class="card weekly" id="sec1">
     <h3><span class="n">1</span>이번 주 시험</h3>
     <div class="row2">
       <label class="f"><span>주차</span><select data-k="weekly.weekNo">
@@ -1732,7 +1963,7 @@ function weeklyPanelHTML(){
     ${field('weekly.chips', '이번 주 복습 단원 (쉼표로 구분)', w.chips)}
   </section>
 
-  <section class="card weekly">
+  <section class="card weekly" id="sec2">
     <h3><span class="n">2</span>주차별 과정 · 내 점수</h3>
     <div class="mini" style="grid-template-columns:34px 58px 68px 1fr 62px; color:var(--faint)">
       <span>주차</span><span>과정</span><span>영역</span><span>학년평균</span><span>내점수</span>
@@ -1741,8 +1972,8 @@ function weeklyPanelHTML(){
     <p class="hint">'내 점수'는 선택한 학생 기준이에요. 이번 주 점수는 위의 '이번 주 시험' 카드 점수로 들어가요.</p>
   </section>
 
-  <section class="card weekly">
-    <h3><span class="n">3</span>학생별 입력 <span style="color:var(--faint); font-weight:400">(${c.students.length}명)</span></h3>
+  <section class="card weekly" id="sec3">
+    <h3><span class="n">3</span>학생별 기록 <span style="color:var(--faint); font-weight:400">(${c.students.length}명)</span></h3>
     <div class="chips">${chips || '<span class="hint">아직 학생이 없어요.</span>'}</div>
     <div class="row2" style="margin-bottom:10px">
       <button class="btn sm" id="addStudent">＋ 학생 추가</button>
@@ -1777,11 +2008,36 @@ function ensureWeeks(c, upto){
   c.weekly.weeks.sort((a, b) => a.no - b.no);
 }
 
+/* ── 드롭다운에서 고르면 옆 간에 채우기 ───────────────── */
+function applyPick(which){
+  const c = cls();
+  const units = courseUnits(c);
+  const sel = (k) => document.querySelector(`[data-k="${k}"]`);
+  if (which === 'major'){
+    const v = sel('pick:major') ? sel('pick:major').value : '';
+    if (v) c.major = v;
+  } else if (which === 'minor'){
+    const el = sel('pick:minor');
+    const i = el && el.value !== '' ? Number(el.value) : -1;
+    if (units[i]){ c.minor = units[i].minor; c.major = units[i].major; }
+  } else if (which === 'testUnit'){
+    const el = sel('pick:testUnit');
+    const i = el && el.value !== '' ? Number(el.value) : -1;
+    if (units[i]){ c.testIdx = i; c.testUnit = units[i].minor; c.hasTest = true; }
+  } else if (which === 'course'){
+    const el = sel('pick:course');
+    const co = state.courses.find(x => x.id === (el ? el.value : ''));
+    if (co){ c.courseId = co.id; c.course = co.name; c.testIdx = Math.max(0, Math.min(unitIdxOf(c) ?? 0, co.units.length - 1)); }
+  }
+  persist(); renderPanel(); schedulePreview();
+}
+
 /* ── 패널 이벤트 ─────────────────────────────── */
 document.getElementById('panel').addEventListener('input', e => {
   const t = e.target;
   const k = t.dataset.k;
   if (!k) return;
+  if (k.startsWith('pick:')) return;         // select 는 change 에서 처리
   const val = t.type === 'checkbox' ? t.checked : t.value;
   if (k.startsWith('s:')){
     const s = curStu(); if (!s) return;
@@ -1810,8 +2066,10 @@ document.getElementById('panel').addEventListener('input', e => {
 
 document.getElementById('panel').addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.k && t.dataset.k.startsWith('w:')){
-    const [, no, prop] = t.dataset.k.split(':');
+  const k = t.dataset.k;
+  if (k && k.startsWith('pick:')) { applyPick(k.slice(5)); return; }
+  if (k && k.startsWith('w:')){
+    const [, no, prop] = k.split(':');
     setWeek(cls(), Number(no), prop, t.value);
   }
 });
@@ -1826,6 +2084,12 @@ function setWeek(c, no, prop, val){
 }
 
 document.getElementById('panel').addEventListener('click', e => {
+  const j = e.target.closest('[data-jump]');
+  if (j){
+    const el = document.getElementById(j.dataset.jump);
+    if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
+    return;
+  }
   const t = e.target.closest('[data-stu]');
   if (t){ state.stuIdx = Number(t.dataset.stu); renderPanel(); schedulePreview(); refreshSelects(); return; }
   if (e.target.id === 'addStudent'){
@@ -2010,7 +2274,8 @@ function dailyPayload(c){
       '학생명': s.name, '출결': s.attend, '과제율': s.hw === '' ? '' : `${s.hw}%`,
       '오답완료': s.wrongDone, '개별오답': s.wrong,
       '오늘 단원테스트': s.score === '' ? '' : s.score,
-      '한줄 코멘트': s.comment, '누적 점수': (s.units || []).map(v => v === '' ? '' : v)
+      '한줄 코멘트': s.comment,
+      '누적 점수': courseUnits(c).map((u, i) => i === unitIdxOf(c) ? (s.score === '' ? '' : s.score) : ((s.uScores || [])[i] ?? ''))
     })),
     archiveRows: rows
   };
@@ -2077,6 +2342,86 @@ document.getElementById('plCopy').addEventListener('click', async () => {
   catch(e){ toast('복사가 안 돼요. 내용을 직접 선택해 주세요', 'err'); }
 });
 document.getElementById('plClose').addEventListener('click', () => document.getElementById('mPayload').classList.remove('on'));
+
+/* ── 과정 · 단원 관리 ─────────────────────────── */
+const mCourses = document.getElementById('mCourses');
+function renderCourseEditor(){
+  const wrap_ = document.getElementById('courseList');
+  wrap_.innerHTML = state.courses.map((co, ci) => `
+    <div class="cblock" data-ci="${ci}">
+      <div class="crow">
+        <input type="text" data-c="name" data-ci="${ci}" value="${esc(co.name)}" placeholder="과정 이름 (예: 공통수학1)">
+        <span class="ucount">${(co.units || []).length}단원</span>
+        <button class="btn sm ghost" data-cact="delCourse" data-ci="${ci}" title="과정 삭제">×</button>
+      </div>
+      ${(co.units || []).map((u, ui) => `
+        <div class="crow unit">
+          <input type="text" data-c="major" data-ci="${ci}" data-ui="${ui}" value="${esc(u.major)}" placeholder="대단원">
+          <input type="text" data-c="minor" data-ci="${ci}" data-ui="${ui}" value="${esc(u.minor)}" placeholder="소단원">
+          <button class="btn sm ghost" data-cact="delUnit" data-ci="${ci}" data-ui="${ui}" title="단원 삭제">×</button>
+        </div>`).join('')}
+      <button class="btn sm" data-cact="addUnit" data-ci="${ci}">＋ 단원 추가</button>
+    </div>`).join('') || '<p class="hint">과정이 없어요. 아래 <b>＋ 과정 추가</b>를 눌러 주세요.</p>';
+}
+function openCourses(){
+  renderCourseEditor();
+  mCourses.classList.add('on');
+}
+document.getElementById('btnCourses').addEventListener('click', openCourses);
+document.getElementById('coursesClose').addEventListener('click', () => mCourses.classList.remove('on'));
+
+document.getElementById('courseList').addEventListener('input', e => {
+  const t = e.target;
+  const kind = t.dataset.c;
+  if (!kind) return;
+  const ci = Number(t.dataset.ci), ui = Number(t.dataset.ui);
+  const co = state.courses[ci]; if (!co) return;
+  if (kind === 'name') co.name = t.value;
+  else if (co.units && co.units[ui]) co.units[ui][kind] = t.value;
+  persist();
+  if (kind === 'name' || kind === 'minor' || kind === 'major') { renderPanel(); schedulePreview(); }
+});
+
+document.getElementById('courseList').addEventListener('click', e => {
+  const b = e.target.closest('[data-cact]');
+  if (!b) return;
+  const ci = Number(b.dataset.ci), ui = Number(b.dataset.ui);
+  const co = state.courses[ci]; if (!co) return;
+  const act = b.dataset.cact;
+  if (act === 'addUnit'){
+    co.units = co.units || [];
+    const majors = [...new Set(co.units.map(u => u.major).filter(Boolean))];
+    co.units.push({major: majors[majors.length-1] || '', minor: `${co.units.length + 1}. `});
+  } else if (act === 'delUnit'){
+    co.units.splice(ui, 1);
+    Object.values(state.classes).forEach(c => {
+      if (c.courseId !== co.id) return;
+      if (Array.isArray(c.unitAvg)) c.unitAvg.splice(ui, 1);
+      (c.students || []).forEach(s => { if (Array.isArray(s.uScores)) s.uScores.splice(ui, 1); });
+      if (Number.isInteger(c.testIdx) && c.testIdx >= ui) c.testIdx = Math.max(0, c.testIdx - 1);
+    });
+  } else if (act === 'delCourse'){
+    if (state.courses.length <= 1) return toast('과정은 최소 하나는 남겨 둬요', 'err');
+    if (!confirm(`'${co.name}' 과정을 지울까요? 단원 목록만 지우고 입력한 점수는 그대로 둡니다.`)) return;
+    state.courses.splice(ci, 1);
+    Object.values(state.classes).forEach(c => {
+      if (c.courseId === co.id){ c.courseId = state.courses[0].id; c.course = state.courses[0].name; c.testIdx = 0; }
+    });
+  }
+  persist(); renderCourseEditor(); renderPanel(); schedulePreview();
+});
+
+document.getElementById('addCourse').addEventListener('click', () => {
+  const id = 'c' + Date.now().toString(36);
+  state.courses.push({ id, name:'새 과정', units: [] });
+  persist(); renderCourseEditor(); renderPanel();
+});
+document.getElementById('resetCourses').addEventListener('click', () => {
+  if (!confirm('단원 목록을 기본값(공통수학1 10단원)으로 되돌릴까요? 직접 고친 목록은 사라집니다.')) return;
+  state.courses = cloneCourses();
+  Object.values(state.classes).forEach(c => { if (c.courseId !== 'common1'){ c.courseId = 'common1'; c.course = '공통수학1'; c.testIdx = Math.min(unitIdxOf(c) ?? 0, 9); } });
+  persist(); renderCourseEditor(); renderPanel(); renderPreview();
+});
 
 /* ── 연결 설정 ───────────────────────────────── */
 const mSettings = document.getElementById('mSettings');
