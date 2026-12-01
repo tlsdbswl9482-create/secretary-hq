@@ -1888,7 +1888,7 @@ function dailyPanelHTML(){
       </div>
       <p class="hint">그래프에서 이 단원이 <b>오늘</b>로 강조되고, 뒤 단원은 <b>예정</b> 점선으로 나옵니다.</p>
     </div>
-    <p class="hint">끄면 '테스트 없는 날' 컴팩트 레이아웃(1600×707)으로 바뀝니다.</p>
+    <p class="hint">끄면 '테스트 없는 날' 컴팩트 레이아웃(1600×667 안팩, 코멘트·오답 줄 수에 따라)으로 바뀝니다.</p>
   </section>
 
   <section class="card" id="sec5">
@@ -1897,7 +1897,7 @@ function dailyPanelHTML(){
       <div class="uhead"><span>단원</span><span style="text-align:center">반평균</span><span style="text-align:center">이 학생</span></div>
       ${unitRows || '<p class="hint">과정에 단원이 없어요. 📚에서 단원을 추가해 주세요.</p>'}
     </div>
-    <p class="hint">가운데는 그 회차의 반평균(점선), 오른쪽은 학생 점수(실선)예요. 오늘 점수는 ④·⑥에서 넣으면 여기 자동으로 들어가요.</p>
+    <p class="hint">가운데는 그 회차의 반평균(점선), 오른쪽은 학생 점수(실선)예요. <b>오늘 점수</b>는 ⑥ 학생별 기록에서 넣으면 여기 자동으로 들어가요.</p>
   </section>
 
   <section class="card" id="sec6">
@@ -2027,7 +2027,12 @@ function applyPick(which){
   } else if (which === 'course'){
     const el = sel('pick:course');
     const co = state.courses.find(x => x.id === (el ? el.value : ''));
-    if (co){ c.courseId = co.id; c.course = co.name; c.testIdx = Math.max(0, Math.min(unitIdxOf(c) ?? 0, co.units.length - 1)); }
+    if (co && co.units && co.units.length){
+      c.courseId = co.id; c.course = co.name;
+      const known = co.units.findIndex(u => u.minor === c.testUnit);
+      c.testIdx = known >= 0 ? known : Math.max(0, Math.min(unitIdxOf(c) ?? 0, co.units.length - 1));
+      if (known < 0) c.testUnit = co.units[c.testIdx].minor;
+    }
   }
   persist(); renderPanel(); schedulePreview();
 }
