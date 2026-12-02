@@ -2240,7 +2240,7 @@ function weeklyAutoRow(c, key, label){
         <input type="number" data-k="weekly.${key}" aria-label="${esc(label)}" value="${esc(v)}"${isAuto ? ' readonly aria-readonly="true"' : ''} placeholder="${isAuto ? '—' : '직접 입력'}"${key === 'avg' ? ' step="0.1"' : ''}>
         ${isAuto ? '<b class="autobadge">AUTO</b>' : ''}
       </div>
-      <button type="button" class="togauto${isAuto ? '' : ' on'}" data-wauto="${key}">${isAuto ? '직접 수정' : 'AUTO 복귀'}</button>
+      <button type="button" class="togauto${isAuto ? '' : ' on'}" data-wauto="${key}" aria-label="${esc(label)} ${isAuto ? '직접 수정' : 'AUTO 복귀'}">${isAuto ? '직접 수정' : 'AUTO 복귀'}</button>
     </div>`;
 }
 
@@ -3249,12 +3249,16 @@ document.getElementById('resetClassNames').addEventListener('click', () => {
 
 /* 시트 연결 */
 document.getElementById('cfgSave').addEventListener('click', () => {
-  cfg.url = document.getElementById('cfgUrl').value.trim();
-  cfg.pw = document.getElementById('cfgPw').value;
-  cfg.sheet = document.getElementById('cfgSheet').value.trim();
-  cfg.tab = document.getElementById('cfgTab').value;
+  const fromSheet = state.settingsTab === 'sheet';
+  if (fromSheet){                       // 시트 탭에서 열었을 때만 입력칸 값을 읽어 덮어쓴다
+    cfg.url = document.getElementById('cfgUrl').value.trim();
+    cfg.pw = document.getElementById('cfgPw').value;
+    cfg.sheet = document.getElementById('cfgSheet').value.trim();
+    cfg.tab = document.getElementById('cfgTab').value;
+  }
   persist(); mSettings.classList.remove('on');
-  toast(cfg.url ? '연결 정보를 저장했어요' : '연결 정보를 비웠어요 · 샘플 모드', 'ok');
+  if (!fromSheet) toast('설정을 저장했어요 (목록·이름은 고치는 즉시 저장돼요)', 'ok');
+  else toast(cfg.url ? '연결 정보를 저장했어요' : '연결 정보를 비웠어요 · 샘플 모드', 'ok');
   renderPreview();
 });
 document.getElementById('cfgClear').addEventListener('click', () => {
