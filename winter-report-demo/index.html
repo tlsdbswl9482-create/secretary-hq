@@ -712,7 +712,7 @@ function dLayoutFull(d, slackL = 0, slackR = 0){
   g.rows_bot = rows_bot; g.W_ZONE = W_ZONE; g.pad_top = padTop;
   const HW_BOT = rows_bot + (wp.n ? W_ZONE + 8 : 8);
   g.HW_BOT = HW_BOT;
-  /* ② 카드 하단에 붙는 한 줄 예고 배지 (⑤ 다음 시험 예고가 켜졌을 때만) */
+  /* ② 카드 하단에 붙는 한 줄 예고 배지 (② 안 '다음 시간 단원테스트 예고'가 켜졌을 때만) */
   if ((d.next || '').trim()){
     g.NEXT_H = 54;
     g.NEXT_TOP = HW_BOT + 8;
@@ -1723,14 +1723,14 @@ function syncNextChip(c){
   if (span) span.textContent = t ? `· ${t}` : '';
 }
 
-/* ── ⑦ 누적 성취도 · 단원별 점수 AUTO ──────────────
-   기본은 잠금(AUTO). 오늘 단원 칸은 ④의 오늘 점수·반평균이 그대로 들어오고,
+/* ── ④ 누적 성취도 · 단원별 점수 AUTO ──────────────
+   기본은 잠금(AUTO). 오늘 단원 칸은 ③ 표의 오늘 점수·②의 반평균이 그대로 들어오고,
    지난 단원 칸은 그 단원을 본 날 들어간 값이 남는다. 줄마다 [✎]로 풀 수 있다. */
 function unitManual(c){
   if (!c.uManual || typeof c.uManual !== 'object' || Array.isArray(c.uManual)) c.uManual = {};
   return c.uManual;
 }
-function rawScoreOf(s){            // 결석이어도 점수가 적혀 있으면 숫자로 (⑦ 칸 표시용)
+function rawScoreOf(s){            // 결석이어도 점수가 적혀 있으면 숫자로 (④ 칸 표시용)
   if (!s) return null;
   const v = s.score;
   if (v === '' || v == null) return null;
