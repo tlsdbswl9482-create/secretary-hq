@@ -2369,7 +2369,7 @@ function dailyPanelHTML(){
   return `
   ${jumpBar('daily')}
   <div class="note">값을 바꾸면 <b>오른쪽 미리보기가 즉시</b> 바뀌고, <b>이 학생 PNG 저장</b>으로 바로 내려받을 수 있어요. ${cfg.url
-    ? `지금은 <b>시트에서 불러온 명단</b>이에요${state.sheetLoad && state.sheetLoad.at ? ` (${esc(state.sheetLoad.at)} 불러옴)` : ''}.`
+    ? `지금은 <b>시트 명단</b>이에요 — 불러올 때마다 시트 명단으로 통째로 바뀌어요${state.sheetLoad && state.sheetLoad.at ? ` (${esc(state.sheetLoad.at)} 불러옴)` : ''}.`
     : '지금은 <b>샘플 데이터</b>라 실제 학생 이름은 들어 있지 않아요.'}</div>
 
   <div class="grp first"><span>📌</span>반 공통<em>수업마다 1번만 입력</em></div>
@@ -3154,16 +3154,17 @@ function mergeSheetClass(c, d){
   const prev = Array.isArray(c.students) ? c.students : [];
   const byName = new Map();
   prev.forEach(s => { const n = String((s && s.name) || '').trim(); if (n) byName.set(n, s); });
-  const used = new Set();
   const ti = unitIdxOf(c);
   const out = [];
   list.forEach(row => {
     const name = String((row && row.name) || '').trim();
     if (!name) return;
+    /* 같은 이름의 학생이 있으면 웹에서만 쓰는 값(출결·오답·코멘트·오늘 점수)을 그대로 이어받는다. */
     const old = byName.get(name);
     const s = old ? Object.assign({}, old) : { name, school:'', note:'', attend:'출석', hw:'',
       wrongDone:'완료', wrong:'', score:'', comment:'', uScores:[], wscores:{}, wcomment:'' };
     s.name = name;
+    s.no = sheetNum(row.no);                       // 시트 A열 '번호'
     s.school = String((row && row.school) || '').trim();
     const scores = Array.isArray(row.unitScores) ? row.unitScores.map(sheetNum) : [];
     if (scores.length) s.uScores = scores;
@@ -3176,17 +3177,11 @@ function mergeSheetClass(c, d){
     s.wscores = ws;
     /* 오늘 단원(③ 오늘 점수)도 시트의 그 단원 점수로 맞춘다. 시트에 그 단원 점수가 비어 있으면 웹 값을 그대로 둔다. */
     if (ti !== null && scores[ti] !== undefined && scores[ti] !== '') s.score = scores[ti];
-    used.add(name);
     out.push(s);
   });
-  /* 시트에 아직 없는 로컬 학생은 지우지 않고 뒤에 남긴다.
-     단, 샘플(가상 예시) 학생은 시트 명단으로 대체한다. */
-  prev.forEach(s => {
-    const n = String((s && s.name) || '').trim();
-    if (!n || used.has(n)) return;
-    if (String((s && s.note) || '').trim() === '가상 예시') return;
-    out.push(s); used.add(n);
-  });
+  /* 시트가 준 명단으로 '교체'한다 — 시트에 없는 학생(가상 샘플·예전 이름)은 이 반에서 지운다.
+     이렇게 해야 [📥 시트 불러오기]를 여러 번 눌러도 명단이 겹쳐 쌓이지 않는다. */
+  out.sort((a, b) => (a.no === '' || b.no === '' ? 0 : Number(a.no) - Number(b.no)));
   c.students = out;
   ensureUnitArrays(c);
   /* 시트에 5주차 이후 점수가 있으면 주차 행도 그만큼 늘려 둔다(리포트 그래프에 나오도록). */
@@ -3205,7 +3200,7 @@ function setSheetLoadInfo(){
   if (el){
     const info = state.sheetLoad || {};
     el.textContent = info.at
-      ? `마지막 불러오기 ${info.at} · ${info.classes}개 반 ${info.students}명`
+      ? `마지막 불러오기 ${info.at} · ${info.classes}개 반 ${info.students}명 (시트 명단으로 교체)`
       : '아직 시트에서 불러오지 않았어요.';
   }
   const st = document.getElementById('cfgState');
@@ -3258,7 +3253,7 @@ async function loadFromSheet(opts = {}){
     if (!body || body.ok !== true) throw new Error((body && body.error) || '시트가 불러오기를 거절했어요');
     const info = applySheetPayload(body);
     persist(); refreshSelects(); renderPanel(); renderPreview();
-    if (info.classes) toast(`시트에서 ${info.classes}개 반 최신 명단·점수를 불러왔어요!`, 'ok');
+    if (info.classes) toast(`시트 명단으로 ${info.classes}개 반 ${info.students}명을 교체했어요!`, 'ok');
     else toast('시트에 아직 학생 명단이 없어요 · 반 탭 6~11행에 이름을 넣어 주세요', 'err');
     return true;
   }catch(err){
