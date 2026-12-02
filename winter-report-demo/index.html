@@ -369,6 +369,7 @@
     <button class="btn primary" id="btnPng">⬇ 이 학생 PNG 저장</button>
     <button class="btn" id="btnAll">🗂 반 전체 ZIP</button>
     <button class="btn" id="btnSheet">📤 시트에도 저장</button>
+    <button class="btn ghost" id="btnOpenSheet" title="연결된 구글 시트 열기">📊 시트 열기</button>
     <button class="btn ghost" id="btnCourses" title="과정·단원 관리">📚</button>
     <button class="btn ghost" id="btnSettings" title="전체 설정 (과정·단원 · 주간 출제 범위 · 반·선생님 · 시트 연결)">⚙ 전체 설정</button>
   </div>
@@ -453,7 +454,7 @@
       <p class="tip">지금 <b id="cfgState">샘플 데이터</b>로 동작해요. 아래에 Google Apps Script 웹앱 주소와 선생님 비밀번호를 넣으면 <b>[시트에도 저장]</b>이 실제 시트로 전송해요. (비밀번호는 이 브라우저에만 저장되고 코드에는 들어가지 않아요.)</p>
       <label class="f"><span>Apps Script 웹앱 URL</span><input type="text" id="cfgUrl" placeholder="https://script.google.com/macros/s/AKfy.../exec"></label>
       <label class="f"><span>선생님 비밀번호</span><input type="text" id="cfgPw" placeholder="시트에 저장할 때 함께 보낼 비밀번호" autocomplete="off"></label>
-      <label class="f"><span>스프레드시트 ID</span><input type="text" id="cfgSheet" placeholder="스프레드시트 ID 붙여넣기"></label>
+      <label class="f"><span>스프레드시트 ID (또는 주소)</span><input type="text" id="cfgSheet" placeholder="스프레드시트 ID 붙여넣기"></label>
       <label class="f"><span>시트 이름 (탭)</span>
         <select id="cfgTab">
           <option>📅 수업_아카이브</option>
@@ -1731,6 +1732,15 @@ function buildWeekly(d){
    ========================================================================= */
 const STORE_KEY = 'fineman-winter-report-v1';
 const DEFAULT_SHEET = '';
+/* settings 의 스프레드시트 칸에는 ID만 넣어도 되고, 구글 시트 주소를 통째로 붙여넣어도 된다.
+   주소면 /spreadsheets/d/<ID>/… 에서 ID만 뽑고, ID 꼴이 아니면 빈 값으로 본다. */
+const SHEET_URL_RE = /spreadsheets\/d\/([a-zA-Z0-9_-]+)/;
+function sheetIdOf(v){
+  const t = String(v == null ? '' : v).trim();
+  const m = t.match(SHEET_URL_RE);
+  const id = (m ? m[1] : t).trim();
+  return /^[a-zA-Z0-9_-]+$/.test(id) ? id : '';
+}
 const CLASS_TABS = ['1반_SB','2반_A1','3반_A2','4반_B1','5반_B2','6반_C1','7반_C2'];
 const CLASS_NAME = {'1반_SB':'중1 의특 SB','2반_A1':'중1 의특 A1','3반_A2':'중1 의특 A2',
   '4반_B1':'중1 의특 B1','5반_B2':'중1 의특 B2','6반_C1':'중1 의특 C1','7반_C2':'중1 의특 C2'};
@@ -2963,7 +2973,7 @@ function dailyPayload(c){
     '다음 시험 예고': nextLine(c) || ''
   }));
   return {
-    action:'saveDaily', password: cfg.pw || '', sheetId: cfg.sheet || DEFAULT_SHEET,
+    action:'saveDaily', password: cfg.pw || '', sheetId: sheetIdOf(cfg.sheet) || DEFAULT_SHEET,
     tab: c.tab, archiveTab: cfg.tab || '📅 수업_아카이브', date: c.date,
     classInfo: {
       '반명': c.name, '담당선생님': c.teacher, '날짜': c.date, '오늘의 진도': study,
@@ -2997,7 +3007,7 @@ function weeklyPayload(c){
     });
   });
   return {
-    action:'saveWeekly', password: cfg.pw || '', sheetId: cfg.sheet || DEFAULT_SHEET,
+    action:'saveWeekly', password: cfg.pw || '', sheetId: sheetIdOf(cfg.sheet) || DEFAULT_SHEET,
     tab: '📊 주간_누적테스트', week: Number(w.weekNo), date: c.date,
     weekInfo: {'주차': `${w.weekNo}주차`, '과정': w.rangeNow, '영역': w.rangeTrack,
       '문항': w.items, '시간': w.minutes, '학년 평균': w.avg, '응시 인원': w.respondents,
@@ -3161,7 +3171,7 @@ function openSettingsTab(name){
   if (name === 'sheet'){
     document.getElementById('cfgUrl').value = cfg.url || '';
     document.getElementById('cfgPw').value = cfg.pw || '';
-    document.getElementById('cfgSheet').value = cfg.sheet || DEFAULT_SHEET;
+    document.getElementById('cfgSheet').value = sheetIdOf(cfg.sheet) || DEFAULT_SHEET;
     document.getElementById('cfgTab').value = cfg.tab || '📅 수업_아카이브';
     const st = document.getElementById('cfgState');
     if (st) st.textContent = cfg.url ? '시트 연결됨' : '샘플 데이터';
@@ -3171,6 +3181,17 @@ function openSettingsTab(name){
 }
 function openSettings(tab){ openSettingsTab(tab || state.settingsTab || 'courses'); }
 document.getElementById('btnSettings').addEventListener('click', () => openSettings());
+
+/* 📊 시트 열기 — 설정의 시트 ID(또는 주소)로 새 탭에서 바로 연다. 비어 있으면 연결 설정 탭을 열어 준다. */
+document.getElementById('btnOpenSheet').addEventListener('click', () => {
+  const id = sheetIdOf(cfg.sheet || DEFAULT_SHEET);
+  if (!id){
+    toast('먼저 ⚙ 전체 설정 → 🔗 구글 시트 연결에서 스프레드시트 ID(또는 주소)를 넣어 주세요!', 'err');
+    openSettings('sheet');
+    return;
+  }
+  window.open('https://docs.google.com/spreadsheets/d/' + id + '/edit', '_blank', 'noopener');
+});
 document.getElementById('stabBar').addEventListener('click', e => {
   const b = e.target.closest('[data-stab]'); if (!b) return;
   openSettingsTab(b.dataset.stab);
@@ -3254,14 +3275,17 @@ document.getElementById('resetClassNames').addEventListener('click', () => {
 /* 시트 연결 */
 document.getElementById('cfgSave').addEventListener('click', () => {
   const fromSheet = state.settingsTab === 'sheet';
+  let rawSheet = '';
   if (fromSheet){                       // 시트 탭에서 열었을 때만 입력칸 값을 읽어 덮어쓴다
     cfg.url = document.getElementById('cfgUrl').value.trim();
     cfg.pw = document.getElementById('cfgPw').value;
-    cfg.sheet = document.getElementById('cfgSheet').value.trim();
+    rawSheet = document.getElementById('cfgSheet').value.trim();
+    cfg.sheet = sheetIdOf(rawSheet) || rawSheet;   // 구글 시트 주소를 붙여넣어도 ID만 남긴다
     cfg.tab = document.getElementById('cfgTab').value;
   }
   persist(); mSettings.classList.remove('on');
   if (!fromSheet) toast('설정을 저장했어요 (목록·이름은 고치는 즉시 저장돼요)', 'ok');
+  else if (rawSheet && !sheetIdOf(rawSheet)) toast('저장했지만 시트 주소에서 ID를 찾지 못했어요 · 주소를 다시 확인해 주세요', 'err');
   else toast(cfg.url ? '연결 정보를 저장했어요' : '연결 정보를 비웠어요 · 샘플 모드', 'ok');
   renderPreview();
 });
