@@ -798,12 +798,18 @@ function buildDailyFull(d){
   s.circle(bcx, bcy, BADGE_R - 6, {outline:[226,186,176], width:1.2});
   s.snowflake(BTX - 15, g.CARD_TOP + 30, 6.0, mix([255,255,255], COL.BURGUNDY, 0.6), 1.4);
 
+  /* 오른쪽: 반명 배지 + 그 아래 담당 선생님 — 두 줄 묶음을 배너 세로 중앙에 둔다 */
+  const tch = (d.teacher || '').trim();
+  const f_tch_lbl = F('500', 13), f_tch_name = F('700', 17);
+  const TCH_LH = 22, TCH_GAP = 8;
   const pill_h = 36;
   const bpw = tw(d.class_badge, f_pill) + 42;
-  const pill_x1 = CX1, pill_x0 = pill_x1 - bpw, pill_y0 = g.CARD_TOP + 54;
+  const grpH = pill_h + (tch ? TCH_GAP + TCH_LH : 0);
+  const pill_x1 = CX1, pill_x0 = pill_x1 - bpw;
+  const pill_y0 = g.CARD_TOP + (HEADER_H - grpH)/2;
   s.r(pill_x0, pill_y0, pill_x1, pill_y0 + pill_h, pill_h/2, {fill:COL.CREAM});
-  s.snowflake(CX1 - 30, g.BANNER_BOT - 24, 9.5, mix([255,255,255], COL.BURGUNDY, 0.22), 1.5);
-  s.snowflake(CX1 - 66, g.BANNER_BOT - 38, 5.2, mix([255,255,255], COL.BURGUNDY, 0.15), 1.2);
+  s.snowflake(CX1 - 26, g.CARD_TOP + 24, 9.5, mix([255,255,255], COL.BURGUNDY, 0.22), 1.5);
+  s.snowflake(CX1 - 58, g.CARD_TOP + 38, 5.2, mix([255,255,255], COL.BURGUNDY, 0.15), 1.2);
 
   const NAME_Y = g.NAME_TOP + 16;
   s.r(CX0, NAME_Y + 58, CX0 + 52, NAME_Y + 61, 1.5, {fill:COL.BURGUNDY});
@@ -948,6 +954,14 @@ function buildDailyFull(d){
   const lw = tw('fineman', f_logo);
   s.t(bcx - lw/2, bcy + 1, 'fineman', f_logo, COL.BURGUNDY, 'ls');
   s.t(pill_x0 + bpw/2, pill_y0 + pill_h/2 + 1, d.class_badge, f_pill, COL.BURGUNDY, 'mm');
+  if (tch){
+    const lbl = '담당';
+    const lblW = tw(lbl, f_tch_lbl), namW = tw(tch, f_tch_name);
+    const tx0 = CX1 - (lblW + 7 + namW);
+    const tBase = pill_y0 + pill_h + TCH_GAP + 16;
+    s.t(tx0, tBase, lbl, f_tch_lbl, [206,158,157], 'ls');
+    s.t(tx0 + lblW + 7, tBase, tch, f_tch_name, COL.CREAM, 'ls');
+  }
   s.tracked(BTX, g.CARD_TOP + 20, d.eyebrow, f_eyebrow, COL.CREAM_SOFT, 1.8);
   s.t(BTX, g.CARD_TOP + 43, d.title, f_title, COL.WHITE, 'la');
   const course_w = tw(d.course, f_course);
@@ -959,8 +973,6 @@ function buildDailyFull(d){
   s.t(CX0, NAME_Y, stu.name, f_name, COL.INK, 'la');
   const nw = tw(stu.name, f_name);
   s.t(CX0 + nw + 10, NAME_Y + 33, stu.suffix, f_nsuf, COL.MUTED, 'ls');
-  const sw = tw(stu.suffix, f_nsuf);
-  s.t(CX0 + nw + 10 + sw + 12, NAME_Y + 38, stu.note, f_note, COL.FAINT, 'ls');
 
   s.sectionLabel(LX0, LX1, g.S1, '오늘의 진도', null, 1, {f_title:f_sec, f_note:f_sec_sub, num_r:SEC_NUM_R, num_dx:SEC_NUM_DX});
   s.t(LX0 + 28, P_TOP + 20, d.progress.major, f_prog_mj, COL.MUTED, 'la');
@@ -1012,20 +1024,21 @@ function buildDailyFull(d){
   }
 
   s.sectionLabel(RX0, RX1, g.S3, '단원테스트', null, 3, {f_title:f_sec, f_note:f_sec_sub, num_r:SEC_NUM_R, num_dx:SEC_NUM_DX});
-  s.t(RX0 + 26, TS_TOP + 16, test.unit, f_unit, COL.INK, 'la');
-  const delta = (test.mine != null && test.avg != null) ? Math.round((test.mine - test.avg) * 10) / 10 : null;
-  let sub_txt = '단원테스트';
-  if (delta !== null) sub_txt = delta === 0 ? '반평균과 동일' : `반평균보다 ${delta > 0 ? '+' : ''}${delta}점`;
-  s.tracked(RX0 + 26, TS_TOP + 56, sub_txt, f_unit_tg, COL.BURG_SOFT, 2.0);
+  const f_unit_line = fit(test.unit, '700', 26, STAT_X0 - (RX0 + 26) - 20, 17);
+  s.t(RX0 + 26, TS_TOP + TS_H/2 + 1, test.unit, f_unit_line, COL.INK, 'lm');
+  /* 점수 3감: 값·라벨이 카드 안에서 위아래 여백이 같게 보이도록 기준선을 고정한다.
+     (글꼴 ascent 박스는 숫자 잉크보다 위가 길어서 박스 중앙 정렬은 아래로 처져 보인다) */
+  const statValBase = TS_TOP + 44;      // 28px 숫자 기준선 → 잉크 위 23 · 아래 21
+  const statLblBase = TS_TOP + 73;      // 14px 라벨 기준선 → 잉크 아래 22
   stats.forEach(([lbl, val, hi], k) => {
     const scx = STAT_X0 + STAT_W*(k + 0.5);
     const has = val != null && val !== '' && !isNaN(Number(val));   // 점수가 없으면 '—'
     const vtext = has ? String(val) : '—', vw = tw(vtext, f_st_val);
     const ww = has ? tw('점', f_st_won) : 0;
     const total = vw + (has ? 2 + ww : 0), x0 = scx - total/2;
-    s.t(x0, TS_TOP + 22, vtext, f_st_val, hi ? COL.BURGUNDY : COL.INK, 'ls');
-    if (has) s.t(x0 + vw + 2, TS_TOP + 22, '점', f_st_won, hi ? COL.BURGUNDY : COL.MUTED, 'ls');
-    s.t(scx, TS_TOP + 58, lbl, f_st_lbl, COL.MUTED, 'ma');
+    s.t(x0, statValBase, vtext, f_st_val, hi ? COL.BURGUNDY : COL.INK, 'ls');
+    if (has) s.t(x0 + vw + 2, statValBase, '점', f_st_won, hi ? COL.BURGUNDY : COL.MUTED, 'ls');
+    s.t(scx, statLblBase, lbl, f_st_lbl, COL.MUTED, 'ms');
   });
 
   s.t(RX0 + 26, CH_TOP + 14, '단원별 단원테스트 누적 성취도', f_cap, COL.BODY, 'la');
@@ -1170,11 +1183,17 @@ function buildDailyCompactV(d){
   const BTX = VCX0 + 2*R + 24;
   s.snowflake(BTX - 16, card_top + 30, 6.4, mix([255,255,255], COL.BURGUNDY, 0.6), 1.4);
 
+  /* 오른쪽: 반명 배지 + 아래 담당 선생님 (묶음 세로 중앙) */
+  const tch = (d.teacher || '').trim();
+  const f_tch_lbl = F('500', 14), f_tch_name = F('700', 18);
+  const TCH_LH = 23, TCH_GAP = 9;
   const pill_h = 40, bpw = tw(d.class_badge, f_pill) + 44;
-  const px1 = VCX1, px0 = px1 - bpw, py0 = bcy - pill_h/2;
+  const grpH = pill_h + (tch ? TCH_GAP + TCH_LH : 0);
+  const px1 = VCX1, px0 = px1 - bpw;
+  const py0 = card_top + (banner_bot - card_top - grpH)/2;
   s.r(px0, py0, px1, py0 + pill_h, pill_h/2, {fill:COL.CREAM});
-  s.snowflake(VCX1 - 18, banner_bot - 26, 9.5, mix([255,255,255], COL.BURGUNDY, 0.22), 1.5);
-  s.snowflake(VCX1 - 56, banner_bot - 40, 5.4, mix([255,255,255], COL.BURGUNDY, 0.15), 1.2);
+  s.snowflake(VCX1 - 20, card_top + 22, 9.5, mix([255,255,255], COL.BURGUNDY, 0.22), 1.5);
+  s.snowflake(VCX1 - 54, card_top + 36, 5.4, mix([255,255,255], COL.BURGUNDY, 0.15), 1.2);
 
   const NAME_Y = name_top + 18;
   s.r(VCX0, NAME_Y + 62, VCX0 + 56, NAME_Y + 65, 1.5, {fill:COL.BURGUNDY});
@@ -1260,13 +1279,19 @@ function buildDailyCompactV(d){
   s.t(BTX + cw + 7, card_top + 108, '·', f_course, [201,148,146], 'la');
   s.t(BTX + cw + 21, card_top + 108, d.date, f_course, [201,148,146], 'la');
   s.t((px0 + px1)/2, py0 + pill_h/2 + 1, d.class_badge, f_pill, COL.BURGUNDY, 'mm');
+  if (tch){
+    const lbl = '담당';
+    const lblW = tw(lbl, f_tch_lbl), namW = tw(tch, f_tch_name);
+    const tx0 = VCX1 - (lblW + 8 + namW);
+    const tBase = py0 + pill_h + TCH_GAP + 17;
+    s.t(tx0, tBase, lbl, f_tch_lbl, [206,158,157], 'ls');
+    s.t(tx0 + lblW + 8, tBase, tch, f_tch_name, COL.CREAM, 'ls');
+  }
 
   const stu = d.student;
   s.t(VCX0, NAME_Y, stu.name, f_name, COL.INK, 'la');
   const nw = tw(stu.name, f_name);
   s.t(VCX0 + nw + 12, NAME_Y + 26, stu.suffix, f_nsuf, COL.MUTED, 'la');
-  const sw = tw(stu.suffix, f_nsuf);
-  if (stu.note) s.t(VCX0 + nw + 12 + sw + 14, NAME_Y + 29, stu.note, f_note, COL.FAINT, 'la');
 
   s.sectionLabel(VCX0, VCX1, g.S1, '오늘의 진도', '출결 · 과제율 · 오답완료', 1, {
     f_title:f_sec, f_note:f_sec_note, num_r:15, num_dx:42, cy_off:15,
@@ -1353,7 +1378,10 @@ function buildWeekly(d){
         f_csub = F('400',15), f_cval = F('700',42), f_cunit = F('500',21), f_sec = F('700',23),
         f_cap = F('400',16), f_tname = F('700',19), f_tlist = F('500',12), f_leg = F('500',12),
         f_barval = F('700',13), f_baravg = F('400',12), f_xlab = F('500',15), f_tag = F('700',12),
-        f_plan = F('400',12), f_axis = F('400',10), f_chip = F('500',19), f_cmt = F('400',20), f_foot = F('500',15);
+        f_plan = F('400',12), f_axis = F('400',10), f_chip = F('500',19), f_cmt = F('400',20), f_foot = F('500',15),
+        f_tch_lbl = F('500',13), f_tch_name = F('700',16);
+
+  const tch = (d.teacher || '').trim();
 
   const score = Math.round(100*d.correct/d.items);
   const subtitle = `${d.week_no}주차 · ${d.items}문항 / ${d.minutes}분 · 범위: ${d.range_now}`;
@@ -1548,6 +1576,14 @@ function buildWeekly(d){
   }
   s.t(bpx + 16, bpy + bph/2, badge_txt, f_badge, COL.WHITE, 'lm');
   s.t(bchip_x1 - chip_w/2, bpy + bph/2, badge_chip, f_bchip, COL.NAVY, 'mm');
+  /* 오른쪽 끝에 담당 선생님 (반명·과정 배지 오른쪽) */
+  if (tch){
+    const lbl = '담당';
+    const lblW = tw(lbl, f_tch_lbl), namW = tw(tch, f_tch_name);
+    const tx0 = Math.max(bpx + badge_w + 18, CX1 - (lblW + 7 + namW));
+    s.t(tx0, bpy + bph/2, lbl, f_tch_lbl, COL.N_MUTED, 'lm');
+    s.t(tx0 + lblW + 7, bpy + bph/2, tch, f_tch_name, COL.NAVY, 'lm');
+  }
 
   cards.forEach(([label, val, unit, sub, col], i) => {
     const x0 = CX0 + i*(CARD_W + CARD_GAP);
@@ -1812,7 +1848,7 @@ function sampleStudent(name, o = {}){
 
 function seedData(){
   const classes = {};
-  CLASS_TABS.forEach((tab, i) => { classes[tab] = baseClass(tab, i === 0 ? '김선생T' : ''); });
+  CLASS_TABS.forEach((tab, i) => { classes[tab] = baseClass(tab, i === 0 ? '신윤지T' : ''); });
   const c1 = classes['1반_SB'];
   c1.students = [
     sampleStudent('김가상', {hw:95, wrong:'쎈 #112, #118', score:92, uScores:[82,88,76],
@@ -1926,7 +1962,8 @@ function dailyData(c, s){
   return {
     eyebrow:'겨울학기 일일문자', title:'겨울학기 수업 리포트',
     course:c.course, date:c.date, class_badge:c.badge,
-    student:{name:s.name || '이름 없음', suffix:'학생', note:s.note || ''},
+    student:{name:s.name || '이름 없음', suffix:'학생'},
+    teacher:(c.teacher || '').trim(),
     progress:{major:c.major, minor:c.minor, page:c.page},
     metrics:[['출결', s.attend || '출석', null],
              ['과제율', (s.hw === '' || s.hw == null) ? '—' : `${s.hw}%`, null],
@@ -1957,6 +1994,7 @@ function weeklyData(c, s){
   });
   return {
     date:c.date, brand:'fineman', title:'중1 주간 누적테스트', week_no:cur,
+    teacher:(c.teacher || '').trim(),
     items, minutes:Number(w.minutes) || 20, range_now:w.rangeNow, range_track:w.rangeTrack,
     name:s.name || '이름 없음', class_name:c.name, correct,
     avg:Number(w.avg) || 0, respondents:Number(w.respondents) || 0,
@@ -2015,6 +2053,7 @@ function renderPreview(){
 /* ── 입력 패널 ───────────────────────────────── */
 const ATTENDS = ['출석','결석','지각','조퇴','보강','인정결석'];
 const WRONG_DONE = ['완료','미완료','일부 완료'];
+const TEACHERS = ['신윤지T','임성재T','구자원T'];   // 담당 선생님 드롭다운
 
 function field(k, label, val, opts = {}){
   const type = opts.type || 'text';
@@ -2107,9 +2146,6 @@ function dailyPanelHTML(){
     </label>
     <label class="f"><span>관리 코멘트</span>
       <textarea id="stuComment" data-k="s:comment" rows="3" placeholder="예: 계산 실수 1문항만 보완하면 좋아요">${esc(s.comment)}</textarea>
-    </label>
-    <label class="f" style="margin-bottom:2px"><span>이름 옆 메모 <b style="color:var(--faint); font-weight:400">(리포트 이름 옆 작은 글씨)</b></span>
-      <input type="text" data-k="s:note" value="${esc(s.note)}" placeholder="가상 예시 / 실제는 비워두기">
     </label>` : '<p class="hint">학생을 추가하면 <b>개별 오답번호 · 관리 코멘트</b>를 여기서 쓸 수 있어요.</p>';
 
   /* ④ 누적 성취도 · 단원별 점수 — 기본 AUTO 잠금, 줄마다 [✎]로 풀기 */
@@ -2150,8 +2186,16 @@ function dailyPanelHTML(){
     </div>
     <div class="row2">
       ${field('name', '반명', c.name)}
-      ${field('teacher', '담당 선생님', c.teacher)}
+      <label class="f"><span>담당 선생님</span>
+        <select data-k="pick:teacher">
+          ${c.teacher === '' ? '<option value="" selected>— 선택 —</option>' : ''}
+          ${TEACHERS.map(t => `<option value="${esc(t)}"${t === c.teacher ? ' selected' : ''}>${esc(t)}</option>`).join('')}
+          <option value="__custom__"${(c.teacher !== '' && !TEACHERS.includes(c.teacher)) ? ' selected' : ''}>직접 입력…</option>
+        </select>
+      </label>
     </div>
+    ${(state.teacherCustom || (c.teacher !== '' && !TEACHERS.includes(c.teacher)))
+      ? field('teacher', '담당 선생님 (직접 입력)', c.teacher) : ''}
     ${field('course', '과정명 (리포트에 표시)', c.course)}
     ${field('badge', '배너 오른쪽 배지', c.badge)}
     <div class="sub">오늘의 진도</div>
@@ -2348,6 +2392,15 @@ function applyPick(which){
     const el = sel('pick:nextUnit');
     const i = el && el.value !== '' ? Number(el.value) : -1;
     if (units[i]){ c.nextUnit = units[i].minor; c.nextOn = true; }
+  } else if (which === 'teacher'){
+    const el = sel('pick:teacher');
+    const v = el ? el.value : '';
+    if (v === '__custom__'){
+      state.teacherCustom = true;              // 직접 입력칸을 펼친다(값은 그대로)
+    } else {
+      state.teacherCustom = false;
+      c.teacher = v;
+    }
   } else if (which === 'course'){
     const el = sel('pick:course');
     const co = state.courses.find(x => x.id === (el ? el.value : ''));
@@ -2359,6 +2412,10 @@ function applyPick(which){
     }
   }
   persist(); renderPanel(); schedulePreview();
+  if (which === 'teacher' && state.teacherCustom){
+    const inp = document.querySelector('[data-k="teacher"]');
+    if (inp) inp.focus();
+  }
 }
 
 /* ── ③ 표에서 학생만 바꾼다 ───────────────────
@@ -2379,8 +2436,6 @@ function selectStudent(i, opts = {}){
   if (w && document.activeElement !== w) w.value = s.wrong || '';
   const cm = document.getElementById('stuComment');
   if (cm && document.activeElement !== cm) cm.value = s.comment || '';
-  const nt = document.querySelector('#sec3 [data-k="s:note"]');
-  if (nt && document.activeElement !== nt) nt.value = s.note || '';
   const del = document.getElementById('delStudent');
   if (del) del.disabled = false;
   refreshStudentSelect();
