@@ -137,6 +137,25 @@
   .card.weekly .chip.on{background:var(--navy); border-color:var(--navy)}
   .chip .x{opacity:.5; margin-left:4px; font-weight:400}
   .hint{font-size:10.5px; color:var(--faint); line-height:1.55; margin:6px 0 0}
+
+  /* ── 반평균·최고점 AUTO ───────────────────── */
+  .autobox{position:relative; display:block}
+  .autobox input{padding-right:58px}
+  .autobox.locked input{
+    background:#F1ECE4; border-style:dashed; border-color:#DCD1C2; color:#6C645A; cursor:default;
+  }
+  .autobadge{
+    position:absolute; right:6px; top:50%; transform:translateY(-50%);
+    font-size:8.5px; font-weight:700; letter-spacing:.08em; color:#fff; background:var(--ok);
+    border-radius:5px; padding:2.5px 5px; line-height:1; pointer-events:none;
+  }
+  .togauto{
+    float:right; margin:-2px 0 0 4px; border:1px solid var(--edge); background:#fff; color:var(--muted);
+    font-size:9.5px; font-weight:700; padding:2px 6px; border-radius:6px; cursor:pointer; line-height:1.35;
+  }
+  .togauto:hover{color:var(--burg); border-color:#E3C9C6; background:#FDF3F1}
+  .togauto.on{color:var(--burg); border-color:#E3C9C6; background:#FDF3F1}
+  .autocnt{color:var(--body); font-weight:700}
   .mini{display:grid; grid-template-columns:1fr 58px 46px; gap:6px; align-items:center; margin-bottom:5px; font-size:11px}
   .mini span{color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .mini input{padding:5px 7px; font-size:11.5px}
@@ -902,16 +921,18 @@ function buildDailyFull(d){
 
   s.sectionLabel(RX0, RX1, g.S3, '단원테스트', null, 3, {f_title:f_sec, f_note:f_sec_sub, num_r:SEC_NUM_R, num_dx:SEC_NUM_DX});
   s.t(RX0 + 26, TS_TOP + 16, test.unit, f_unit, COL.INK, 'la');
-  const delta = (test.mine != null && test.avg != null) ? test.mine - test.avg : null;
+  const delta = (test.mine != null && test.avg != null) ? Math.round((test.mine - test.avg) * 10) / 10 : null;
   let sub_txt = '단원테스트';
   if (delta !== null) sub_txt = delta === 0 ? '반평균과 동일' : `반평균보다 ${delta > 0 ? '+' : ''}${delta}점`;
   s.tracked(RX0 + 26, TS_TOP + 56, sub_txt, f_unit_tg, COL.BURG_SOFT, 2.0);
   stats.forEach(([lbl, val, hi], k) => {
     const scx = STAT_X0 + STAT_W*(k + 0.5);
-    const vtext = String(val), vw = tw(vtext, f_st_val), ww = tw('점', f_st_won);
-    const total = vw + 2 + ww, x0 = scx - total/2;
+    const has = val != null && val !== '' && !isNaN(Number(val));   // 점수가 없으면 '—'
+    const vtext = has ? String(val) : '—', vw = tw(vtext, f_st_val);
+    const ww = has ? tw('점', f_st_won) : 0;
+    const total = vw + (has ? 2 + ww : 0), x0 = scx - total/2;
     s.t(x0, TS_TOP + 22, vtext, f_st_val, hi ? COL.BURGUNDY : COL.INK, 'ls');
-    s.t(x0 + vw + 2, TS_TOP + 22, '점', f_st_won, hi ? COL.BURGUNDY : COL.MUTED, 'ls');
+    if (has) s.t(x0 + vw + 2, TS_TOP + 22, '점', f_st_won, hi ? COL.BURGUNDY : COL.MUTED, 'ls');
     s.t(scx, TS_TOP + 58, lbl, f_st_lbl, COL.MUTED, 'ma');
   });
 
@@ -1531,6 +1552,46 @@ function unitIdxOf(c){
 const stripUnitNo = s => String(s || '').replace(/^\s*\d+\s*[.)]\s*/, '');
 const numOrNull = v => (v === '' || v == null || isNaN(Number(v))) ? null : Number(v);
 
+/* ── 반평균·최고점 AUTO ─────────────────────────
+   결석·빈칸·미응시("결석", "미응시" 같은 글자)는 빼고, 진짜 0점은 넣는다. */
+function scoreOf(s){
+  if (!s || (s.attend || '') === '결석') return null;
+  const v = s.score;
+  if (v === '' || v == null) return null;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  const t = String(v).trim().replace(/,/g, '');
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+function autoStats(c){
+  const vals = (c.students || []).map(scoreOf).filter(v => v !== null);
+  if (!vals.length) return {avg:'', top:'', n:0};
+  const avg = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length * 10) / 10;
+  return {avg, top: Math.max(...vals), n: vals.length};
+}
+const AUTO_FIELDS = [['avg', 'testAvg'], ['top', 'testTop']];
+function ensureAuto(c){
+  if (!c.auto || typeof c.auto !== 'object') c.auto = {avg:true, top:true};
+  if (c.auto.avg === undefined) c.auto.avg = true;
+  if (c.auto.top === undefined) c.auto.top = true;
+  return c.auto;
+}
+/* AUTO 인 칸을 다시 계산해 값과 화면 입력칸을 함께 맞춘다. */
+function syncAuto(c){
+  const auto = ensureAuto(c);
+  const r = autoStats(c);
+  AUTO_FIELDS.forEach(([k, key]) => {
+    if (!auto[k]) return;
+    c[key] = r[k];
+    const el = document.querySelector(`[data-k="${key}"]`);
+    if (el && el.value !== String(r[k])) el.value = r[k];
+  });
+  const cnt = document.querySelector('[data-autocnt]');
+  if (cnt) cnt.textContent = r.n ? `${r.n}명` : '아직 없음';
+  return r;
+}
+
 const todayStr = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -1544,6 +1605,7 @@ function baseClass(tab, teacher){
     major: 'Ⅱ. 방정식과 부등식', minor: '4. 복소수 개념·유형', page: 'p.62~67',
     hw: [{n:'정석 유제',v:'p.68~71'},{n:'RPM',v:'p.45~48 B단계'},{n:'정석 연습문제',v:'3-1~6'}],
     hasTest: true, testUnit: '4. 복소수', testIdx: 3, testAvg: 78, testTop: 95,
+    auto: {avg:true, top:true},
     unitAvg: [74,76,71,null,null,null,null,null,null,null],
     students: [],
     weekly: {
@@ -1597,6 +1659,7 @@ function migrateState(saved){
     if (!c || typeof c !== 'object') return;
     if (!c.courseId) c.courseId = 'common1';
     if (!Array.isArray(c.unitAvg)) c.unitAvg = [];
+    if (!c.auto || typeof c.auto !== 'object') c.auto = {avg:true, top:true};
     if (Array.isArray(c.units) && c.units.length){          // v1: [{name, avg}, ...]
       c.units.forEach((u, i) => { c.unitAvg[i] = numOrNull(u && u.avg); });
       if (c.testIdx === undefined && c.testUnit) c.testIdx = findUnit(c.courseId, c.testUnit);
@@ -1642,10 +1705,12 @@ const curStu = () => cls().students[state.stuIdx] || null;
 
 /* ── 렌더 데이터 ─────────────────────────────── */
 function dailyData(c, s){
+  syncAuto(c);
   const ti = unitIdxOf(c);
   const units = courseUnits(c);
   const hasTest = !!c.hasTest && ti !== null && (c.testUnit || '').trim() !== '';
-  const sc = (s.score === '' || s.score == null) ? null : Number(s.score);
+  const scRaw = (s.score === '' || s.score == null) ? null : Number(s.score);
+  const sc = (scRaw !== null && Number.isFinite(scRaw)) ? scRaw : null;   // '결석'·'미응시' 같은 글자는 점수 없음
   const uScores = Array.isArray(s.uScores) ? s.uScores : [];
   const uAvg = Array.isArray(c.unitAvg) ? c.unitAvg : [];
   /* 과정 단원 목록 전체를 그래프 눈금으로 쓴다 (오늘 이전=지난 회차, 오늘=강조, 이후=예정) */
@@ -1657,8 +1722,8 @@ function dailyData(c, s){
   }));
   const test = (hasTest && sc !== null) ? {
     unit: c.testUnit, mine: sc,
-    avg: (c.testAvg === '' ? 0 : Number(c.testAvg)),
-    top: (c.testTop === '' ? 0 : Number(c.testTop)),
+    avg: numOrNull(c.testAvg),
+    top: numOrNull(c.testTop),
     units: chart
   } : null;
   return {
@@ -1759,6 +1824,19 @@ function field(k, label, val, opts = {}){
   return `<label class="f"><span>${label}</span><input type="${type}" data-k="${k}" value="${esc(val)}"${extra}${opts.step ? ` step="${opts.step}"` : ''}></label>`;
 }
 
+/* 반평균·최고점 칸: AUTO 기본(잠금) + [직접 수정]/[AUTO 복귀] 토글 */
+function autoField(k, label, val, isAuto){
+  const which = k === 'testAvg' ? 'avg' : 'top';
+  const shown = (val === '' || val == null) ? '' : val;
+  return `<label class="f">
+      <span>${label}<button type="button" class="togauto${isAuto ? '' : ' on'}" data-auto="${which}">${isAuto ? '직접 수정' : 'AUTO 복귀'}</button></span>
+      <div class="autobox${isAuto ? ' locked' : ''}">
+        <input type="number" data-k="${k}" value="${esc(shown)}"${isAuto ? ' readonly' : ''} placeholder="${isAuto ? '—' : '직접 입력'}">
+        ${isAuto ? '<b class="autobadge">AUTO</b>' : ''}
+      </div>
+    </label>`;
+}
+
 function renderPanel(){
   const panel = document.getElementById('panel');
   panel.innerHTML = state.tab === 'daily' ? dailyPanelHTML() : weeklyPanelHTML();
@@ -1775,6 +1853,8 @@ function jumpBar(kind){
 function dailyPanelHTML(){
   const c = cls();
   const s = curStu();
+  const auto = ensureAuto(c);
+  const autoR = syncAuto(c);
   const course = courseOf(c);
   const units = (course && course.units) || [];
   const ti = unitIdxOf(c);
@@ -1883,9 +1963,10 @@ function dailyPanelHTML(){
       <label class="f"><span>단원명 (드롭다운)</span>${testSel}</label>
       ${field('testUnit', '단원명 (직접 수정)', c.testUnit, {ph:'예: 4. 복소수'})}
       <div class="row2">
-        ${field('testAvg', '반평균', c.testAvg, {type:'number'})}
-        ${field('testTop', '최고점', c.testTop, {type:'number'})}
+        ${autoField('testAvg', '반평균', c.testAvg, auto.avg)}
+        ${autoField('testTop', '최고점', c.testTop, auto.top)}
       </div>
+      <p class="hint">지금 이 반 점수 있는 학생 <b class="autocnt" data-autocnt>${autoR.n ? `${autoR.n}명` : '아직 없음'}</b> 기준으로 계산해요 — 결석·미응시·빈칸은 빼고, 0점은 넣어요. [직접 수정]을 누르면 그 칸만 손으로 고칠 수 있어요.</p>
       <p class="hint">그래프에서 이 단원이 <b>오늘</b>로 강조되고, 뒤 단원은 <b>예정</b> 점선으로 나옵니다.</p>
     </div>
     <p class="hint">끄면 '테스트 없는 날' 컴팩트 레이아웃(1600×667 안팩, 코멘트·오답 줄 수에 따라)으로 바뀝니다.</p>
@@ -2048,6 +2129,7 @@ document.getElementById('panel').addEventListener('input', e => {
     const s = curStu(); if (!s) return;
     setPath(s, k.slice(2), val);
     if (k.startsWith('s:name')) refreshStudentSelect();
+    if (k === 's:score' || k === 's:attend') syncAuto(cls());
     persist(); schedulePreview();
     return;
   }
@@ -2093,6 +2175,16 @@ document.getElementById('panel').addEventListener('click', e => {
   if (j){
     const el = document.getElementById(j.dataset.jump);
     if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
+    return;
+  }
+  const tg = e.target.closest('[data-auto]');
+  if (tg){
+    e.preventDefault();                       // label 기본 동작(입력칸 포커스) 막기
+    const c = cls();
+    const auto = ensureAuto(c);
+    auto[tg.dataset.auto] = !auto[tg.dataset.auto];
+    syncAuto(c);                             // AUTO 로 돌아오면 바로 다시 계산
+    persist(); renderPanel(); schedulePreview();
     return;
   }
   const t = e.target.closest('[data-stu]');
@@ -2255,6 +2347,7 @@ document.getElementById('btnAll').addEventListener('click', async () => {
 
 /* ── 시트로 보낼 payload ─────────────────────── */
 function dailyPayload(c){
+  syncAuto(c);
   const hw = c.hw.filter(h => (h.n || '').trim());
   const study = `${c.major} / ${c.minor} (${c.page})`.trim();
   const rows = c.students.map(s => ({
