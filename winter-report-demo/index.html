@@ -553,6 +553,11 @@ function fit(s, weight, size, maxw, minSize = 12){
   while (sz > minSize && tw(s, F(weight, sz)) > maxw) sz--;
   return F(weight, sz);
 }
+/* 반별 공통 공지사항 — 입력한 줄바꿈은 그대로 살리고 앞뒤 빈 줄만 정리한다. */
+function noticeLines(txt, fnt, maxw){
+  const t = String(txt == null ? '' : txt).replace(/\r/g, '').trim();
+  return t ? wrap(t, fnt, maxw) : [];
+}
 
 /* ── 그리기 시트 ──────────────────────────────────────── */
 class Sheet{
@@ -835,7 +840,22 @@ function dLayoutFull(d, slackL = 0, slackR = 0){
   const C_TOP = S4 + SEC_TITLE_H;
   const C_H = 102 + 0.15*slackR;
   g.C_TOP = C_TOP; g.C_H = C_H;
-  g.R_BOT = comment ? C_TOP + C_H : CH_BOT;
+  let R_BOT = comment ? C_TOP + C_H : CH_BOT;
+  /* ⑤ 반별 공통 공지사항 — 입력했을 때만 관리 코멘트 아래에 붙고, 줄 수만큼 카드가 길어진다.
+     비어 있으면 S5/N_* 는 null 이라 예전과 같은 높이·레이아웃 그대로다. */
+  const ntLines = noticeLines(d.notice, F('400',20), RW - 30 - 32);
+  g.NOTICE_LINES = ntLines;
+  if (ntLines.length){
+    g.S5 = R_BOT + (30 + 0.25*slackR);
+    g.N_TOP = g.S5 + SEC_TITLE_H;
+    g.N_H = Math.max(100, 30*ntLines.length + 60);
+    g.N_BOT = g.N_TOP + g.N_H;
+    g.N_NUM = comment ? 5 : 4;          // 코멘트가 없으면 공지가 ④
+    R_BOT = g.N_BOT;
+  } else {
+    g.S5 = null; g.N_TOP = null; g.N_H = 0; g.N_BOT = null; g.N_NUM = 0;
+  }
+  g.R_BOT = R_BOT;
 
   const BODY_BOT = Math.max(g.L_BOT, g.R_BOT);
   g.BODY_BOT = BODY_BOT;
@@ -896,7 +916,9 @@ function buildDailyFull(d){
   s.snowflake(CX1 - 58, g.CARD_TOP + 38, 5.2, mix([255,255,255], COL.BURGUNDY, 0.15), 1.2);
 
   const NAME_Y = g.NAME_TOP + 16;
-  s.r(CX0, NAME_Y + 58, CX0 + 52, NAME_Y + 61, 1.5, {fill:COL.BURGUNDY});
+  /* 이름 밑줄은 고정 길이 대신 실제 이름 폭(tw)에 맞춰 그린다 — 2·3·4글자 모두 이름 끝에 딱 붙게. */
+  const nameW = Math.max(24, tw(d.student.name, f_name));
+  s.r(CX0, NAME_Y + 61, CX0 + nameW, NAME_Y + 64, 1.5, {fill:COL.BURGUNDY});
   s.snowflake(CX1 - 40, NAME_Y + 14, 10.5, [230,214,204], 1.4);
   s.snowflake(CX1 - 86, NAME_Y + 34, 6.6, [233,219,210], 1.2);
   s.snowflake(CX1 - 18, NAME_Y + 42, 4.8, [236,224,215], 1.1);
@@ -1032,6 +1054,11 @@ function buildDailyFull(d){
     s.r(RX0, C_TOP, RX1, C_BOT, 16, {fill:COL.WHITE, outline:COL.CARD_LINE, width:1.5});
     s.r(RX0 + 1, C_TOP + 16, RX0 + 5.5, C_BOT - 16, 2.2, {fill:COL.BURGUNDY});
   }
+  /* ⑤ 반 공지사항 카드 — 관리 코멘트와 같은 결(흰 카드 · 왼쪽 버건디 선)에 톤만 살짝 다른 바탕 */
+  if (g.NOTICE_LINES.length){
+    s.r(RX0, g.N_TOP, RX1, g.N_BOT, 16, {fill:COL.TINT, outline:[236,219,216], width:1.5});
+    s.r(RX0 + 1, g.N_TOP + 16, RX0 + 5.5, g.N_BOT - 16, 2.2, {fill:COL.BURGUNDY});
+  }
   s.hline(CX0, CX1, g.RULE_Y, COL.HAIR);
 
   /* ── 텍스트 ──────────────────────────────── */
@@ -1156,6 +1183,16 @@ function buildDailyFull(d){
     cmt_lines.forEach(line => { s.t(RX0 + 30, yy, line, f_body, [56,51,45]); yy += 30; });
   }
 
+  if (g.NOTICE_LINES.length){
+    s.sectionLabel(RX0, RX1, g.S5, '📢 반 공지사항', null, g.N_NUM,
+                   {f_title:f_sec, f_note:f_sec_sub, num_r:SEC_NUM_R, num_dx:SEC_NUM_DX});
+    let ny = g.N_TOP + (g.N_H - 30*g.NOTICE_LINES.length)/2 + 2;
+    g.NOTICE_LINES.forEach(line => {
+      if (line) s.t(RX0 + 30, ny, line, f_body, [88,52,52], 'la');
+      ny += 30;
+    });
+  }
+
   s.tracked(W/2, g.FOOT_Y, d.footer, f_foot, COL.FAINT, 1.2, 'ma');
   s.flush();
   s.meta = {mode:'full', H, L_BOT:g.L_BOT, R_BOT:g.R_BOT};
@@ -1235,6 +1272,19 @@ function dLayoutCompactV(d){
     g.S3 = null; g.C_TOP = null; g.C_H = 0; g.C_BOT = null;
     g.BODY_BOT = g.HW_BOT;
   }
+  /* ④ 반별 공통 공지사항 — 입력했을 때만 코멘트 아래에 붙고, 줄 수만큼 카드가 길어진다. */
+  const ntLines = noticeLines(d.notice, F('400', 26), VCW - 66);
+  g.NOTICE_LINES = ntLines;
+  if (ntLines.length){
+    g.S4 = g.BODY_BOT + GAP;
+    g.N_TOP = g.S4 + SEC_H;
+    g.N_H = Math.max(112, 40*ntLines.length + 68);
+    g.N_BOT = g.N_TOP + g.N_H;
+    g.N_NUM = comment ? 4 : 3;
+    g.BODY_BOT = g.N_BOT;
+  } else {
+    g.S4 = null; g.N_TOP = null; g.N_H = 0; g.N_BOT = null; g.N_NUM = 0;
+  }
   g.CARD_BOT = g.BODY_BOT + 96;
   g.RULE_Y = g.BODY_BOT + 34;
   g.FOOT_Y = g.BODY_BOT + 58;
@@ -1280,7 +1330,9 @@ function buildDailyCompactV(d){
   s.snowflake(VCX1 - 54, card_top + 36, 5.4, mix([255,255,255], COL.BURGUNDY, 0.15), 1.2);
 
   const NAME_Y = name_top + 18;
-  s.r(VCX0, NAME_Y + 62, VCX0 + 56, NAME_Y + 65, 1.5, {fill:COL.BURGUNDY});
+  /* 이름 밑줄은 실제 이름 폭에 맞춰 그린다(2·3·4글자 모두 이름 끝에 딱) */
+  const nameW = Math.max(26, tw(d.student.name, f_name));
+  s.r(VCX0, NAME_Y + 65, VCX0 + nameW, NAME_Y + 68, 1.5, {fill:COL.BURGUNDY});
   s.snowflake(VCX1 - 40, NAME_Y + 12, 11.0, [230,214,204], 1.4);
   s.snowflake(VCX1 - 88, NAME_Y + 34, 6.8, [233,219,210], 1.2);
   s.snowflake(VCX1 - 18, NAME_Y + 44, 5.0, [236,224,215], 1.1);
@@ -1351,6 +1403,11 @@ function buildDailyCompactV(d){
   if (g.C_TOP){
     s.r(VCX0, g.C_TOP, VCX1, g.C_BOT, 18, {fill:COL.WHITE, outline:COL.CARD_LINE, width:1.5});
     s.r(VCX0 + 1, g.C_TOP + 18, VCX0 + 6.5, g.C_BOT - 18, 2.5, {fill:COL.BURGUNDY});
+  }
+  /* ④ 반 공지사항 */
+  if (g.NOTICE_LINES.length){
+    s.r(VCX0, g.N_TOP, VCX1, g.N_BOT, 18, {fill:COL.TINT, outline:[236,219,216], width:1.5});
+    s.r(VCX0 + 1, g.N_TOP + 18, VCX0 + 6.5, g.N_BOT - 18, 2.5, {fill:COL.BURGUNDY});
   }
   s.hline(VCX0, VCX1, g.RULE_Y, COL.HAIR);
 
@@ -1437,6 +1494,17 @@ function buildDailyCompactV(d){
       title_dy:0, note_dy:9, note_gap:14, note_tgap:10, rule_color:[235,226,215]});
     let yy = g.C_TOP + (g.C_H - 40*g.CMT_LINES.length)/2 + 4;
     g.CMT_LINES.forEach(line => { s.t(VCX0 + 30, yy, line, F('400', 26), [56,51,45], 'la'); yy += 40; });
+  }
+
+  if (g.NOTICE_LINES.length){
+    s.sectionLabel(VCX0, VCX1, g.S4, '📢 반 공지사항', null, g.N_NUM, {
+      f_title:f_sec, f_note:f_sec_note, num_r:15, num_dx:42, cy_off:15,
+      title_dy:0, note_dy:9, note_gap:14, note_tgap:10, rule_color:[235,226,215]});
+    let ny = g.N_TOP + (g.N_H - 40*g.NOTICE_LINES.length)/2 + 4;
+    g.NOTICE_LINES.forEach(line => {
+      if (line) s.t(VCX0 + 30, ny, line, F('400', 26), [88,52,52], 'la');
+      ny += 40;
+    });
   }
 
   s.tracked(WV/2, g.FOOT_Y, d.footer, f_foot, COL.FAINT, 1.2, 'ma');
@@ -1984,6 +2052,7 @@ function baseClass(tab, teacher){
     badge: '예비 중1 선행반 (가칭)', date: todayStr(),
     courseId:'common1', course:'공통수학1',
     major: 'Ⅱ. 방정식과 부등식', minor: '4. 복소수 개념·유형', page: 'p.62~67',
+    notice: '',
     hw: [{n:'정석 유제',v:'p.68~71'},{n:'RPM',v:'p.45~48 B단계'},{n:'정석 연습문제',v:'3-1~6'}],
     hasTest: true, testUnit: '4. 복소수', testIdx: 3, testAvg: 78, testTop: 95,
     auto: {avg:true, top:true},
@@ -2055,6 +2124,8 @@ function migrateState(saved){
     if (typeof c.nextOn !== 'boolean') c.nextOn = !!((c.nextUnit || '').trim() || (c.nextNote || '').trim());
     if (typeof c.nextUnit !== 'string') c.nextUnit = c.nextUnit ? String(c.nextUnit) : '';
     if (typeof c.nextNote !== 'string') c.nextNote = c.nextNote ? String(c.nextNote) : '';
+    /* v3.9 반별 공통 공지사항 — 저장값에 없던 반은 빈 문자열로 둔다(비면 리포트에 안 나온다). */
+    if (typeof c.notice !== 'string') c.notice = (c.notice == null) ? '' : String(c.notice);
     if (!c.uManual || typeof c.uManual !== 'object' || Array.isArray(c.uManual)) c.uManual = {};
     delete c.hwNote;
     (c.students || []).forEach(s => {
@@ -2140,6 +2211,7 @@ function dailyData(c, s){
              ['오답완료여부', s.wrongDone || '완료', (s.wrongDone || '완료') === '완료' ? 'check' : null]],
     homework: c.hw.filter(h => (h.n || '').trim() !== '').map(h => [h.n, h.v]),
     wrong_answers: s.wrong || '',
+    notice: c.notice || '',
     test,
     next: nextLine(c),
     comment: s.comment || '',
@@ -2275,7 +2347,7 @@ function renderPanel(){
 
 function jumpBar(kind){
   const items = kind === 'daily'
-    ? [['sec1','① 진도·숙제'],['sec2','② 테스트·예고'],['sec3','③ 학생별 기록', 1],['sec4','④ 누적 성취도']]
+    ? [['sec1','① 진도·숙제'],['sec2','② 테스트·예고'],['sec2b','📢 반 공지'],['sec3','③ 학생별 기록', 1],['sec4','④ 누적 성취도']]
     : [['sec1','① 이번 주 시험'],['sec2','② 주차별 점수'],['sec3','③ 학생별 기록', 1]];
   return `<div class="jump">${items.map(([id, label, key]) =>
     `<button data-jump="${id}"${key ? ' class="key"' : ''}>${label}</button>`).join('')}</div>`;
@@ -2439,6 +2511,14 @@ function dailyPanelHTML(){
       <p class="hint">리포트에서는 <b>② 다음 시간 숙제 카드 맨 아래</b>에 <b>📌 다음 시간 예고</b> 한 줄로 나와요.</p>
       ${nextText(c) ? `<div class="nextbadge" data-nextchip><b>📌 다음 시간 예고</b><span>· ${esc(nextText(c))}</span></div>` : '<div class="nextbadge" data-nextchip style="display:none"><b>📌 다음 시간 예고</b><span></span></div>'}
     </div>
+  </section>
+
+  <section class="card" id="sec2b">
+    <h3>📢 반별 공통 공지사항</h3>
+    <label class="f"><span>이 반 전체에게 보내는 공지 (반마다 따로 저장돼요)</span>
+      <textarea id="clsNotice" data-k="notice" rows="2" placeholder="비워 두면 리포트에 나오지 않아요. (예: 다음 주 화요일 휴강 / 교재비 안내 등)">${esc(c.notice || '')}</textarea>
+    </label>
+    <p class="hint">리포트에서는 <b>관리 코멘트 아래</b> <b>📢 반 공지사항</b> 박스로 나오고, 줄이 늘면 카드 높이도 같이 늘어나요. 비워 두면 예전과 똑같은 모양이에요.</p>
   </section>
 
   <div class="grp"><span>👤</span>학생별 입력<em>한눈에 + 한 자리에서</em></div>
