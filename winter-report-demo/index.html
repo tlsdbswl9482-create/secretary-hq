@@ -263,6 +263,40 @@
   .nextbadge b{font-weight:700}
   .nextbadge span{color:var(--body); overflow:hidden; text-overflow:ellipsis}
 
+  /* ── 주간 ① 이번 주 시험: 응시 인원·학년 평균·상위 컷 AUTO ── */
+  .wauto{display:grid; grid-template-columns:minmax(0,1fr) 116px 66px; gap:6px; align-items:center; margin-bottom:6px}
+  .wauto .wl{font-size:10.5px; color:var(--muted); line-height:1.25}
+  .wauto .autobox input{padding-right:52px; font-size:12.5px; text-align:center}
+  .wauto .togauto{float:none; margin:0; padding:4px 2px; text-align:center}
+  .card.weekly .wauto .togauto:hover{color:var(--navy); border-color:var(--navy-line); background:#F2F6FB}
+  .card.weekly .wauto .togauto.on{color:var(--navy); border-color:var(--navy-line); background:#F2F6FB}
+  .card.weekly .autobadge{background:var(--ok)}
+  .card.weekly .autobox.locked input{background:#F1ECE4; border-style:dashed; border-color:#DCD1C2; color:#6C645A}
+
+  /* ── ⚙ 전체 설정 ─────────────────────────── */
+  .modal .box.wide{width:min(800px,100%)}
+  .stab{display:flex; gap:4px; flex-wrap:wrap; background:#F3EBDE; padding:4px; border-radius:11px; margin-bottom:14px}
+  .stab button{
+    border:0; background:transparent; padding:8px 12px; border-radius:8px;
+    font-size:12px; font-weight:700; color:var(--muted); cursor:pointer; white-space:nowrap;
+  }
+  .stab button.on{background:#fff; color:var(--burg); box-shadow:0 1px 3px rgba(90,60,40,.14)}
+  .spanel[hidden]{display:none}
+  .spanel h3{
+    margin:0 0 6px; font-size:12px; font-weight:700; color:var(--burg);
+    display:flex; align-items:center; gap:6px;
+  }
+  .spanel h3 em{font-style:normal; font-size:10.5px; font-weight:400; color:var(--faint)}
+  .spanel .tip{font-size:10.5px; color:var(--faint); line-height:1.55; margin:6px 0 10px}
+  .trow{display:grid; grid-template-columns:1fr 34px; gap:6px; align-items:center; margin-bottom:5px}
+  .trow input{padding:6px 8px; font-size:12px}
+  .cnrow{display:grid; grid-template-columns:96px 1fr; gap:8px; align-items:center; margin-bottom:5px}
+  .cnrow span{font-size:10.5px; font-weight:700; color:var(--muted)}
+  .cnrow input{padding:6px 8px; font-size:12px}
+  .crow.range{display:grid; grid-template-columns:1fr 34px; gap:6px; align-items:center; margin-bottom:5px}
+  #rangeList{max-height:44vh; overflow:auto; padding-right:4px; margin-bottom:4px}
+  #rangeList .crow.range input{padding:6px 8px; font-size:12px}
+
   /* ── 과정·단원 관리 ───────────────────────── */
   .cblock{border:1px solid var(--edge); border-radius:10px; padding:10px; margin-bottom:10px; background:#FDFBF7}
   .cblock .crow{display:grid; grid-template-columns:1fr 92px 34px; gap:6px; align-items:center; margin-bottom:5px}
@@ -336,7 +370,7 @@
     <button class="btn" id="btnAll">🗂 반 전체 ZIP</button>
     <button class="btn" id="btnSheet">📤 시트에도 저장</button>
     <button class="btn ghost" id="btnCourses" title="과정·단원 관리">📚</button>
-    <button class="btn ghost" id="btnSettings" title="연결 설정">⚙</button>
+    <button class="btn ghost" id="btnSettings" title="전체 설정 (과정·단원 · 주간 출제 범위 · 반·선생님 · 시트 연결)">⚙ 전체 설정</button>
   </div>
 </header>
 
@@ -361,41 +395,82 @@
 
 <div id="toast"></div>
 
-<!-- 연결 설정 -->
+<!-- ⚙ 전체 설정 (과정·단원 / 주간 출제 범위 / 반·선생님 / 시트 연결) -->
 <div class="modal" id="mSettings">
-  <div class="box">
-    <h2>구글 시트 연결 설정</h2>
-    <p class="lead">지금은 <b>샘플 데이터</b>로 바로 동작해요. 아래에 Google Apps Script 웹앱 주소와 선생님 비밀번호를 넣으면 <b>[시트에도 저장]</b>이 실제 시트로 전송해요. (비밀번호는 이 브라우저에만 저장되고 코드에는 들어가지 않아요.)</p>
-    <label class="f"><span>Apps Script 웹앱 URL</span><input type="text" id="cfgUrl" placeholder="https://script.google.com/macros/s/AKfy.../exec"></label>
-    <label class="f"><span>선생님 비밀번호</span><input type="text" id="cfgPw" placeholder="시트에 저장할 때 함께 보낼 비밀번호" autocomplete="off"></label>
-    <label class="f"><span>스프레드시트 ID</span><input type="text" id="cfgSheet" placeholder="스프레드시트 ID 붙여넣기"></label>
-    <label class="f"><span>시트 이름 (탭)</span>
-      <select id="cfgTab">
-        <option>📅 수업_아카이브</option>
-        <option>📊 주간_누적테스트</option>
-      </select>
-    </label>
-    <p class="hint">웹앱은 <code>doPost(e)</code>에서 <code>{action:'saveDaily'|'saveWeekly', password, sheetId, rows:[...]}</code> 형태를 받도록 만들면 돼요. [시트에도 저장]을 누르면 이 구조 그대로 전송하고, 실패하면 같은 내용을 복사할 수 있게 보여 줘요.</p>
-    <div class="foot">
-      <button class="btn ghost" id="cfgClear">초기화</button>
-      <button class="btn" id="cfgClose">닫기</button>
-      <button class="btn primary" id="cfgSave">저장</button>
+  <div class="box wide">
+    <h2>⚙ 전체 설정</h2>
+    <p class="lead">여기서 고친 목록은 <b>이 브라우저에 저장</b>되고, 일일문자·주간 누적테스트의 드롭다운에 <b>바로</b> 반영돼요. 탭을 눌러 항목을 고르세요.</p>
+    <div class="stab" id="stabBar">
+      <button data-stab="courses">📚 과정 · 단원</button>
+      <button data-stab="ranges">📊 주간 출제 범위</button>
+      <button data-stab="teachers">👩‍🏫 반 · 선생님</button>
+      <button data-stab="sheet">🔗 구글 시트 연결</button>
     </div>
-  </div>
-</div>
 
-<!-- 과정 · 단원 관리 -->
-<div class="modal" id="mCourses">
-  <div class="box">
-    <h2>📚 과정 · 단원 관리</h2>
-    <p class="lead">과정마다 단원 개수가 달라도 <b>그래프 가로 눈금이 단원 수에 맞춰</b> 자동으로 늘고 줄어요. 여기서 고친 목록은 이 브라우저에 저장되고, 위 입력 패널의 <b>대단원 · 소단원 · 단원테스트 단원</b> 드롭다운에 바로 반영돼요.</p>
-    <div id="courseList"></div>
-    <div style="display:flex; gap:8px; margin-top:4px">
-      <button class="btn sm" id="addCourse">＋ 과정 추가</button>
-      <button class="btn sm ghost" id="resetCourses">기본 단원 목록으로 되돌리기</button>
+    <!-- 탭 1: 과정 · 단원 (일일문자) -->
+    <div class="spanel" data-sp="courses">
+      <h3>📚 과정 · 단원 <em>일일문자의 진도·단원테스트 드롭다운</em></h3>
+      <p class="tip">과정마다 단원 개수가 달라도 <b>그래프 가로 눈금이 단원 수에 맞춰</b> 자동으로 늘고 줄어요. 여기서 고친 목록이 입력 패널의 <b>대단원 · 소단원 · 단원테스트 단원</b> 드롭다운에 바로 들어가요.</p>
+      <div id="courseList"></div>
+      <div style="display:flex; gap:8px; margin-top:4px; flex-wrap:wrap">
+        <button class="btn sm" id="addCourse">＋ 과정 추가</button>
+        <button class="btn sm ghost" id="resetCourses">기본 단원 목록으로 되돌리기</button>
+      </div>
     </div>
+
+    <!-- 탭 2: 주간 출제 범위 -->
+    <div class="spanel" data-sp="ranges" hidden>
+      <h3>📊 주간 출제 범위 <span style="color:var(--faint); font-weight:400">(<b id="rangeCount">0</b>개)</span></h3>
+      <p class="tip">주간 누적테스트 <b>① 이번 주 시험 → 출제 범위</b> 드롭다운에 이 목록이 그대로 나와요. 목록에 없는 범위는 표에서 <b>출제 범위(직접 수정)</b> 칸에 바로 써 넣을 수 있어요.</p>
+      <div id="rangeList"></div>
+      <div style="display:flex; gap:8px; margin-top:4px; flex-wrap:wrap">
+        <button class="btn sm" id="addRange">＋ 범위 추가</button>
+        <button class="btn sm ghost" id="resetRanges">기본 목록으로 되돌리기</button>
+      </div>
+    </div>
+
+    <!-- 탭 3: 반 · 선생님 -->
+    <div class="spanel" data-sp="teachers" hidden>
+      <h3>👩‍🏫 담당 선생님 <span style="color:var(--faint); font-weight:400">(<b id="teacherCount">0</b>명)</span></h3>
+      <p class="tip">일일문자 <b>담당 선생님</b> 드롭다운에 이 목록이 나와요. 목록에 없는 이름은 드롭다운의 <b>직접 입력…</b>으로 쓸 수 있어요.</p>
+      <div id="teacherList"></div>
+      <div style="display:flex; gap:8px; margin-top:4px; flex-wrap:wrap">
+        <button class="btn sm" id="addTeacher">＋ 선생님 추가</button>
+        <button class="btn sm ghost" id="resetTeachers">기본 목록으로 되돌리기</button>
+      </div>
+      <div class="divider"></div>
+      <h3>🏫 반 이름 <em>탭 이름은 그대로, 리포트에 보이는 이름만</em></h3>
+      <p class="tip">반 이름을 바꾸면 상단 반 선택과 일일문자·주간 리포트의 <b>반명</b>이 함께 바뀌어요(구글 시트 탭 이름은 바뀌지 않아요).</p>
+      <div id="classNames"></div>
+      <div style="display:flex; gap:8px; margin-top:4px; flex-wrap:wrap">
+        <button class="btn sm ghost" id="resetClassNames">반 이름 기본값으로</button>
+      </div>
+    </div>
+
+    <!-- 탭 4: 구글 시트 연결 -->
+    <div class="spanel" data-sp="sheet" hidden>
+      <h3>🔗 구글 시트 연결 <em>Apps Script 웹앱</em></h3>
+      <p class="tip">지금 <b id="cfgState">샘플 데이터</b>로 동작해요. 아래에 Google Apps Script 웹앱 주소와 선생님 비밀번호를 넣으면 <b>[시트에도 저장]</b>이 실제 시트로 전송해요. (비밀번호는 이 브라우저에만 저장되고 코드에는 들어가지 않아요.)</p>
+      <label class="f"><span>Apps Script 웹앱 URL</span><input type="text" id="cfgUrl" placeholder="https://script.google.com/macros/s/AKfy.../exec"></label>
+      <label class="f"><span>선생님 비밀번호</span><input type="text" id="cfgPw" placeholder="시트에 저장할 때 함께 보낼 비밀번호" autocomplete="off"></label>
+      <label class="f"><span>스프레드시트 ID</span><input type="text" id="cfgSheet" placeholder="스프레드시트 ID 붙여넣기"></label>
+      <label class="f"><span>시트 이름 (탭)</span>
+        <select id="cfgTab">
+          <option>📅 수업_아카이브</option>
+          <option>📊 주간_누적테스트</option>
+        </select>
+      </label>
+      <p class="hint">웹앱은 <code>doPost(e)</code>에서 <code>{action:'saveDaily'|'saveWeekly', password, sheetId, rows:[...]}</code> 형태를 받도록 만들면 돼요. [시트에도 저장]을 누르면 이 구조 그대로 전송하고, 실패하면 같은 내용을 복사할 수 있게 보여 줘요.</p>
+      <div class="divider"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap">
+        <button class="btn sm ghost" id="cfgClear">연결 정보만 지우기</button>
+        <button class="btn sm ghost" id="resetAll" style="color:#8C2B25; border-color:#EBD6D3">샘플 데이터로 전체 초기화</button>
+      </div>
+    </div>
+
     <div class="foot">
-      <button class="btn primary" id="coursesClose">닫기</button>
+      <button class="btn" id="settingsClose">닫기</button>
+      <button class="btn primary" id="cfgSave">저장</button>
     </div>
   </div>
 </div>
@@ -1388,10 +1463,13 @@ function buildWeekly(d){
   const badge_txt = `이번 주 과정 · ${d.range_now}`;
   const badge_chip = d.range_track;
 
+  const hasPop = d.respondents != null && d.respondents > 0;
   const cards = [
     ['내 점수', String(score), '점', `(${d.correct}/${d.items})`, COL.NAVY],
-    ['학년 평균', fmtNum(d.avg), '점', `(${d.respondents}명 응시)`, COL.N_INK],
-    [`상위 ${d.top_pct}%`, fmtNum(d.top_cut), '점', `(상위 ${d.top_pct}% 컷)`, COL.N_INK],
+    ['학년 평균', hasPop && d.avg != null ? fmtNum(d.avg) : '—', hasPop ? '점' : '',
+      hasPop ? `(${d.respondents}명 응시)` : '(응시 0명)', COL.N_INK],
+    [`상위 ${d.top_pct}%`, hasPop && d.top_cut != null ? fmtNum(d.top_cut) : '—', hasPop ? '점' : '',
+      `(상위 ${d.top_pct}% 컷)`, COL.N_INK],
   ];
 
   const tracks = d.tracks;
@@ -1521,7 +1599,8 @@ function buildWeekly(d){
         continue;
       }
       const [wk, course, mine, avg] = tr.weeks[i];
-      const ys = yv(mine), ya = yv(avg);
+      /* 0점은 막대 높이가 0이 돼 둥근 모서리 반지름이 음수가 되므로 1px 바닥을 남긴다. */
+      const ys = Math.min(yv(mine), BASE - 2), ya = Math.min(yv(avg), BASE - 2);
       [[cc - BW - BGAP/2, ys, COL.NAVY], [cc + BGAP/2, ya, COL.BAR_AVG]].forEach(([bx0, y, col]) => {
         s.r(bx0, y, bx0 + BW, BASE - 1, 3.5, {fill:col});
         s.box(bx0, BASE - 5, bx0 + BW, BASE - 1, col);
@@ -1676,6 +1755,21 @@ const cloneCourses = () => JSON.parse(JSON.stringify(DEFAULT_COURSES));
 const courseOf = (c) => (state.courses || []).find(x => x.id === c.courseId) || state.courses[0];
 const courseUnits = (c) => ((courseOf(c) || {}).units) || [];
 
+/* ── 주간 출제 범위 목록 · 담당 선생님 목록 (⚙ 전체 설정에서 고침) ──
+   둘 다 localStorage 에 저장되고, 일일문자·주간 드롭다운에 바로 반영된다. */
+const DEFAULT_RANGES = [
+  '중1-1', '중1-2', '중2-1', '중2-2', '중3-1', '중3-2',
+  '중1-1 · 정수와 유리수', '중1-1 · 문자와 식', '중1-1 · 좌표평면과 그래프',
+  '중1-2 · 일차방정식', '중1-2 · 일차함수', '중1-2 · 도형의 기본 성질',
+  '중2-1 · 유리수와 순환소수', '중2-1 · 식의 계산', '중2-1 · 일차부등식', '중2-1 · 일차함수',
+  '중2-2 · 도형의 닮음', '중2-2 · 피타고라스 정리', '중2-2 · 확률',
+  '중3-1 · 제곱근과 실수', '중3-1 · 다항식의 곱셈과 인수분해', '중3-1 · 이차방정식', '중3-1 · 이차함수',
+  '중3-2 · 삼각비', '중3-2 · 원의 성질', '중3-2 · 통계'
+];
+const cloneRanges = () => DEFAULT_RANGES.slice();
+const DEFAULT_TEACHERS = ['신윤지T','임성재T','구자원T'];
+const cloneTeachers = () => DEFAULT_TEACHERS.slice();
+
 /* 오늘 본 단원의 위치(0부터). 과정 단원 목록에서 찾고, 없으면 단원명으로 맞춘다. */
 function unitIdxOf(c){
   const units = courseUnits(c);
@@ -1727,6 +1821,57 @@ function syncAuto(c){
   });
   const cnt = document.querySelector('[data-autocnt]');
   if (cnt) cnt.textContent = r.n ? `${r.n}명` : '아직 없음';
+  return r;
+}
+
+/* ── 주간 누적테스트 AUTO (응시 인원 · 학년 평균 · 상위 컷) ─────────
+   이 반 학생들의 '이번 주 점수'(weekly 해당 주차) 중 결석·빈칸·글자를 빼고
+   진짜 0점은 넣어 계산한다. 상위 %컷은 내림차순 Math.ceil(N*pct/100)번째 점수.
+   학년 전체 인원처럼 반 밖 수치는 [직접 수정]으로 덮어쓴다. */
+const WEEKLY_AUTO_FIELDS = ['respondents', 'avg', 'topCut'];
+function ensureWeeklyAuto(c){
+  if (!c.weekly || typeof c.weekly !== 'object') c.weekly = {};
+  if (!c.weekly.auto || typeof c.weekly.auto !== 'object') c.weekly.auto = {};
+  WEEKLY_AUTO_FIELDS.forEach(k => { if (c.weekly.auto[k] === undefined) c.weekly.auto[k] = true; });
+  return c.weekly.auto;
+}
+function weeklyScoreOf(s, no){
+  if (!s || (s.attend || '') === '결석') return null;      // 결석은 응시 인원·평균에서 제외
+  const v = (s.wscores || {})[no];
+  if (v === '' || v == null) return null;                   // 빈칸
+  const t = String(v).trim().replace(/,/g, '');
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;                     // '미응시' 같은 글자 제외, 0점은 포함
+}
+function weeklyStats(c){
+  ensureWeeklyAuto(c);
+  const w = c.weekly;
+  const no = Number(w.weekNo) || 1;
+  const pctRaw = Number(w.topPct);
+  const pct = Number.isFinite(pctRaw) && pctRaw > 0 ? Math.min(100, pctRaw) : 20;
+  const vals = (c.students || []).map(s => weeklyScoreOf(s, no)).filter(v => v !== null);
+  const n = vals.length;
+  if (!n) return {respondents:'', avg:'', topCut:'', n:0, pct, rank:0};
+  const avg = Math.round(vals.reduce((a, b) => a + b, 0) / n * 10) / 10;
+  const rank = Math.max(1, Math.ceil(n * pct / 100));
+  const sorted = vals.slice().sort((a, b) => b - a);
+  return {respondents:n, avg, topCut: sorted[Math.min(rank, n) - 1], n, pct, rank};
+}
+/* AUTO 인 칸만 다시 계산해 값·화면 입력칸을 함께 맞춘다. */
+function syncWeeklyAuto(c){
+  const auto = ensureWeeklyAuto(c);
+  const r = weeklyStats(c);
+  WEEKLY_AUTO_FIELDS.forEach(k => {
+    if (!auto[k]) return;
+    c.weekly[k] = r[k];
+    const el = document.querySelector(`[data-k="weekly.${k}"]`);
+    if (el && el.value !== String(r[k])) el.value = r[k];
+  });
+  const cnt = document.querySelector('[data-wautocnt]');
+  if (cnt) cnt.textContent = r.n ? `${r.n}명` : '아직 없음';
+  const rk = document.querySelector('[data-wrank]');
+  if (rk) rk.textContent = r.n ? String(r.rank) : '—';
   return r;
 }
 
@@ -1906,7 +2051,8 @@ function migrateState(saved){
   });
 }
 
-let state = { tab:'daily', clsTab:'1반_SB', stuIdx:0, sec7Open:true, courses: cloneCourses(), classes: seedData() };
+let state = { tab:'daily', clsTab:'1반_SB', stuIdx:0, sec7Open:true, courses: cloneCourses(), classes: seedData(),
+              weeklyRanges: cloneRanges(), teachers: cloneTeachers(), settingsTab:'courses' };
 let cfg = { url:'', pw:'', sheet:DEFAULT_SHEET, tab:'📅 수업_아카이브' };
 let lastPayload = null;
 
@@ -1922,6 +2068,9 @@ try{
   }
 }catch(e){ console.warn('저장된 값 불러오기 실패', e); }
 if (!Array.isArray(state.courses) || !state.courses.length) state.courses = cloneCourses();
+if (!Array.isArray(state.weeklyRanges) || !state.weeklyRanges.length) state.weeklyRanges = cloneRanges();
+if (!Array.isArray(state.teachers) || !state.teachers.length) state.teachers = cloneTeachers();
+if (!['courses','ranges','teachers','sheet'].includes(state.settingsTab)) state.settingsTab = 'courses';
 
 let saveTimer = null;
 function persist(){
@@ -1981,6 +2130,7 @@ function dailyData(c, s){
 }
 
 function weeklyData(c, s){
+  syncWeeklyAuto(c);
   const w = c.weekly;
   const cur = Number(w.weekNo) || 1;
   const sc = (s.wscores && s.wscores[cur] !== '' && s.wscores[cur] != null) ? Number(s.wscores[cur]) : null;
@@ -2000,8 +2150,8 @@ function weeklyData(c, s){
     teacher:(c.teacher || '').trim(),
     items, minutes:Number(w.minutes) || 20, range_now:w.rangeNow, range_track:w.rangeTrack,
     name:s.name || '이름 없음', class_name:c.name, correct,
-    avg:Number(w.avg) || 0, respondents:Number(w.respondents) || 0,
-    top_pct:Number(w.topPct) || 20, top_cut:Number(w.topCut) || 0,
+    avg:numOrNull(w.avg), respondents:numOrNull(w.respondents),
+    top_pct:Number(w.topPct) || 20, top_cut:numOrNull(w.topCut),
     tracks, chips: String(w.chips || '').split(',').map(x => x.trim()).filter(Boolean),
     comment: s.wcomment || '이번 주 학습을 잘 따라왔어요.'
   };
@@ -2056,7 +2206,8 @@ function renderPreview(){
 /* ── 입력 패널 ───────────────────────────────── */
 const ATTENDS = ['출석','결석','지각','조퇴','보강','인정결석'];
 const WRONG_DONE = ['완료','미완료','일부 완료'];
-const TEACHERS = ['신윤지T','임성재T','구자원T'];   // 담당 선생님 드롭다운
+/* 담당 선생님 드롭다운 — 목록은 ⚙ 전체 설정 → 👩‍🏫 반·선생님 에서 고친다. */
+const teacherList = () => (Array.isArray(state.teachers) && state.teachers.length ? state.teachers : DEFAULT_TEACHERS);
 
 function field(k, label, val, opts = {}){
   const type = opts.type || 'text';
@@ -2075,6 +2226,22 @@ function autoField(k, label, val, isAuto){
         ${isAuto ? '<b class="autobadge">AUTO</b>' : ''}
       </div>
     </label>`;
+}
+
+/* 주간 ①: 응시 인원·학년 평균·상위 컷 칸 (AUTO 기본 + [직접 수정]/[AUTO 복귀]) */
+function weeklyAutoRow(c, key, label){
+  const auto = ensureWeeklyAuto(c);
+  const isAuto = !!auto[key];
+  const raw = c.weekly[key];
+  const v = (raw === '' || raw == null) ? '' : raw;
+  return `<div class="wauto">
+      <span class="wl">${label}</span>
+      <div class="autobox${isAuto ? ' locked' : ''}">
+        <input type="number" data-k="weekly.${key}" aria-label="${esc(label)}" value="${esc(v)}"${isAuto ? ' readonly aria-readonly="true"' : ''} placeholder="${isAuto ? '—' : '직접 입력'}"${key === 'avg' ? ' step="0.1"' : ''}>
+        ${isAuto ? '<b class="autobadge">AUTO</b>' : ''}
+      </div>
+      <button type="button" class="togauto${isAuto ? '' : ' on'}" data-wauto="${key}">${isAuto ? '직접 수정' : 'AUTO 복귀'}</button>
+    </div>`;
 }
 
 function renderPanel(){
@@ -2192,12 +2359,12 @@ function dailyPanelHTML(){
       <label class="f"><span>담당 선생님</span>
         <select data-k="pick:teacher">
           ${c.teacher === '' ? '<option value="" selected>— 선택 —</option>' : ''}
-          ${TEACHERS.map(t => `<option value="${esc(t)}"${t === c.teacher ? ' selected' : ''}>${esc(t)}</option>`).join('')}
-          <option value="__custom__"${(c.teacher !== '' && !TEACHERS.includes(c.teacher)) ? ' selected' : ''}>직접 입력…</option>
+          ${teacherList().map(t => `<option value="${esc(t)}"${t === c.teacher ? ' selected' : ''}>${esc(t)}</option>`).join('')}
+          <option value="__custom__"${(c.teacher !== '' && !teacherList().includes(c.teacher)) ? ' selected' : ''}>직접 입력…</option>
         </select>
       </label>
     </div>
-    ${(state.teacherCustom || (c.teacher !== '' && !TEACHERS.includes(c.teacher)))
+    ${(state.teacherCustom || (c.teacher !== '' && !teacherList().includes(c.teacher)))
       ? field('teacher', '담당 선생님 (직접 입력)', c.teacher) : ''}
     ${field('course', '과정명 (리포트에 표시)', c.course)}
     ${field('badge', '배너 오른쪽 배지', c.badge)}
@@ -2282,6 +2449,8 @@ function weeklyPanelHTML(){
   const c = cls();
   const s = curStu();
   const w = c.weekly;
+  const autoW = ensureWeeklyAuto(c);
+  const wr = syncWeeklyAuto(c);
   const chips = c.students.map((x, i) =>
     `<button class="chip ${i === state.stuIdx ? 'on' : ''}" data-stu="${i}">${esc(x.name || `학생 ${i+1}`)}</button>`).join('');
   const maxWeek = Math.max(4, Number(w.weekNo) || 4);
@@ -2314,19 +2483,28 @@ function weeklyPanelHTML(){
     </div>
     <div class="row2">
       ${field('weekly.minutes', '시간(분)', w.minutes, {type:'number'})}
-      ${field('weekly.rangeNow', '출제 범위', w.rangeNow, {ph:'예: 중3-1'})}
-    </div>
-    <div class="row2">
       <label class="f"><span>이번 주 영역</span><select data-k="weekly.rangeTrack">
         ${['대수','기하'].map(t => `<option${t === w.rangeTrack ? ' selected' : ''}>${t}</option>`).join('')}
       </select></label>
-      ${field('weekly.avg', '학년 평균', w.avg, {type:'number', step:'0.1'})}
     </div>
-    <div class="row3">
-      ${field('weekly.respondents', '응시 인원', w.respondents, {type:'number'})}
-      ${field('weekly.topPct', '상위 %컷', w.topPct, {type:'number'})}
-      ${field('weekly.topCut', '상위 컷 점수', w.topCut, {type:'number'})}
+    <div class="row2">
+      <label class="f"><span>출제 범위 (목록)</span>
+        <select data-k="pick:rangeNow">
+          <option value="">목록에서 선택…</option>
+          ${state.weeklyRanges.map(r => `<option value="${esc(r)}"${r === w.rangeNow ? ' selected' : ''}>${esc(r)}</option>`).join('')}
+        </select>
+      </label>
+      ${field('weekly.rangeNow', '출제 범위 (직접 수정)', w.rangeNow, {ph:'예: 중3-1'})}
     </div>
+    <p class="hint">목록은 <b>⚙ 전체 설정 → 📊 주간 출제 범위</b>에서 추가·수정해요. 여기서 고른 범위가 리포트 배지와 2주차 표에 들어가요.</p>
+
+    <div class="sub">📊 학년 전체 수치 · AUTO</div>
+    ${weeklyAutoRow(c, 'respondents', '응시 인원')}
+    ${weeklyAutoRow(c, 'avg', '학년 평균')}
+    ${weeklyAutoRow(c, 'topCut', `상위 ${wr.pct}% 컷`)}
+    <p class="hint">이 반 <b class="autocnt" data-wautocnt>${wr.n ? `${wr.n}명` : '아직 없음'}</b>의 이번 주 점수로 계산해요 — <b>결석·빈칸·글자는 빼고 0점은 넣어요</b>. 상위 ${wr.pct}% 컷은 내림차순 <b data-wrank>${wr.n ? wr.rank : '—'}</b>번째 학생 점수예요. 점수가 없으면 <b>—</b>로 비워 둬요.</p>
+    <div class="go3">👉 학년 전체 45명처럼 <b>이 반 밖 인원까지 넣은 수치</b>는 <b>[직접 수정]</b>으로 덮어쓰면 돼요. [AUTO 복귀]를 누르면 이 반 점수로 다시 계산해요.</div>
+    ${field('weekly.topPct', '상위 % 기준 (기본 20)', w.topPct, {type:'number'})}
     ${field('weekly.chips', '이번 주 복습 단원 (쉼표로 구분)', w.chips)}
   </section>
 
@@ -2404,6 +2582,10 @@ function applyPick(which){
       state.teacherCustom = false;
       c.teacher = v;
     }
+  } else if (which === 'rangeNow'){
+    const el = sel('pick:rangeNow');
+    const v = el ? el.value : '';
+    if (v) c.weekly.rangeNow = v;
   } else if (which === 'course'){
     const el = sel('pick:course');
     const co = state.courses.find(x => x.id === (el ? el.value : ''));
@@ -2480,6 +2662,7 @@ document.getElementById('panel').addEventListener('input', e => {
     if (prop === 'name'){ refreshStudentSelect(); syncChipNames(); }
     selectStudent(i, {preview:false});
     if (state.tab === 'daily'){ syncAuto(cls()); syncUnitAuto(cls()); }
+    if (state.tab === 'weekly') syncWeeklyAuto(cls());
     persist(); schedulePreview();
     return;
   }
@@ -2488,6 +2671,7 @@ document.getElementById('panel').addEventListener('input', e => {
     setPath(s, k.slice(2), val);
     if (k.startsWith('s:name')) refreshStudentSelect();
     if (state.tab === 'daily'){ syncAuto(cls()); syncUnitAuto(cls()); }
+    if (state.tab === 'weekly') syncWeeklyAuto(cls());
     persist(); schedulePreview();
     return;
   }
@@ -2509,10 +2693,12 @@ document.getElementById('panel').addEventListener('input', e => {
   else if (k === 'weekly.weekNo'){
     cls().weekly.weekNo = Number(val);
     ensureWeeks(cls(), Math.max(4, Number(val)));
+    syncWeeklyAuto(cls());
     renderPanel();
   }
   else setPath(cls(), k, val);
   if (state.tab === 'daily'){ syncAuto(cls()); syncUnitAuto(cls()); syncNextChip(cls()); }
+  if (state.tab === 'weekly') syncWeeklyAuto(cls());
   persist(); schedulePreview();
 });
 
@@ -2523,6 +2709,10 @@ document.getElementById('panel').addEventListener('change', e => {
   if (k && k.startsWith('w:')){
     const [, no, prop] = k.split(':');
     setWeek(cls(), Number(no), prop, t.value);
+  }
+  if (k === 'weekly.topPct'){        // 기준 %가 바뀌면 칸 라벨(상위 N% 컷)과 AUTO 값을 다시 그린다
+    syncWeeklyAuto(cls()); renderPanel(); schedulePreview();
+    return;
   }
 });
 
@@ -2566,12 +2756,22 @@ document.getElementById('panel').addEventListener('click', e => {
     persist(); renderPanel(); schedulePreview();
     return;
   }
-  const tg = e.target.closest('[data-auto]');
+  const tg = e.target.closest('[data-wauto]');
   if (tg){
+    e.preventDefault();
+    const c = cls();
+    const auto = ensureWeeklyAuto(c);
+    auto[tg.dataset.wauto] = !auto[tg.dataset.wauto];
+    syncWeeklyAuto(c);                     // AUTO 로 돌아오면 바로 다시 계산
+    persist(); renderPanel(); schedulePreview();
+    return;
+  }
+  const tg2 = e.target.closest('[data-auto]');
+  if (tg2){
     e.preventDefault();                       // label 기본 동작(입력칸 포커스) 막기
     const c = cls();
     const auto = ensureAuto(c);
-    auto[tg.dataset.auto] = !auto[tg.dataset.auto];
+    auto[tg2.dataset.auto] = !auto[tg2.dataset.auto];
     syncAuto(c);                             // AUTO 로 돌아오면 바로 다시 계산
     syncUnitAuto(c);
     persist(); renderPanel(); schedulePreview();
@@ -2604,7 +2804,10 @@ document.getElementById('panel').addEventListener('click', e => {
 /* ── 상단 선택 · 탭 ──────────────────────────── */
 function refreshSelects(){
   const cs = document.getElementById('clsSel');
-  cs.innerHTML = CLASS_TABS.map(t => `<option value="${t}"${t === state.clsTab ? ' selected' : ''}>${t} · ${CLASS_NAME[t]}</option>`).join('');
+  cs.innerHTML = CLASS_TABS.map(t => {
+    const c = state.classes[t] || {};
+    return `<option value="${t}"${t === state.clsTab ? ' selected' : ''}>${t} · ${esc(c.name || CLASS_NAME[t])}</option>`;
+  }).join('');
   refreshStudentSelect();
 }
 function refreshStudentSelect(){
@@ -2813,7 +3016,7 @@ document.getElementById('btnSheet').addEventListener('click', async () => {
   const payload = state.tab === 'daily' ? dailyPayload(c) : weeklyPayload(c);
   if (!cfg.url){
     openPayload(payload, '시트로 보낼 내용 (연결 전 미리보기)',
-      '아직 Apps Script 주소가 없어서 실제 전송은 하지 않고, 보낼 구조만 보여 드려요. ⚙ 연결 설정에서 주소를 넣으면 이 내용이 그대로 전송돼요.');
+      '아직 Apps Script 주소가 없어서 실제 전송은 하지 않고, 보낼 구조만 보여 드려요. ⚙ 전체 설정 → 🔗 구글 시트 연결에서 주소를 넣으면 이 내용이 그대로 전송돼요.');
     return;
   }
   toast('시트로 보내는 중…');
@@ -2839,8 +3042,10 @@ document.getElementById('plCopy').addEventListener('click', async () => {
 });
 document.getElementById('plClose').addEventListener('click', () => document.getElementById('mPayload').classList.remove('on'));
 
-/* ── 과정 · 단원 관리 ─────────────────────────── */
-const mCourses = document.getElementById('mCourses');
+/* ── ⚙ 전체 설정 (탭 4개: 과정·단원 / 주간 출제 범위 / 반·선생님 / 시트 연결) ── */
+const mSettings = document.getElementById('mSettings');
+const SET_TABS = ['courses','ranges','teachers','sheet'];
+
 function renderCourseEditor(){
   const wrap_ = document.getElementById('courseList');
   wrap_.innerHTML = state.courses.map((co, ci) => `
@@ -2859,13 +3064,7 @@ function renderCourseEditor(){
       <button class="btn sm" data-cact="addUnit" data-ci="${ci}">＋ 단원 추가</button>
     </div>`).join('') || '<p class="hint">과정이 없어요. 아래 <b>＋ 과정 추가</b>를 눌러 주세요.</p>';
 }
-function openCourses(){
-  renderCourseEditor();
-  mCourses.classList.add('on');
-}
-document.getElementById('btnCourses').addEventListener('click', openCourses);
-document.getElementById('coursesClose').addEventListener('click', () => mCourses.classList.remove('on'));
-
+document.getElementById('btnCourses').addEventListener('click', () => openSettings('courses'));
 document.getElementById('courseList').addEventListener('input', e => {
   const t = e.target;
   const kind = t.dataset.c;
@@ -2919,17 +3118,136 @@ document.getElementById('resetCourses').addEventListener('click', () => {
   persist(); renderCourseEditor(); renderPanel(); renderPreview();
 });
 
-/* ── 연결 설정 ───────────────────────────────── */
-const mSettings = document.getElementById('mSettings');
-function openSettings(){
-  document.getElementById('cfgUrl').value = cfg.url || '';
-  document.getElementById('cfgPw').value = cfg.pw || '';
-  document.getElementById('cfgSheet').value = cfg.sheet || DEFAULT_SHEET;
-  document.getElementById('cfgTab').value = cfg.tab || '📅 수업_아카이브';
-  mSettings.classList.add('on');
+/* ── 전체 설정: 탭 전환 · 주간 출제 범위 · 선생님/반 이름 ── */
+function renderRangeEditor(){
+  const wrap_ = document.getElementById('rangeList');
+  wrap_.innerHTML = state.weeklyRanges.map((r, i) => `
+    <div class="crow range" data-ri="${i}">
+      <input type="text" data-r="name" data-ri="${i}" value="${esc(r)}" placeholder="예: 중2-2 · 도형의 닮음">
+      <button class="btn sm ghost" data-ract="del" data-ri="${i}" title="범위 삭제">×</button>
+    </div>`).join('') || '<p class="hint">등록된 출제 범위가 없어요. <b>＋ 범위 추가</b>로 만들어 주세요.</p>';
+  const cnt = document.getElementById('rangeCount');
+  if (cnt) cnt.textContent = state.weeklyRanges.length;
 }
-document.getElementById('btnSettings').addEventListener('click', openSettings);
-document.getElementById('cfgClose').addEventListener('click', () => mSettings.classList.remove('on'));
+
+function renderTeacherEditor(){
+  const w = document.getElementById('teacherList');
+  w.innerHTML = state.teachers.map((t, i) => `
+    <div class="trow">
+      <input type="text" data-t="name" data-ti="${i}" value="${esc(t)}" placeholder="예: 신윤지T">
+      <button class="btn sm ghost" data-tact="del" data-ti="${i}" title="선생님 삭제">×</button>
+    </div>`).join('') || '<p class="hint">선생님 목록이 비었어요. <b>＋ 선생님 추가</b>로 만들어 주세요.</p>';
+  const tc = document.getElementById('teacherCount');
+  if (tc) tc.textContent = state.teachers.length;
+  const cn = document.getElementById('classNames');
+  cn.innerHTML = CLASS_TABS.map(t => {
+    const c = state.classes[t] || {};
+    return `<div class="cnrow"><span>${t}</span><input type="text" data-cn="${t}" value="${esc(c.name || CLASS_NAME[t])}" placeholder="${CLASS_NAME[t]}"></div>`;
+  }).join('');
+}
+
+function openSettingsTab(name){
+  if (!SET_TABS.includes(name)) name = 'courses';
+  state.settingsTab = name;
+  [...document.querySelectorAll('#stabBar button')].forEach(b => b.classList.toggle('on', b.dataset.stab === name));
+  document.querySelectorAll('#mSettings .spanel').forEach(p => { p.hidden = p.dataset.sp !== name; });
+  if (name === 'courses') renderCourseEditor();
+  if (name === 'ranges') renderRangeEditor();
+  if (name === 'teachers') renderTeacherEditor();
+  if (name === 'sheet'){
+    document.getElementById('cfgUrl').value = cfg.url || '';
+    document.getElementById('cfgPw').value = cfg.pw || '';
+    document.getElementById('cfgSheet').value = cfg.sheet || DEFAULT_SHEET;
+    document.getElementById('cfgTab').value = cfg.tab || '📅 수업_아카이브';
+    const st = document.getElementById('cfgState');
+    if (st) st.textContent = cfg.url ? '시트 연결됨' : '샘플 데이터';
+  }
+  mSettings.classList.add('on');
+  persist();
+}
+function openSettings(tab){ openSettingsTab(tab || state.settingsTab || 'courses'); }
+document.getElementById('btnSettings').addEventListener('click', () => openSettings());
+document.getElementById('stabBar').addEventListener('click', e => {
+  const b = e.target.closest('[data-stab]'); if (!b) return;
+  openSettingsTab(b.dataset.stab);
+});
+document.getElementById('settingsClose').addEventListener('click', () => mSettings.classList.remove('on'));
+
+/* 출제 범위 목록 */
+document.getElementById('rangeList').addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.r !== 'name') return;
+  const i = Number(t.dataset.ri);
+  if (i < 0 || i >= state.weeklyRanges.length) return;
+  state.weeklyRanges[i] = t.value;
+  persist();
+});
+document.getElementById('rangeList').addEventListener('change', () => { renderPanel(); schedulePreview(); });
+document.getElementById('rangeList').addEventListener('click', e => {
+  const b = e.target.closest('[data-ract]'); if (!b) return;
+  if (b.dataset.ract === 'del'){
+    state.weeklyRanges.splice(Number(b.dataset.ri), 1);
+    persist(); renderRangeEditor(); renderPanel();
+  }
+});
+document.getElementById('addRange').addEventListener('click', () => {
+  state.weeklyRanges.push('새 범위');
+  persist(); renderRangeEditor(); renderPanel();
+  const list = document.querySelectorAll('#rangeList input');
+  const last = list[list.length - 1];
+  if (last){ last.focus(); last.select(); }
+});
+document.getElementById('resetRanges').addEventListener('click', () => {
+  if (!confirm('주간 출제 범위 목록을 기본값으로 되돌릴까요? 직접 고친 목록은 사라집니다.')) return;
+  state.weeklyRanges = cloneRanges();
+  persist(); renderRangeEditor(); renderPanel(); renderPreview();
+  toast('주간 출제 범위를 기본값으로 되돌렸어요', 'ok');
+});
+
+/* 선생님 목록 · 반 이름 */
+document.getElementById('teacherList').addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.t !== 'name') return;
+  const i = Number(t.dataset.ti);
+  if (i < 0 || i >= state.teachers.length) return;
+  state.teachers[i] = t.value;
+  persist();
+});
+document.getElementById('teacherList').addEventListener('change', () => { renderPanel(); schedulePreview(); });
+document.getElementById('teacherList').addEventListener('click', e => {
+  const b = e.target.closest('[data-tact]'); if (!b) return;
+  if (b.dataset.tact === 'del'){
+    state.teachers.splice(Number(b.dataset.ti), 1);
+    persist(); renderTeacherEditor(); renderPanel(); schedulePreview();
+  }
+});
+document.getElementById('addTeacher').addEventListener('click', () => {
+  state.teachers.push('새 선생님T');
+  persist(); renderTeacherEditor(); renderPanel();
+  const list = document.querySelectorAll('#teacherList input');
+  const last = list[list.length - 1];
+  if (last){ last.focus(); last.select(); }
+});
+document.getElementById('resetTeachers').addEventListener('click', () => {
+  if (!confirm('담당 선생님 목록을 기본값(신윤지T · 임성재T · 구자원T)으로 되돌릴까요?')) return;
+  state.teachers = cloneTeachers();
+  persist(); renderTeacherEditor(); renderPanel(); schedulePreview();
+});
+document.getElementById('classNames').addEventListener('input', e => {
+  const t = e.target;
+  const tab = t.dataset.cn;
+  if (!tab || !state.classes[tab]) return;
+  state.classes[tab].name = t.value;
+  persist(); refreshSelects(); schedulePreview();
+});
+document.getElementById('classNames').addEventListener('change', () => renderPanel());
+document.getElementById('resetClassNames').addEventListener('click', () => {
+  if (!confirm('반 이름을 기본값으로 되돌릴까요?')) return;
+  CLASS_TABS.forEach(t => { if (state.classes[t]) state.classes[t].name = CLASS_NAME[t]; });
+  persist(); renderTeacherEditor(); refreshSelects(); renderPanel(); renderPreview();
+});
+
+/* 시트 연결 */
 document.getElementById('cfgSave').addEventListener('click', () => {
   cfg.url = document.getElementById('cfgUrl').value.trim();
   cfg.pw = document.getElementById('cfgPw').value;
@@ -2941,7 +3259,16 @@ document.getElementById('cfgSave').addEventListener('click', () => {
 });
 document.getElementById('cfgClear').addEventListener('click', () => {
   cfg = {url:'', pw:'', sheet:DEFAULT_SHEET, tab:'📅 수업_아카이브'};
-  state.classes = seedData(); state.stuIdx = 0; state.clsTab = '1반_SB';
+  persist(); openSettingsTab('sheet');
+  toast('연결 정보를 지웠어요 · 샘플 모드', 'ok');
+  renderPreview();
+});
+document.getElementById('resetAll').addEventListener('click', () => {
+  if (!confirm('샘플 데이터로 전체 초기화할까요?\n학생·점수·과정·출제 범위·선생님 목록이 모두 처음 상태가 되고, 직접 넣은 기록은 사라집니다.')) return;
+  cfg = {url:'', pw:'', sheet:DEFAULT_SHEET, tab:'📅 수업_아카이브'};
+  state.classes = seedData(); state.courses = cloneCourses();
+  state.weeklyRanges = cloneRanges(); state.teachers = cloneTeachers();
+  state.stuIdx = 0; state.clsTab = '1반_SB';
   persist(); mSettings.classList.remove('on');
   refreshSelects(); renderPanel(); renderPreview();
   toast('샘플 데이터로 되돌렸어요', 'ok');
