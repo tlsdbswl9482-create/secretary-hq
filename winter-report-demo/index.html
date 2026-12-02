@@ -174,6 +174,46 @@
   .note b{color:var(--burg)}
   .divider{height:1px; background:var(--line); margin:10px 0}
 
+  /* ── 입력 흐름 구분: 📌 반 공통 / 👤 학생별 ──── */
+  .grp{
+    display:flex; align-items:baseline; gap:6px; margin:16px 2px 7px;
+    font-size:12.5px; font-weight:700; color:var(--ink); letter-spacing:-.1px;
+  }
+  .grp em{font-style:normal; font-size:10.5px; font-weight:400; color:var(--muted); letter-spacing:0}
+  .grp.first{margin-top:4px}
+  .sub{
+    display:flex; align-items:center; gap:6px; margin:11px 0 6px;
+    font-size:10px; font-weight:700; letter-spacing:.05em; color:var(--burg);
+  }
+  .sub::after{content:''; flex:1 1 auto; height:1px; background:var(--line)}
+  .go3{
+    margin:8px 0 2px; padding:7px 9px; border-radius:8px; line-height:1.5;
+    background:#FBF3E9; border:1px solid #F0E3D2; color:var(--body); font-size:10.5px;
+  }
+  .go3 b{color:var(--burg)}
+
+  /* ── ③ 학생별 기록: 학생·출결·과제율·오답·오늘 점수 5열 한 줄 ── */
+  .stutable .shead, .stutable .srow{
+    display:grid; grid-template-columns:minmax(0,1fr) 58px 42px 64px 48px; gap:4px; align-items:center;
+  }
+  .stutable .shead{font-size:9.5px; color:var(--faint); padding:0 5px 5px}
+  .stutable .shead .scol{text-align:center; color:var(--burg)}
+  .stutable .srow{
+    padding:3px 5px; margin-bottom:3px; cursor:pointer;
+    border:1px solid transparent; border-radius:8px;
+  }
+  .stutable .srow:hover{background:#FBF6EE}
+  .stutable .srow.sel{background:#FDF3F1; border-color:#EBD6D3}
+  .stutable input, .stutable select{padding:4px 4px; font-size:11px}
+  .stutable .sname{font-weight:700}
+  .stutable select{padding:4px 1px 4px 3px; font-size:10.5px}
+  .stutable input[type=number]{-moz-appearance:textfield; appearance:textfield}
+  .stutable input[type=number]::-webkit-outer-spin-button,
+  .stutable input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+  .stutable input.scol{text-align:center; padding:4px 2px}
+  .stutable.off input.scol{background:#F2EDE5; border-style:dashed; color:#B9B0A4; cursor:not-allowed}
+  .stutable.off .shead .scol{color:var(--faint)}
+
   /* ── 빠른 점프 칩 ─────────────────────────── */
   .jump{
     position:sticky; top:-14px; z-index:6; display:flex; flex-wrap:wrap; gap:5px;
@@ -2002,8 +2042,7 @@ function renderPanel(){
 
 function jumpBar(kind){
   const items = kind === 'daily'
-    ? [['sec1','① 기본·진도'],['sec2','② 출결·과제'],['sec3','③ 숙제·오답'],['sec4','④ 단원테스트'],
-       ['sec5','⑤ 시험예고'],['sec6','⑥ 코멘트'],['sec7','⑦ 누적 성취도', 1]]
+    ? [['sec1','① 진도·숙제'],['sec2','② 테스트·예고'],['sec3','③ 학생별 기록', 1],['sec4','④ 누적 성취도']]
     : [['sec1','① 이번 주 시험'],['sec2','② 주차별 점수'],['sec3','③ 학생별 기록', 1]];
   return `<div class="jump">${items.map(([id, label, key]) =>
     `<button data-jump="${id}"${key ? ' class="key"' : ''}>${label}</button>`).join('')}</div>`;
@@ -2046,7 +2085,34 @@ function dailyPanelHTML(){
       ${state.courses.map(co => `<option value="${esc(co.id)}"${co.id === c.courseId ? ' selected' : ''}>${esc(co.name)} · ${(co.units || []).length}단원</option>`).join('')}
     </select>`;
 
-  /* ⑦ 누적 성취도 · 단원별 점수 — 기본 AUTO 잠금, 줄마다 [✎]로 풀기 */
+  /* ③ 학생별 기록 — 5열 한 줄 표. 칸마다 그 행의 학생에 바로 쓴다(stu:i.prop). */
+  const stuRows = c.students.map((x, i) => `
+    <div class="srow${i === state.stuIdx ? ' sel' : ''}" data-rowstu="${i}">
+      <input type="text" class="sname" data-k="stu:${i}.name" value="${esc(x.name)}" placeholder="학생 ${i+1}" aria-label="${i+1}번 학생 이름">
+      <select data-k="stu:${i}.attend" aria-label="${esc(x.name || `학생 ${i+1}`)} 출결">
+        ${ATTENDS.map(a => `<option${a === x.attend ? ' selected' : ''}>${a}</option>`).join('')}
+      </select>
+      <input type="number" data-k="stu:${i}.hw" value="${esc(x.hw)}" placeholder="%" aria-label="${esc(x.name || `학생 ${i+1}`)} 과제율">
+      <select data-k="stu:${i}.wrongDone" aria-label="${esc(x.name || `학생 ${i+1}`)} 오답완료">
+        ${WRONG_DONE.map(a => `<option${a === x.wrongDone ? ' selected' : ''}>${a}</option>`).join('')}
+      </select>
+      <input type="number" class="scol" data-k="stu:${i}.score" value="${esc(x.score)}"${c.hasTest ? '' : ' disabled'} placeholder="${c.hasTest ? '' : '—'}" aria-label="${esc(x.name || `학생 ${i+1}`)} 오늘 점수">
+    </div>`).join('');
+
+  /* 표 바로 아래 — 선택한 학생의 개별 오답번호·관리 코멘트 */
+  const stuPane = s ? `
+    <div class="sub">선택한 학생 · <b id="stuPaneName">${esc(s.name || '이름 없음')}</b></div>
+    <label class="f"><span>개별 오답번호 <b style="color:var(--faint); font-weight:400">(줄바꿈해서 여러 줄 가능)</b></span>
+      <textarea id="stuWrong" data-k="s:wrong" rows="3" placeholder="예: 쎈 #112, #118&#10;RPM #45, #52&#10;일품 #88">${esc(s.wrong)}</textarea>
+    </label>
+    <label class="f"><span>관리 코멘트</span>
+      <textarea id="stuComment" data-k="s:comment" rows="3" placeholder="예: 계산 실수 1문항만 보완하면 좋아요">${esc(s.comment)}</textarea>
+    </label>
+    <label class="f" style="margin-bottom:2px"><span>이름 옆 메모 <b style="color:var(--faint); font-weight:400">(리포트 이름 옆 작은 글씨)</b></span>
+      <input type="text" data-k="s:note" value="${esc(s.note)}" placeholder="가상 예시 / 실제는 비워두기">
+    </label>` : '<p class="hint">학생을 추가하면 <b>개별 오답번호 · 관리 코멘트</b>를 여기서 쓸 수 있어요.</p>';
+
+  /* ④ 누적 성취도 · 단원별 점수 — 기본 AUTO 잠금, 줄마다 [✎]로 풀기 */
   const unitRows = units.map((u, i) => {
     const st = i === ti ? 'today' : (ti !== null && i > ti ? 'future' : '');
     const locked = !manualRow[i];
@@ -2070,35 +2136,25 @@ function dailyPanelHTML(){
   }).join('');
   const todayName = (ti !== null && units[ti]) ? stripUnitNo(units[ti].minor) : '';
 
-  const stuFields = s ? `
-    <div class="row2">
-      ${field('s:name', '학생 이름', s.name)}
-      ${field('s:note', '이름 옆 메모', s.note, {ph:'가상 예시 / 실제는 비워두기'})}
-    </div>
-    <div class="row2">
-      <label class="f"><span>출결</span><select data-k="s:attend">
-        ${ATTENDS.map(a => `<option${a === s.attend ? ' selected' : ''}>${a}</option>`).join('')}
-      </select></label>
-      ${field('s:hw', '과제율 (%)', s.hw, {type:'number'})}
-    </div>
-    <label class="f"><span>오답완료</span><select data-k="s:wrongDone">
-      ${WRONG_DONE.map(a => `<option${a === s.wrongDone ? ' selected' : ''}>${a}</option>`).join('')}
-    </select></label>
-  ` : `<p class="hint">이 반에 학생이 아직 없어요. 아래 <b>＋ 학생 추가</b>로 명단을 만들면 미리보기가 나타나요.</p>`;
-
   return `
   ${jumpBar('daily')}
   <div class="note">값을 바꾸면 <b>오른쪽 미리보기가 즉시</b> 바뀌고, <b>이 학생 PNG 저장</b>으로 바로 내려받을 수 있어요. 지금은 <b>샘플 데이터</b>라 실제 학생 이름은 들어 있지 않아요.</div>
 
+  <div class="grp first"><span>📌</span>반 공통<em>수업마다 1번만 입력</em></div>
+
   <section class="card" id="sec1">
-    <h3><span class="n">1</span>기본 · 오늘의 진도</h3>
+    <h3><span class="n">1</span>오늘의 진도 · 공통 숙제</h3>
     <div class="row2">
-      ${field('teacher', '담당 선생님', c.teacher)}${field('date', '날짜', c.date, {type:'date'})}
+      <label class="f"><span>과정 (단원 목록 · 그래프 눈금)</span>${courseSel}</label>
+      ${field('date', '날짜', c.date, {type:'date'})}
     </div>
-    ${field('badge', '배너 오른쪽 배지', c.badge)}
-    <label class="f"><span>과정 (단원 목록 · 그래프 눈금)</span>${courseSel}</label>
+    <div class="row2">
+      ${field('name', '반명', c.name)}
+      ${field('teacher', '담당 선생님', c.teacher)}
+    </div>
     ${field('course', '과정명 (리포트에 표시)', c.course)}
-    <div class="divider"></div>
+    ${field('badge', '배너 오른쪽 배지', c.badge)}
+    <div class="sub">오늘의 진도</div>
     <div class="row2">
       <label class="f"><span>대단원 (드롭다운)</span>${majorSel}</label>
       ${field('major', '대단원 (직접 수정)', c.major)}
@@ -2108,50 +2164,33 @@ function dailyPanelHTML(){
       ${field('minor', '소단원 (직접 수정)', c.minor)}
     </div>
     ${field('page', '문제 번호 / 페이지', c.page)}
-    <p class="hint">왼쪽 드롭다운에서 고르면 오른쪽 칸에 바로 들어가고, 거기서 더 고쳐 쓸 수 있어요. 과정을 바꾸면 그래프 가로 눈금도 그 과정의 단원 수에 맞춰요.</p>
-  </section>
-
-  <section class="card" id="sec2">
-    <h3><span class="n">2</span>출결 · 과제 · 오답 <span style="color:var(--faint); font-weight:400">(${c.students.length}명)</span></h3>
-    <div class="chips">${chips || '<span class="hint">아직 학생이 없어요.</span>'}</div>
-    <div class="row2" style="margin-bottom:10px">
-      <button class="btn sm" id="addStudent">＋ 학생 추가</button>
-      <button class="btn sm" id="delStudent" ${s ? '' : 'disabled'}>선택 학생 삭제</button>
-    </div>
-    ${stuFields}
-  </section>
-
-  <section class="card" id="sec3">
-    <h3><span class="n">3</span>숙제 · 개별오답 <span style="color:var(--faint); font-weight:400">(비운 숙제 줄은 리포트에서 빠짐)</span></h3>
+    <p class="hint">왼쪽 드롭다운에서 고르면 오른쪽 칸에 바로 들어가고, 거기서 더 고쳐 쓸 수 있어요. 과정을 바꾸면 그래프 가로 눈금도 그 과정의 단원 수에 맞춰요. <b>반명</b>은 시트 <b>B4</b>와 주간 리포트에 들어가요.</p>
+    <div class="sub">공통 숙제</div>
     ${c.hw.map((h, i) => `
       <div class="hwrow"><i>${i+1}</i>
         <input type="text" data-k="hw.${i}.n" value="${esc(h.n)}" placeholder="교재명">
         <input type="text" data-k="hw.${i}.v" value="${esc(h.v)}" placeholder="범위">
       </div>`).join('')}
-    ${s ? `<label class="f" style="margin-top:8px"><span>개별 오답번호 <b style="color:var(--faint); font-weight:400">(줄바꿈해서 여러 줄 가능)</b></span>
-      <textarea data-k="s:wrong" rows="3" placeholder="예: 쎈 #112, #118&#10;RPM #45, #52&#10;일품 #88">${esc(s.wrong)}</textarea>
-    </label>` : '<p class="hint">학생을 고르면 개별 오답번호를 넣을 수 있어요.</p>'}
+    <p class="hint">비운 숙제 줄은 리포트에서 빠져요.</p>
   </section>
 
-  <section class="card" id="sec4">
-    <h3><span class="n">4</span>오늘 단원테스트</h3>
+  <section class="card" id="sec2">
+    <h3><span class="n">2</span>오늘 단원테스트 · 다음 시험 예고</h3>
     <label class="switch"><input type="checkbox" data-k="hasTest"${c.hasTest ? ' checked' : ''}> 오늘 단원테스트를 봤어요</label>
     <div id="testFields" style="${c.hasTest ? '' : 'display:none'}">
-      <label class="f"><span>단원명 (드롭다운)</span>${testSel}</label>
-      ${field('testUnit', '단원명 (직접 수정)', c.testUnit, {ph:'예: 4. 복소수'})}
-      ${s ? field('s:score', '이 학생 오늘 점수', s.score, {type:'number', ph:'결석·미응시면 비우기'}) : ''}
+      <div class="row2">
+        <label class="f"><span>단원명 (드롭다운)</span>${testSel}</label>
+        ${field('testUnit', '단원명 (직접 수정)', c.testUnit, {ph:'예: 4. 복소수'})}
+      </div>
       <div class="row2">
         ${autoField('testAvg', '반평균', c.testAvg, auto.avg)}
         ${autoField('testTop', '최고점', c.testTop, auto.top)}
       </div>
       <p class="hint">지금 이 반 점수 있는 학생 <b class="autocnt" data-autocnt>${autoR.n ? `${autoR.n}명` : '아직 없음'}</b> 기준으로 계산해요 — 결석·미응시·빈칸은 빼고, 0점은 넣어요. [직접 수정]을 누르면 그 칸만 손으로 고칠 수 있어요.</p>
-      <p class="hint">오늘 점수와 반평균은 <b>⑦ 누적 성취도</b>의 오늘 단원 칸에도 그대로 들어가요.</p>
+      <div class="go3">👉 학생별 점수는 아래 <b>③ 학생별 기록</b> 표에서 입력하세요. 표에 넣으면 이 <b>AUTO 반평균·최고점</b>이 바로 바뀌어요.</div>
     </div>
     <p class="hint">끄면 <b>세로 1단 컴팩트(폭 960px, 내용 길이에 맞춤)</b>로 바뀌어 카톡에서도 글씨가 크게 보여요.</p>
-  </section>
-
-  <section class="card" id="sec5">
-    <h3><span class="n">5</span>다음 시험 예고</h3>
+    <div class="divider"></div>
     <label class="switch"><input type="checkbox" data-k="nextOn"${c.nextOn ? ' checked' : ''}> 다음 시간 단원테스트 예고</label>
     <div id="nextFields" style="${c.nextOn ? '' : 'display:none'}">
       <label class="f"><span>단원 (드롭다운)</span>${nextSel}</label>
@@ -2162,14 +2201,28 @@ function dailyPanelHTML(){
     </div>
   </section>
 
-  <section class="card" id="sec6">
-    <h3><span class="n">6</span>관리 코멘트</h3>
-    ${s ? `<label class="f"><span>이 학생에게 남길 코멘트</span><textarea data-k="s:comment" rows="3">${esc(s.comment)}</textarea></label>` : '<p class="hint">학생을 고르면 코멘트를 쓸 수 있어요.</p>'}
+  <div class="grp"><span>👤</span>학생별 입력<em>한눈에 + 한 자리에서</em></div>
+
+  <section class="card" id="sec3">
+    <h3><span class="n">3</span>학생별 기록 <span style="color:var(--faint); font-weight:400">(${c.students.length}명)</span></h3>
+    <div class="chips">${chips || '<span class="hint">아직 학생이 없어요.</span>'}</div>
+    ${c.students.length ? `
+    <div class="stutable${c.hasTest ? '' : ' off'}" id="stuTable">
+      <div class="shead"><span>학생</span><span>출결</span><span>과제율</span><span>오답</span><span class="scol">오늘 점수</span></div>
+      ${stuRows}
+    </div>
+    <p class="hint">행을 누르거나 위 칩을 누르면 그 학생으로 바뀌고, 표 아래 칸에서 <b>개별 오답번호 · 관리 코멘트</b>를 써요. 점수를 넣으면 <b>② AUTO</b>와 <b>④ 누적</b>이 같이 바뀌고, 테스트를 끄면 <b>오늘 점수</b> 열이 잠겨요.</p>` : '<p class="hint">아래 <b>＋ 학생 추가</b>로 명단을 만들면 표와 미리보기가 나타나요.</p>'}
+    <div class="row2" style="margin:6px 0 2px">
+      <button class="btn sm" id="addStudent">＋ 학생 추가</button>
+      <button class="btn sm" id="delStudent" ${s ? '' : 'disabled'}>선택 학생 삭제</button>
+    </div>
+    <div class="divider"></div>
+    ${stuPane}
   </section>
 
-  <details class="card" id="sec7"${state.sec7Open ? ' open' : ''}>
-    <summary><span class="sum7"><span class="n">7</span><b>누적 성취도 · 단원별 점수</b><em>(${units.length}단원)</em><span class="at">AUTO</span></span></summary>
-    <p class="note"><b>AUTO</b> 칸은 앱이 채워요. ${todayName ? `오늘 단원(<b>${esc(todayName)}</b>)은 ④의 오늘 점수·반평균이 바로 들어가고, ` : ''}지난 단원은 그 단원을 본 날 넣은 값이 남아요. 고칠 단원만 오른쪽 <b>[✎]</b>를 눌러 <b>직접 수정</b>으로 바꾸고, 다 고친 뒤에는 <b>[↺]</b>를 눌러 <b>AUTO 복귀</b>해 주세요.</p>
+  <details class="card" id="sec4"${state.sec7Open ? ' open' : ''}>
+    <summary><span class="sum7"><span class="n">4</span><b>누적 성취도 · 단원별 점수</b><em>(${units.length}단원)</em><span class="at">AUTO</span></span></summary>
+    <p class="note"><b>AUTO</b> 칸은 앱이 채워요. ${todayName ? `오늘 단원(<b>${esc(todayName)}</b>)은 <b>③ 표의 오늘 점수</b>와 ②의 반평균이 바로 들어가고, ` : ''}지난 단원은 그 단원을 본 날 넣은 값이 남아요. 고칠 단원만 오른쪽 <b>[✎]</b>를 눌러 <b>직접 수정</b>으로 바꾸고, 다 고친 뒤에는 <b>[↺]</b>를 눌러 <b>AUTO 복귀</b>해 주세요.</p>
     <div class="utable">
       <div class="uhead"><span>단원</span><span style="text-align:center">반평균</span><span style="text-align:center">이 학생</span><span></span></div>
       ${unitRows || '<p class="hint">과정에 단원이 없어요. 📚에서 단원을 추가해 주세요.</p>'}
@@ -2308,6 +2361,50 @@ function applyPick(which){
   persist(); renderPanel(); schedulePreview();
 }
 
+/* ── ③ 표에서 학생만 바꾼다 ───────────────────
+   패널을 다시 그리지 않고 칩·행 강조와 표 아래 두 칸만 바꿔, 입력 중인 칸의
+   포커스가 날아가지 않게 한다. */
+function selectStudent(i, opts = {}){
+  const c = cls();
+  const s = c.students[i];
+  if (!s) return;
+  state.stuIdx = i;
+  document.querySelectorAll('#sec3 .chip').forEach(el =>
+    el.classList.toggle('on', Number(el.dataset.stu) === i));
+  document.querySelectorAll('#sec3 [data-rowstu]').forEach(el =>
+    el.classList.toggle('sel', Number(el.dataset.rowstu) === i));
+  const nm = document.getElementById('stuPaneName');
+  if (nm) nm.textContent = s.name || '이름 없음';
+  const w = document.getElementById('stuWrong');
+  if (w && document.activeElement !== w) w.value = s.wrong || '';
+  const cm = document.getElementById('stuComment');
+  if (cm && document.activeElement !== cm) cm.value = s.comment || '';
+  const nt = document.querySelector('#sec3 [data-k="s:note"]');
+  if (nt && document.activeElement !== nt) nt.value = s.note || '';
+  const del = document.getElementById('delStudent');
+  if (del) del.disabled = false;
+  refreshStudentSelect();
+  persist();
+  if (opts.preview !== false) schedulePreview();
+}
+
+function syncChipNames(){
+  const c = cls();
+  document.querySelectorAll('#sec3 .chip').forEach((el, i) => {
+    el.textContent = (c.students[i] && c.students[i].name) || `학생 ${i+1}`;
+  });
+}
+
+/* ② 토글에 맞춰 ③ 표의 '오늘 점수' 열을 잠그거나 살린다 */
+function applyTestToggle(on){
+  const tb = document.getElementById('stuTable');
+  if (tb) tb.classList.toggle('off', !on);
+  document.querySelectorAll('#stuTable input.scol').forEach(el => {
+    el.disabled = !on;
+    el.placeholder = on ? '' : '—';
+  });
+}
+
 /* ── 패널 이벤트 ─────────────────────────────── */
 document.getElementById('panel').addEventListener('input', e => {
   const t = e.target;
@@ -2315,6 +2412,19 @@ document.getElementById('panel').addEventListener('input', e => {
   if (!k) return;
   if (k.startsWith('pick:')) return;         // select 는 change 에서 처리
   const val = t.type === 'checkbox' ? t.checked : t.value;
+  if (k.startsWith('stu:')){                  // ③ 표의 행 칸 — 그 행의 학생에 바로 쓴다
+    const [idxS, prop] = k.slice(4).split('.');
+    const i = Number(idxS);
+    const st = cls().students[i];
+    if (!st || !prop) return;
+    setPath(st, prop, val);
+    state.stuIdx = i;
+    if (prop === 'name'){ refreshStudentSelect(); syncChipNames(); }
+    selectStudent(i, {preview:false});
+    if (state.tab === 'daily'){ syncAuto(cls()); syncUnitAuto(cls()); }
+    persist(); schedulePreview();
+    return;
+  }
   if (k.startsWith('s:')){
     const s = curStu(); if (!s) return;
     setPath(s, k.slice(2), val);
@@ -2331,6 +2441,7 @@ document.getElementById('panel').addEventListener('input', e => {
     cls().hasTest = val;
     const box = document.getElementById('testFields');
     if (box) box.style.display = val ? '' : 'none';
+    applyTestToggle(val);                    // ③ 표의 '오늘 점수' 열 잠금/해제
   }
   else if (k === 'nextOn'){
     cls().nextOn = val;
@@ -2357,9 +2468,9 @@ document.getElementById('panel').addEventListener('change', e => {
   }
 });
 
-/* ⑦ 접기/펼치기 상태 기억 (toggle 은 버블링하지 않아 capture 로 받는다) */
+/* ④ 접기/펼치기 상태 기억 (toggle 은 버블링하지 않아 capture 로 받는다) */
 document.getElementById('panel').addEventListener('toggle', e => {
-  if (e.target && e.target.id === 'sec7') state.sec7Open = !!e.target.open;
+  if (e.target && e.target.id === 'sec4') state.sec7Open = !!e.target.open;
 }, true);
 
 function setWeek(c, no, prop, val){
@@ -2370,6 +2481,12 @@ function setWeek(c, no, prop, val){
     persist(); schedulePreview();
   }
 }
+
+/* 행 안으로 포커스가 들어오면 그 학생을 선택(패널 다시 그리지 않음) */
+document.getElementById('panel').addEventListener('focusin', e => {
+  const r = e.target.closest && e.target.closest('[data-rowstu]');
+  if (r && Number(r.dataset.rowstu) !== state.stuIdx) selectStudent(Number(r.dataset.rowstu));
+});
 
 document.getElementById('panel').addEventListener('click', e => {
   const j = e.target.closest('[data-jump]');
@@ -2400,6 +2517,12 @@ document.getElementById('panel').addEventListener('click', e => {
     syncAuto(c);                             // AUTO 로 돌아오면 바로 다시 계산
     syncUnitAuto(c);
     persist(); renderPanel(); schedulePreview();
+    return;
+  }
+  const row = e.target.closest('[data-rowstu]');
+  if (row){
+    const i = Number(row.dataset.rowstu);
+    if (i !== state.stuIdx) selectStudent(i);
     return;
   }
   const t = e.target.closest('[data-stu]');
