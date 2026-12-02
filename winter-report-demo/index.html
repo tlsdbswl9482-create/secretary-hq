@@ -2368,7 +2368,9 @@ function dailyPanelHTML(){
 
   return `
   ${jumpBar('daily')}
-  <div class="note">값을 바꾸면 <b>오른쪽 미리보기가 즉시</b> 바뀌고, <b>이 학생 PNG 저장</b>으로 바로 내려받을 수 있어요. 지금은 <b>샘플 데이터</b>라 실제 학생 이름은 들어 있지 않아요.</div>
+  <div class="note">값을 바꾸면 <b>오른쪽 미리보기가 즉시</b> 바뀌고, <b>이 학생 PNG 저장</b>으로 바로 내려받을 수 있어요. ${cfg.url
+    ? `지금은 <b>시트에서 불러온 명단</b>이에요${state.sheetLoad && state.sheetLoad.at ? ` (${esc(state.sheetLoad.at)} 불러옴)` : ''}.`
+    : '지금은 <b>샘플 데이터</b>라 실제 학생 이름은 들어 있지 않아요.'}</div>
 
   <div class="grp first"><span>📌</span>반 공통<em>수업마다 1번만 입력</em></div>
 
