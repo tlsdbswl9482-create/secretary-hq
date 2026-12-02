@@ -1674,6 +1674,14 @@ function nextLine(c){
   ensureNext(c);
   return c.nextOn ? nextText(c) : '';
 }
+function syncNextChip(c){
+  const el = document.querySelector('[data-nextchip]');
+  if (!el) return;
+  const t = nextText(c);
+  el.style.display = t ? '' : 'none';
+  const span = el.querySelector('span');
+  if (span) span.textContent = t ? `· ${t}` : '';
+}
 
 /* ── ⑦ 누적 성취도 · 단원별 점수 AUTO ──────────────
    기본은 잠금(AUTO). 오늘 단원 칸은 ④의 오늘 점수·반평균이 그대로 들어오고,
@@ -2146,8 +2154,8 @@ function dailyPanelHTML(){
       ${field('nextNote', '예고 문구 (직접 수정)', c.nextNote, {ph:'예: 5. 이차방정식 단원테스트 예정'})}
       <p class="hint">문구를 비우면 고른 단원으로 <b>“5. 이차방정식 단원테스트 예정”</b>처럼 자동으로 만들어요. 오늘 시험을 안 본 날에도 따로 켤 수 있어요.</p>
       <p class="hint">리포트에서는 <b>② 다음 시간 숙제 카드 맨 아래</b>에 <b>📌 다음 시간 예고</b> 한 줄로 나와요.</p>
+      ${nextText(c) ? `<div class="nextbadge" data-nextchip><b>📌 다음 시간 예고</b><span>· ${esc(nextText(c))}</span></div>` : '<div class="nextbadge" data-nextchip style="display:none"><b>📌 다음 시간 예고</b><span></span></div>'}
     </div>
-    ${c.nextOn && nextText(c) ? `<div class="nextbadge"><b>📌 다음 시간 예고</b><span>· ${esc(nextText(c))}</span></div>` : ''}
   </section>
 
   <section class="card" id="sec6">
@@ -2331,7 +2339,7 @@ document.getElementById('panel').addEventListener('input', e => {
     renderPanel();
   }
   else setPath(cls(), k, val);
-  if (state.tab === 'daily'){ syncAuto(cls()); syncUnitAuto(cls()); }
+  if (state.tab === 'daily'){ syncAuto(cls()); syncUnitAuto(cls()); syncNextChip(cls()); }
   persist(); schedulePreview();
 });
 
