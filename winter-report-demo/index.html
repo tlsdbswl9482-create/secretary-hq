@@ -3174,8 +3174,8 @@ function mergeSheetClass(c, d){
       row.weeklyScores.forEach((v, i) => { const n = sheetNum(v); if (n !== '') ws[i + 1] = n; });
     }
     s.wscores = ws;
-    /* 오늘 단원 점수는 비어 있을 때만 시트 값으로 채운다(웹에서 이미 적은 값은 그대로). */
-    if ((s.score === '' || s.score == null) && ti !== null && scores[ti] !== undefined && scores[ti] !== '') s.score = scores[ti];
+    /* 오늘 단원(③ 오늘 점수)도 시트의 그 단원 점수로 맞춘다. 시트에 그 단원 점수가 비어 있으면 웹 값을 그대로 둔다. */
+    if (ti !== null && scores[ti] !== undefined && scores[ti] !== '') s.score = scores[ti];
     used.add(name);
     out.push(s);
   });
