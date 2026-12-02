@@ -1877,6 +1877,9 @@ function migrateState(saved){
   };
   Object.values(saved.classes || {}).forEach(c => {
     if (!c || typeof c !== 'object') return;
+    /* v3.2까지의 공개 데모는 이름 마스킹으로 '김선생T'를 넣었다. 그 값이 남아 있으면
+       실제 선생님 이름으로 되돌린다(그 이름은 마스킹에서만 나오는 가짜 이름). */
+    if (c.teacher === '김선생T') c.teacher = '신윤지T';
     if (!c.courseId) c.courseId = 'common1';
     if (!Array.isArray(c.unitAvg)) c.unitAvg = [];
     if (!c.auto || typeof c.auto !== 'object') c.auto = {avg:true, top:true};
