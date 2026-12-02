@@ -1831,7 +1831,7 @@ function autoField(k, label, val, isAuto){
   return `<label class="f">
       <span>${label}<button type="button" class="togauto${isAuto ? '' : ' on'}" data-auto="${which}">${isAuto ? '직접 수정' : 'AUTO 복귀'}</button></span>
       <div class="autobox${isAuto ? ' locked' : ''}">
-        <input type="number" data-k="${k}" value="${esc(shown)}"${isAuto ? ' readonly' : ''} placeholder="${isAuto ? '—' : '직접 입력'}">
+        <input type="number" data-k="${k}" aria-label="${label}" value="${esc(shown)}"${isAuto ? ' readonly aria-readonly="true"' : ''} placeholder="${isAuto ? '—' : '직접 입력'}">
         ${isAuto ? '<b class="autobadge">AUTO</b>' : ''}
       </div>
     </label>`;
