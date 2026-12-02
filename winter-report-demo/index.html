@@ -1690,7 +1690,6 @@ function unitManual(c){
   if (!c.uManual || typeof c.uManual !== 'object' || Array.isArray(c.uManual)) c.uManual = {};
   return c.uManual;
 }
-const isRowManual = (c, i) => !!unitManual(c)[i];
 function rawScoreOf(s){            // 결석이어도 점수가 적혀 있으면 숫자로 (⑦ 칸 표시용)
   if (!s) return null;
   const v = s.score;
