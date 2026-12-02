@@ -1767,7 +1767,7 @@ function baseClass(tab, teacher){
 function sampleStudent(name, o = {}){
   return Object.assign({
     name, note:'가상 예시', attend:'출석', hw:95, wrongDone:'완료', wrong:'', score:'', comment:'',
-    units:[], wscores:{}, wcomment:'전반적인 중등 개념 이해도가 양호합니다. 이번 주 오답 단원만 가볍게 복습해 주시면 좋겠습니다.'
+    uScores:[], wscores:{}, wcomment:'전반적인 중등 개념 이해도가 양호합니다. 이번 주 오답 단원만 가볍게 복습해 주시면 좋겠습니다.'
   }, o);
 }
 
@@ -1817,7 +1817,12 @@ function migrateState(saved){
     if (!c.uManual || typeof c.uManual !== 'object' || Array.isArray(c.uManual)) c.uManual = {};
     delete c.hwNote;
     (c.students || []).forEach(s => {
-      if (Array.isArray(s.units)){ s.uScores = s.units.map(numOrNull); delete s.units; }
+      /* v1의 단원 배열([{name,avg}])만 옮긴다. 빈 배열(units:[])은 v2 이후 기본값이라
+         여기서 갈아치우면 저장된 누적 점수가 지워지므로 건드리지 않는다. */
+      if (Array.isArray(s.units) && s.units.length){
+        s.uScores = s.units.map(u => numOrNull(u && (u.avg !== undefined ? u.avg : u)));
+      }
+      delete s.units;
       if (!Array.isArray(s.uScores)) s.uScores = [];
     });
   });
