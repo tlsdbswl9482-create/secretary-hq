@@ -2141,7 +2141,11 @@ function weeklyData(c, s){
       const no = Number(x.no);
       let mine = no === cur ? sc
         : (s.wscores && s.wscores[no] !== '' && s.wscores[no] != null ? Number(s.wscores[no]) : null);
-      return [no, x.course, mine, Number(x.avg) || 0];
+      /* 이번 주 막대의 학년 평균은 ① 카드 값과 같은 숫자로 맞춘다(카드가 AUTO면 계산값).
+         지난 주는 그 주에 적어 둔 ② 표의 학년 평균을 그대로 쓴다. */
+      const cardAvg = numOrNull(w.avg);
+      const avgV = (no === cur && cardAvg != null) ? cardAvg : (Number(x.avg) || 0);
+      return [no, x.course, mine, avgV];
     }).filter(r => r[2] != null).sort((a, b) => a[0] - b[0]);
     return {name, courses: w.weeks.filter(x => x.track === name).map(x => x.course).join(' · '), slots:5, weeks:rows};
   });
