@@ -2943,10 +2943,14 @@ function zipStore(files){
   return new Blob([...parts, ...central, eocd], {type:'application/zip'});
 }
 
+/* [🗂 반 전체 ZIP] — ZIP 저장 + (연결돼 있으면) 시트 저장을 한 번에.
+   섬세한 안전장치: 1명씩 [PNG 저장]만 눌렀을 때는 시트로 가지 않고,
+   이 버튼을 눌렀을 때만 반 전체를 한 번에 보낸다. */
 document.getElementById('btnAll').addEventListener('click', async () => {
   const c = cls();
   if (!c.students.length) return toast('이 반에는 학생이 없어요', 'err');
-  toast(`${c.students.length}명 PNG 만드는 중…`);
+  const n = c.students.length;
+  toast(`${n}명 PNG 만드는 중…`);
   const files = [];
   for (const s of c.students){
     const blob = await pngBlobOf(c, s);
@@ -2955,7 +2959,24 @@ document.getElementById('btnAll').addEventListener('click', async () => {
   }
   const zip = zipStore(files);
   downloadBlob(zip, `${safe(c.date)}_${safe(c.tab)}_${state.tab === 'daily' ? '일일문자' : '누적테스트'}.zip`);
-  toast(`${c.students.length}장을 ZIP 하나로 저장했어요`, 'ok');
+
+  /* 시트 연결 전(공개 데모) — ZIP 만 저장하고 짧게 안내한 뒤 끝낸다(모달로 흐름을 막지 않음) */
+  if (!cfg.url){
+    toast(`${n}장을 ZIP으로 저장했어요 (시트 자동 저장은 ⚙ 구글 시트 연결 후 동작)`, 'ok');
+    return;
+  }
+
+  /* 시트 연결 후 — ZIP 직후 같은 내용을 시트로도 보낸다 */
+  toast(`${n}장 ZIP 저장 · 시트로 보내는 중…`);
+  const payload = state.tab === 'daily' ? dailyPayload(c) : weeklyPayload(c);
+  try{
+    await postToSheet(payload);
+    toast(`${n}장을 ZIP으로 저장하고 시트에도 반영했어요!`, 'ok');
+  }catch(err){
+    openPayload(payload, '전송 실패 · 보낼 내용',
+      `${err.message} — ZIP은 이미 저장됐어요. 주소·배포 권한(CORS)을 확인해 주세요. 아래 내용은 그대로 복사해 붙여넣을 수 있어요.`);
+    toast('ZIP은 저장했지만 시트 전송에 실패했어요. 보낼 내용을 열었어요', 'err');
+  }
 });
 
 /* ── 시트로 보낼 payload ─────────────────────── */
@@ -3024,6 +3045,22 @@ function openPayload(payload, title, lead){
   document.getElementById('mPayload').classList.add('on');
 }
 
+/* Apps Script 로 payload 전송. 성공하면 응답 글자, 실패하면 err.message 에 이유를 담아 던진다.
+   Apps Script 는 오류도 HTTP 200 + {ok:false,error:…} 로 돌려주기 때문에 본문까지 본다. */
+async function postToSheet(payload){
+  const res = await fetch(cfg.url, {
+    method:'POST', redirect:'follow',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify(payload)
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  let body = null;
+  try{ body = JSON.parse(text); }catch(e){ /* JSON 이 아니면 그대로 성공으로 본다 */ }
+  if (body && body.ok === false) throw new Error(body.error || '시트가 저장을 거절했어요');
+  return text;
+}
+
 document.getElementById('btnSheet').addEventListener('click', async () => {
   const c = cls();
   if (!c.students.length) return toast('학생이 없어서 저장할 내용이 없어요', 'err');
@@ -3035,13 +3072,7 @@ document.getElementById('btnSheet').addEventListener('click', async () => {
   }
   toast('시트로 보내는 중…');
   try{
-    const res = await fetch(cfg.url, {
-      method:'POST', redirect:'follow',
-      headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body: JSON.stringify(payload)
-    });
-    const text = await res.text();
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await postToSheet(payload);
     toast('시트에 저장 요청을 보냈어요', 'ok');
     openPayload({request: payload, response: text.slice(0, 800)}, '시트 응답', 'Apps Script 가 돌려준 응답이에요.');
   }catch(err){
