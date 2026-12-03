@@ -144,7 +144,20 @@
   textarea{resize:vertical; min-height:54px; line-height:1.5}
   .row2{display:grid; grid-template-columns:1fr 1fr; gap:8px}
   .row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px}
-  .hwrow{display:grid; grid-template-columns:20px 1fr 1fr; gap:6px; align-items:center; margin-bottom:6px}
+  /* v3.13 — 공통 숙제 줄 늘리기/줄이기: 소제목 오른쪽 '＋ 추가' · 줄 오른쪽 '−' */
+  .sub.hwsub::after{display:none}
+  .sub .sline{flex:1 1 auto; height:1px; background:var(--line)}
+  .hwbtn{
+    display:grid; place-items:center; padding:0; border:1px solid var(--edge); background:#FDFBF7;
+    color:var(--muted); border-radius:6px; cursor:pointer; font-weight:700; line-height:1; transition:.12s;
+    flex:0 0 auto; white-space:nowrap; letter-spacing:0; text-transform:none;
+  }
+  .hwbtn:hover{color:var(--burg); border-color:#E3C9C6; background:#FDF3F1}
+  .hwbtn:active{transform:translateY(1px)}
+  .hwbtn[disabled]{opacity:.38; cursor:not-allowed; transform:none}
+  .hwbtn.add{height:21px; padding:0 8px; font-size:9.5px}
+  .hwbtn.del{width:22px; height:22px; font-size:13px}
+  .hwrow{display:grid; grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) 22px; gap:6px; align-items:center; margin-bottom:6px}
   .hwrow i{font-style:normal; font-size:10px; color:var(--faint); text-align:center}
   .switch{
     display:flex; align-items:center; gap:9px; padding:8px 10px; border:1px solid var(--edge);
@@ -1158,7 +1171,7 @@ function buildDailyFull(d){
     }
   });
 
-  s.sectionLabel(LX0, LX1, g.S2, '과제 · 개별오답', null, 2,
+  s.sectionLabel(LX0, LX1, g.S2, '과제 · 오답완료', null, 2,
                  {f_title:f_sec, f_note:f_sec_sub, num_r:SEC_NUM_R, num_dx:SEC_NUM_DX});
   d.homework.forEach(([name, val], k) => {
     const cyc = rows_top + ROW_H*k + ROW_H/2;
@@ -1290,7 +1303,7 @@ function dLayoutCompactV(d){
   g.M_GAP = 12;
   g.M_W = (VCW - g.M_GAP*2)/3;
 
-  /* ② 다음 시간 숙제 · 개별 오답 (+ 다음 시험 예고) */
+  /* ② 다음 시간 숙제 (+ 다음 시험 예고) — v3.13: 개별 오답번호 칸과 함께 '개별 오답' 꼬리말도 뺐다. */
   const hw = d.homework || [];
   const ROW_H = 64, HW_PAD = 14;
   const wp = wrongPlan(d, VCX0, VCX1, 17, 23, 3, 33);
@@ -1424,7 +1437,7 @@ function buildDailyCompactV(d){
     }
   });
 
-  /* ② 다음 시간 숙제 · 개별 오답 */
+  /* ② 다음 시간 숙제 — v3.13: 개별 오답번호 칸과 함께 '개별 오답' 꼬리말도 뺐다. */
   const hw = d.homework;
   const wp = g.WRONG;
   const hw_top = g.HW_TOP, hw_bot = g.HW_BOT;
@@ -1509,7 +1522,7 @@ function buildDailyCompactV(d){
     }
   });
 
-  s.sectionLabel(VCX0, VCX1, g.S2, '다음 시간 숙제', '개별 오답', 2, {
+  s.sectionLabel(VCX0, VCX1, g.S2, '다음 시간 숙제', null, 2, {
     f_title:f_sec, f_note:f_sec_note, num_r:15, num_dx:42, cy_off:15,
     title_dy:0, note_dy:9, note_gap:14, note_tgap:10, rule_color:[235,226,215]});
   const f_hw_idx = F('700', 18), f_hw_name = F('700', 24), f_hw_val = F('400', 21);
@@ -1867,6 +1880,8 @@ function sheetIdOf(v){
   return /^[a-zA-Z0-9_-]+$/.test(id) ? id : '';
 }
 const CLASS_TABS = ['1반_SB','2반_A1','3반_A2','4반_B1','5반_B2','6반_C1','7반_C2'];
+/* v3.13 — 공통 숙제 줄 개수 상한(선생님이 ＋/− 로 자유롭게 늘리고 줄인다) */
+const HW_MAX = 8;
 const CLASS_NAME = {'1반_SB':'중1 의특 SB','2반_A1':'중1 의특 A1','3반_A2':'중1 의특 A2',
   '4반_B1':'중1 의특 B1','5반_B2':'중1 의특 B2','6반_C1':'중1 의특 C1','7반_C2':'중1 의특 C2'};
 
@@ -2196,6 +2211,9 @@ function migrateState(saved){
     if (typeof c.nextNote !== 'string') c.nextNote = c.nextNote ? String(c.nextNote) : '';
     /* v3.9 반별 공통 공지사항 — 저장값에 없던 반은 빈 문자열로 둔다(비면 리포트에 안 나온다). */
     if (typeof c.notice !== 'string') c.notice = (c.notice == null) ? '' : String(c.notice);
+    /* v3.13 — 공통 숙제는 ＋/− 로 늘리고 줄이는 배열. 예전 저장값이 없거나 비었으면 한 줄만 깔아 둔다. */
+    if (!Array.isArray(c.hw) || !c.hw.length) c.hw = [{n:'', v:''}];
+    if (c.hw.length > HW_MAX) c.hw = c.hw.slice(0, HW_MAX);
     if (!c.uManual || typeof c.uManual !== 'object' || Array.isArray(c.uManual)) c.uManual = {};
     delete c.hwNote;
     (c.students || []).forEach(s => {
@@ -2290,7 +2308,7 @@ function dailyData(c, s){
              ['과제율', (s.hw === '' || s.hw == null) ? '—' : `${s.hw}%`, null],
              ['오답완료여부', s.wrongDone || '완료', (s.wrongDone || '완료') === '완료' ? 'check' : null]],
     homework: c.hw.filter(h => (h.n || '').trim() !== '').map(h => [h.n, h.v]),
-    wrong_answers: s.wrong || '',
+    wrong_answers: '',            // v3.13 — 개별 오답번호 입력칸을 없앴다. 옛 저장값(s.wrong)이 이미지에 뜨지 않게 항상 비운다.
     notice: c.notice || '',
     test,
     next: nextLine(c),
@@ -2484,17 +2502,14 @@ function dailyPanelHTML(){
       <input type="number" class="scol" data-k="stu:${i}.score" value="${esc(x.score)}"${c.hasTest ? '' : ' disabled'} placeholder="${c.hasTest ? '' : '—'}" aria-label="${esc(x.name || `학생 ${i+1}`)} 오늘 점수">
     </div>`).join('');
 
-  /* 표 바로 아래 — 선택한 학생의 개별 오답번호·관리 코멘트 */
+  /* 표 바로 아래 — 선택한 학생의 관리 코멘트 (v3.13: 개별 오답번호 칸 삭제) */
   const stuPane = s ? `
     <div class="sub">선택한 학생 · <b id="stuPaneName">${esc(s.name || '이름 없음')}</b><span id="stuPaneSchool" style="color:var(--faint)">${s.school ? ` · ${esc(s.school)}` : ''}</span></div>
-    <label class="f"><span>개별 오답번호 <b style="color:var(--faint); font-weight:400">(줄바꿈해서 여러 줄 가능)</b></span>
-      <textarea id="stuWrong" data-k="s:wrong" rows="3" placeholder="예: 쎈 #112, #118&#10;RPM #45, #52&#10;일품 #88">${esc(s.wrong)}</textarea>
-    </label>
     <label class="f"><span>관리 코멘트</span>
       <textarea id="stuComment" data-k="s:comment" rows="3" placeholder="예: 계산 실수 1문항만 보완하면 좋아요">${esc(s.comment)}</textarea>
     </label>
     ${polishBar('comment', '관리 코멘트')}
-    <p class="hint">거칠게 메모하고 <b>✨ 다듬기</b>를 누르면 학부모님께 보낼 존댓말 코멘트로 다듬어요(2~3문장 · 80~140자). 원문은 <b>↩ 되돌리기</b>로 되살릴 수 있어요.</p>` : '<p class="hint">학생을 추가하면 <b>개별 오답번호 · 관리 코멘트</b>를 여기서 쓸 수 있어요.</p>';
+    <p class="hint">거칠게 메모하고 <b>✨ 다듬기</b>를 누르면 학부모님께 보낼 존댓말 코멘트로 다듬어요(2~3문장 · 80~140자). 원문은 <b>↩ 되돌리기</b>로 되살릴 수 있어요.</p>` : '<p class="hint">학생을 추가하면 <b>관리 코멘트</b>를 여기서 쓸 수 있어요.</p>';
 
   /* ④ 누적 성취도 · 단원별 점수 — 기본 AUTO 잠금, 줄마다 [✎]로 풀기 */
   const unitRows = units.map((u, i) => {
@@ -2559,13 +2574,16 @@ function dailyPanelHTML(){
     </div>
     ${field('page', '문제 번호 / 페이지', c.page)}
     <p class="hint">왼쪽 드롭다운에서 고르면 오른쪽 칸에 바로 들어가고, 거기서 더 고쳐 쓸 수 있어요. 과정을 바꾸면 그래프 가로 눈금도 그 과정의 단원 수에 맞춰요. <b>반명</b>은 시트 <b>B4</b>와 주간 리포트에 들어가요.</p>
-    <div class="sub">공통 숙제</div>
+    <div class="sub hwsub"><span>공통 숙제</span><i class="sline"></i>
+      <button type="button" class="hwbtn add" id="addHw" title="공통 숙제 줄 추가 (최대 ${HW_MAX}줄)" aria-label="공통 숙제 줄 추가"${c.hw.length >= HW_MAX ? ' disabled' : ''}>＋ 추가</button>
+    </div>
     ${c.hw.map((h, i) => `
       <div class="hwrow"><i>${i+1}</i>
         <input type="text" data-k="hw.${i}.n" value="${esc(h.n)}" placeholder="교재명">
         <input type="text" data-k="hw.${i}.v" value="${esc(h.v)}" placeholder="범위">
+        <button type="button" class="hwbtn del" data-hwdel="${i}" title="이 숙제 줄 지우기" aria-label="${i+1}번째 숙제 줄 지우기"${c.hw.length <= 1 ? ' disabled' : ''}>−</button>
       </div>`).join('')}
-    <p class="hint">비운 숙제 줄은 리포트에서 빠져요.</p>
+    <p class="hint">줄 오른쪽 <b>−</b>로 지우고 소제목 옆 <b>＋ 추가</b>로 늘려요(최대 ${HW_MAX}줄). 비운 숙제 줄은 리포트에서 빠져요.</p>
   </section>
 
   <section class="card" id="sec2">
@@ -2606,14 +2624,14 @@ function dailyPanelHTML(){
   <div class="grp"><span>👤</span>학생별 입력<em>한눈에 + 한 자리에서</em></div>
 
   <section class="card" id="sec3">
-    <h3><span class="n">3</span>학생별 기록 <span style="color:var(--faint); font-weight:400">(${c.students.length}명)</span><button type="button" class="h3btn" id="resetLesson" title="이 반 학생들의 출결·과제율·오답·오늘 점수만 기본값으로 되돌려요 (이름·오답번호·관리 코멘트·①②는 그대로)" aria-label="이 반 학생별 기록을 새 수업 기본값으로 리셋"${c.students.length ? '' : ' disabled'}>🔄 새 수업 리셋</button></h3>
+    <h3><span class="n">3</span>학생별 기록 <span style="color:var(--faint); font-weight:400">(${c.students.length}명)</span><button type="button" class="h3btn" id="resetLesson" title="이 반 학생들의 출결·과제율·오답·오늘 점수·관리 코멘트를 기본값으로 되돌려요 (이름·① 수업 정보·📢 반 공지사항은 그대로)" aria-label="이 반 학생별 기록과 관리 코멘트를 새 수업 기본값으로 리셋"${c.students.length ? '' : ' disabled'}>🔄 새 수업 리셋</button></h3>
     <div class="chips">${chips || '<span class="hint">아직 학생이 없어요.</span>'}</div>
     ${c.students.length ? `
     <div class="stutable${c.hasTest ? '' : ' off'}" id="stuTable">
       <div class="shead"><span>학생</span><span>출결</span><span>과제율</span><span>오답</span><span class="scol">오늘 점수</span></div>
       ${stuRows}
     </div>
-    <p class="hint">행을 누르거나 위 칩을 누르면 그 학생으로 바뀌고, 표 아래 칸에서 <b>개별 오답번호 · 관리 코멘트</b>를 써요. 점수를 넣으면 <b>② AUTO</b>와 <b>④ 누적</b>이 같이 바뀌고, 테스트를 끄면 <b>오늘 점수</b> 열이 잠겨요.</p>` : '<p class="hint">아래 <b>＋ 학생 추가</b>로 명단을 만들면 표와 미리보기가 나타나요.</p>'}
+    <p class="hint">행을 누르거나 위 칩을 누르면 그 학생으로 바뀌고, 표 아래 칸에서 <b>관리 코멘트</b>를 써요. 점수를 넣으면 <b>② AUTO</b>와 <b>④ 누적</b>이 같이 바뀌고, 테스트를 끄면 <b>오늘 점수</b> 열이 잠겨요.</p>` : '<p class="hint">아래 <b>＋ 학생 추가</b>로 명단을 만들면 표와 미리보기가 나타나요.</p>'}
     <div class="row2" style="margin:6px 0 2px">
       <button class="btn sm" id="addStudent">＋ 학생 추가</button>
       <button class="btn sm" id="delStudent" ${s ? '' : 'disabled'}>선택 학생 삭제</button>
@@ -2808,8 +2826,6 @@ function selectStudent(i, opts = {}){
   if (nm) nm.textContent = s.name || '이름 없음';
   const sch = document.getElementById('stuPaneSchool');
   if (sch) sch.textContent = s.school ? ` · ${s.school}` : '';
-  const w = document.getElementById('stuWrong');
-  if (w && document.activeElement !== w) w.value = s.wrong || '';
   const cm = document.getElementById('stuComment');
   if (cm && document.activeElement !== cm) cm.value = s.comment || '';
   const del = document.getElementById('delStudent');
@@ -2826,19 +2842,19 @@ function syncChipNames(){
   });
 }
 
-/* ── 🔄 새 수업 리셋 (v3.12) ─────────────────────
-   다음 수업을 시작할 때 ③ 학생별 기록만 기본값으로 되돌린다.
-   바꾸는 값은 4개뿐 — 출결 '출석' · 과제율 100 · 오답 '완료' · 오늘 점수 빈칸.
-   이름 · 개별 오답번호(s.wrong) · 관리 코멘트 · ① 수업 정보 · 📢 반 공지 · 다른 반은 건드리지 않는다. */
-const NEW_LESSON_DEFAULTS = { attend:'출석', hw:100, wrongDone:'완료', score:'' };
+/* ── 🔄 새 수업 리셋 (v3.12 · v3.13 관리 코멘트까지) ─────────────────────
+   다음 수업을 시작할 때 ③ 학생별 기록을 기본값으로 되돌린다.
+   바꾸는 값은 5개 — 출결 '출석' · 과제율 100 · 오답 '완료' · 오늘 점수 빈칸 · 관리 코멘트 빈칸(옛 개별 오답번호도 함께).
+   이름 · ① 수업 정보 · 📢 반 공지 · 다른 반은 건드리지 않는다. */
+const NEW_LESSON_DEFAULTS = { attend:'출석', hw:100, wrongDone:'완료', score:'', comment:'', wrong:'' };
 
 function resetLesson(){
   const c = cls();
   if (!c.students.length) return toast('이 반에는 아직 학생이 없어요', 'err');
   const n = c.students.length;
   const msg = `${c.name} 반 ${n}명의 '③ 학생별 기록'을 새 수업 기본값으로 바꿀까요?\n\n`
-    + `출결 → 출석 · 과제율 → 100% · 오답 → 완료 · 오늘 점수 → 빈칸\n\n`
-    + `이름 · 개별 오답번호 · 관리 코멘트 · ① 수업 정보 · 📢 반 공지사항은 그대로 남아요.`;
+    + `출결 → 출석 · 과제율 → 100% · 오답 → 완료 · 오늘 점수 → 빈칸 · 관리 코멘트 → 빈칸\n\n`
+    + `이름 · ① 수업 정보 · 📢 반 공지사항은 그대로 남아요.`;
   if (!confirm(msg)){ toast('그대로 뒀어요'); return false; }
   c.students.forEach(s => Object.assign(s, NEW_LESSON_DEFAULTS));
   syncAuto(c); syncUnitAuto(c);          // ② AUTO 반평균·최고점 · ④ 오늘 단원 칸도 새 점수에 맞춘다
@@ -2847,6 +2863,36 @@ function resetLesson(){
   renderPreview();                       // 오른쪽 미리보기 즉시 갱신
   toast(`${c.name} 학생 기록을 새 수업 기본값으로 바꿨어요`, 'ok');
   return true;
+}
+
+/* ── 공통 숙제 ＋ / − (v3.13) ─────────────────
+   선생님이 숙제 줄을 직접 늘리고 줄인다. 최소 1줄 · 최대 HW_MAX(8)줄.
+   값은 c.hw 배열에 바로 들어가고, persist → 패널 재렌더 → 미리보기(카드 높이 자동)까지 한 번에 따라온다. */
+function hwRerender(focusIdx){
+  /* 패널을 다시 그리면 스크롤이 맨 위로 튀므로, 위치를 잡아 두었다가 되돌리고 새 줄에 포커스를 준다. */
+  const panel = document.getElementById('panel');
+  const top = panel.scrollTop;
+  renderPanel();
+  panel.scrollTop = top;
+  if (focusIdx == null) return;
+  const row = document.querySelectorAll('#sec1 .hwrow')[focusIdx];
+  const inp = row && row.querySelector('input');
+  if (inp){ inp.focus({preventScroll:true}); inp.scrollIntoView({block:'nearest'}); }
+}
+
+function addHw(){
+  const c = cls();
+  if (!Array.isArray(c.hw)) c.hw = [];
+  if (c.hw.length >= HW_MAX) return toast(`공통 숙제는 최대 ${HW_MAX}줄까지 넣을 수 있어요`, 'err');
+  c.hw.push({n:'', v:''});
+  persist(); hwRerender(c.hw.length - 1); schedulePreview();
+}
+
+function delHw(i){
+  const c = cls();
+  if (!Array.isArray(c.hw) || c.hw.length <= 1) return;   // 마지막 한 줄은 남긴다(비우면 리포트에서 빠짐)
+  c.hw.splice(i, 1);
+  persist(); hwRerender(Math.min(i, c.hw.length - 1)); schedulePreview();
 }
 
 /* ② 토글에 맞춰 ③ 표의 '오늘 점수' 열을 잠그거나 살린다 */
@@ -2952,6 +2998,9 @@ document.getElementById('panel').addEventListener('focusin', e => {
 
 document.getElementById('panel').addEventListener('click', e => {
   if (e.target.closest('#resetLesson')){ e.preventDefault(); resetLesson(); return; }
+  if (e.target.closest('#addHw')){ e.preventDefault(); addHw(); return; }
+  const hd = e.target.closest('[data-hwdel]');
+  if (hd){ e.preventDefault(); delHw(Number(hd.dataset.hwdel)); return; }
   const pb = e.target.closest('[data-polish]');
   if (pb){ e.preventDefault(); runPolish(pb.dataset.polish, pb); return; }
   const pu = e.target.closest('[data-polish-undo]');
