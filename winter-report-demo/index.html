@@ -2117,9 +2117,16 @@ function sampleStudent(name, o = {}){
   }, o);
 }
 
+/* 가상 샘플 데이터의 담당 선생님 — 데모에서도 👤 선생님 필터를 바로 볼 수 있게 나눠 둔다.
+   실제 앱은 [📥 시트 불러오기]로 시트의 담당 선생님을 그대로 덮어쓴다. */
+const SEED_TEACHER = {
+  '1반_SB':'신윤지T', '2반_A1':'신윤지T', '3반_A2':'임성재T', '4반_B1':'임성재T',
+  '5반_B2':'김경무T', '6반_C1':'김경무T', '7반_C2':'구자원T'
+};
+
 function seedData(){
   const classes = {};
-  CLASS_TABS.forEach((tab, i) => { classes[tab] = baseClass(tab, i === 0 ? '신윤지T' : ''); });
+  CLASS_TABS.forEach(tab => { classes[tab] = baseClass(tab, SEED_TEACHER[tab] || ''); });
   const c1 = classes['1반_SB'];
   c1.students = [
     sampleStudent('김가상', {hw:95, wrong:'쎈 #112, #118', score:92, uScores:[82,88,76],
