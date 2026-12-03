@@ -63,6 +63,25 @@
   .btn.sm{padding:6px 10px; font-size:11.5px}
   .btn[disabled]{opacity:.45; cursor:not-allowed; transform:none}
 
+  /* ── 반 선택 묶음 · 👤 선생님 필터 · ⭐ 즐겨찾기 (v3.11) ── */
+  .pickgrp{display:flex; align-items:center; gap:5px; min-width:0}
+  .pickgrp select{width:auto}
+  #tchSel{
+    width:118px; padding:8px 6px 8px 8px; font-size:12px; font-weight:700;
+    color:var(--muted); background:#FDFBF7; border-color:var(--edge);
+  }
+  #tchSel.on{color:var(--burg); background:#FDF3F1; border-color:#E3C9C6}
+  #clsSel{width:170px; font-weight:700}
+  .btn.star{
+    width:36px; height:36px; padding:0; flex:0 0 auto;
+    display:grid; place-items:center; font-size:16px; line-height:1;
+    color:#B9A98C; background:#fff;
+  }
+  .btn.star.on{
+    color:#C08600; background:#FFF7DC; border-color:#E6C462;
+    box-shadow:0 0 0 3px rgba(230,196,98,.16);
+  }
+
   /* ── layout ───────────────────────────────── */
   main{display:grid; grid-template-columns:412px minmax(0,1fr); height:calc(100vh - 55px)}
   aside.panel{
@@ -360,6 +379,11 @@
     section.stage{order:-1; padding:12px; min-height:auto}
     aside.panel{border-right:0; border-top:1px solid var(--edge); height:auto; overflow:visible}
     .actions .btn{padding:8px 11px; font-size:11.5px}
+    /* v3.11 — 390px 에서는 선생님 · 반 · ⭐ 를 한 줄 그리드로: 반 이름이 잘리지 않게 폭을 나눠 쓴다 */
+    .pickgrp{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 34px; gap:5px; width:100%}
+    #tchSel{width:100%; padding:8px 3px 8px 6px; font-size:11.5px}
+    #clsSel{width:100%; padding:8px 2px 8px 6px; font-size:11.5px}
+    .btn.star{width:34px; height:34px; padding:0; font-size:15px}
   }
 </style>
 </head>
@@ -376,7 +400,12 @@
   </div>
   <div class="spacer"></div>
   <div class="actions">
-    <select id="clsSel" style="width:170px; font-weight:700"></select>
+    <div class="pickgrp">
+      <select id="tchSel" title="선생님을 고르면 담당 반이 반 목록 맨 위로 모입니다" aria-label="👤 선생님별로 보기"></select>
+      <select id="clsSel" title="반 선택" aria-label="반 선택"></select>
+      <button class="btn star" id="favBtn" type="button" aria-pressed="false"
+              aria-label="이 반을 즐겨찾기에 추가" title="이 반을 ⭐ 즐겨찾기에 추가">☆</button>
+    </div>
     <select id="stuSel" style="width:130px; font-weight:700"></select>
     <button class="btn primary" id="btnPng">⬇ 이 학생 PNG 저장</button>
     <button class="btn" id="btnAll">🗂 반 전체 ZIP</button>
@@ -2151,7 +2180,8 @@ function migrateState(saved){
 }
 
 let state = { tab:'daily', clsTab:'1반_SB', stuIdx:0, sec7Open:true, courses: cloneCourses(), classes: seedData(),
-              weeklyRanges: cloneRanges(), teachers: cloneTeachers(), settingsTab:'courses' };
+              weeklyRanges: cloneRanges(), teachers: cloneTeachers(), settingsTab:'courses',
+              favs: [], tchFilter: '' };
 let cfg = { url:'', pw:'', sheet:DEFAULT_SHEET, tab:'📅 수업_아카이브' };
 let lastPayload = null;
 
@@ -2170,6 +2200,10 @@ if (!Array.isArray(state.courses) || !state.courses.length) state.courses = clon
 if (!Array.isArray(state.weeklyRanges) || !state.weeklyRanges.length) state.weeklyRanges = cloneRanges();
 if (!Array.isArray(state.teachers) || !state.teachers.length) state.teachers = cloneTeachers();
 if (!['courses','ranges','teachers','sheet'].includes(state.settingsTab)) state.settingsTab = 'courses';
+/* v3.11 — ⭐ 즐겨찾기 반 목록 · 👤 선생님 필터 (예전 저장값에는 없으니 기본값을 깔아 둔다) */
+if (!Array.isArray(state.favs)) state.favs = [];
+if (typeof state.tchFilter !== 'string') state.tchFilter = '';
+if (!CLASS_TABS.includes(state.clsTab)) state.clsTab = CLASS_TABS[0];
 
 let saveTimer = null;
 function persist(){
@@ -2177,6 +2211,11 @@ function persist(){
   saveTimer = setTimeout(() => {
     try{ localStorage.setItem(STORE_KEY, JSON.stringify(Object.assign({}, state, {_cfg:cfg}))); }catch(e){}
   }, 350);
+}
+/* ⭐·👤 처럼 누르자마자 바로 보여야 하는 선택은 디바운스 없이 즉시 저장한다. */
+function persistNow(){
+  clearTimeout(saveTimer);
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(Object.assign({}, state, {_cfg:cfg}))); }catch(e){}
 }
 
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -2927,13 +2966,81 @@ document.getElementById('panel').addEventListener('click', e => {
 });
 
 /* ── 상단 선택 · 탭 ──────────────────────────── */
+/* ── 👤 선생님 필터 · ⭐ 반 즐겨찾기 (v3.11) ────────────────────
+   반이 7개를 넘어도 바로 찾도록, ① 고른 선생님의 '내 담당 반'과 ② ⭐ 즐겨찾기한 반을
+   반 선택 드롭다운 맨 위 <optgroup> 으로 모은다. 선생님 목록은 시트·데이터의 teacher 값에서
+   동적으로 뽑고(⚙ 반·선생님 목록 포함), 선택값은 둘 다 이 브라우저(localStorage)에 남는다. */
+const tchOf = tab => String(((state.classes || {})[tab] || {}).teacher || '').trim();
+const favs = () => (Array.isArray(state.favs) ? state.favs : []).filter(t => CLASS_TABS.includes(t));
+const isFav = tab => favs().includes(tab);
+const tchFilter = () => String(state.tchFilter || '').trim();
+
+function teacherPickerNames(){
+  const out = [];
+  const push = t => { const v = String(t || '').trim(); if (v && !out.includes(v)) out.push(v); };
+  teacherList().forEach(push);                       // ⚙ 반·선생님 목록(기본 3명 포함)
+  CLASS_TABS.forEach(tab => push(tchOf(tab)));       // 시트가 준 담당 선생님(동적)
+  return out;
+}
+
+/* 반 목록 위로 올릴 반 = ⭐ 즐겨찾기 + 고른 선생님 담당 반 (CLASS_TABS 순서 그대로) */
+function topClassTabs(){
+  const tf = tchFilter();
+  return CLASS_TABS.filter(tab => isFav(tab) || (tf !== '' && tchOf(tab) === tf));
+}
+
+/* 선생님을 고르면 그 선생님 담당 반이 아니면 첫 담당 반으로 옮긴다. */
+function applyTeacherPick(name){
+  const v = String(name || '').trim();
+  state.tchFilter = v;
+  if (!v) return { count:-1, switched:false };
+  const mine = CLASS_TABS.filter(tab => tchOf(tab) === v);
+  if (!mine.length) return { count:0, switched:false };
+  const switched = !mine.includes(state.clsTab);
+  if (switched){ state.clsTab = mine[0]; state.stuIdx = 0; }
+  return { count: mine.length, switched };
+}
+
+function refreshFavBtn(){
+  const b = document.getElementById('favBtn');
+  if (!b) return;
+  const on = isFav(state.clsTab);
+  b.textContent = on ? '⭐' : '☆';
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.title = on ? `${state.clsTab} 반을 ⭐ 즐겨찾기에서 빼기` : `${state.clsTab} 반을 ⭐ 즐겨찾기에 추가`;
+  b.setAttribute('aria-label', b.title);
+}
+
 function refreshSelects(){
+  const ts = document.getElementById('tchSel');
+  if (ts){
+    const tf = tchFilter();
+    const names = teacherPickerNames();
+    if (tf && !names.includes(tf)) names.push(tf);   // ?teacher= 링크로만 들어온 이름도 보이는 채로 둔다
+    ts.innerHTML = ['<option value="">👤 전체 선생님</option>']
+      .concat(names.map(n => `<option value="${esc(n)}"${n === tf ? ' selected' : ''}>${esc(n)}</option>`))
+      .join('');
+    ts.classList.toggle('on', tf !== '');
+    ts.title = tf
+      ? `${tf} 담당 반을 반 목록 맨 위에 모아 둡니다`
+      : '선생님을 고르면 담당 반이 반 목록 맨 위로 모입니다';
+  }
   const cs = document.getElementById('clsSel');
-  cs.innerHTML = CLASS_TABS.map(t => {
-    const c = state.classes[t] || {};
-    return `<option value="${t}"${t === state.clsTab ? ' selected' : ''}>${t} · ${esc(c.name || CLASS_NAME[t])}</option>`;
-  }).join('');
+  const optOf = tab => {
+    const c = state.classes[tab] || {};
+    return `<option value="${tab}"${tab === state.clsTab ? ' selected' : ''}>${isFav(tab) ? '⭐ ' : ''}${esc(tab)} · ${esc(c.name || CLASS_NAME[tab])}</option>`;
+  };
+  const top = topClassTabs();
+  const rest = CLASS_TABS.filter(tab => !top.includes(tab));
+  if (!top.length){
+    cs.innerHTML = CLASS_TABS.map(optOf).join('');
+  } else {
+    cs.innerHTML = `<optgroup label="⭐ 즐겨찾기 / 내 담당 반">${top.map(optOf).join('')}</optgroup>`
+      + (rest.length ? `<optgroup label="전체 / 다른 반">${rest.map(optOf).join('')}</optgroup>` : '');
+  }
   refreshStudentSelect();
+  refreshFavBtn();
 }
 function refreshStudentSelect(){
   const ss = document.getElementById('stuSel');
@@ -2947,6 +3054,23 @@ function refreshStudentSelect(){
 document.getElementById('clsSel').addEventListener('change', e => {
   state.clsTab = e.target.value; state.stuIdx = 0;
   persist(); refreshSelects(); renderPanel(); renderPreview();
+});
+document.getElementById('tchSel').addEventListener('change', e => {
+  const r = applyTeacherPick(e.target.value);
+  persistNow(); refreshSelects(); renderPanel(); renderPreview();
+  if (r.count < 0) return toast('모든 반을 다시 보여요');
+  if (!r.count) return toast(`${state.tchFilter} 담당 반이 아직 없어요 · ⚙ 전체 설정 → 👩‍🏫 반·선생님에서 담당을 골라 주세요`, 'err');
+  if (r.switched) return toast(`${state.tchFilter} 담당 ${state.clsTab} 반으로 이동했어요`, 'ok');
+  toast(`${state.tchFilter} 담당 반 ${r.count}개를 맨 위로 모았어요`);
+});
+document.getElementById('favBtn').addEventListener('click', () => {
+  const tab = state.clsTab;
+  const list = favs();
+  const at = list.indexOf(tab);
+  if (at >= 0) list.splice(at, 1); else list.push(tab);
+  state.favs = list;
+  persistNow(); refreshSelects();
+  toast(at >= 0 ? `${tab} 반을 즐겨찾기에서 뺐어요` : `${tab} 반을 ⭐ 즐겨찾기에 담았어요 · 반 목록 맨 위에 모아 둘게요`, at >= 0 ? '' : 'ok');
 });
 document.getElementById('stuSel').addEventListener('change', e => {
   state.stuIdx = Number(e.target.value);
@@ -3781,14 +3905,43 @@ document.getElementById('resetAll').addEventListener('click', () => {
   state.classes = seedData(); state.courses = cloneCourses();
   state.weeklyRanges = cloneRanges(); state.teachers = cloneTeachers();
   state.stuIdx = 0; state.clsTab = '1반_SB';
+  state.favs = []; state.tchFilter = '';
   state.sheetLoad = null;
   persist(); mSettings.classList.remove('on');
   refreshSelects(); renderPanel(); renderPreview();
   toast('샘플 데이터로 되돌렸어요', 'ok');
 });
 
+/* ── 🔗 링크 파라미터 (?teacher=임성재T · ?class=3반_A2) ──────
+   링크로 열면 그 선생님 필터·반이 바로 선택된다(둘 다 있으면 ?class= 가 이긴다).
+   시트 ID·웹앱 주소·비밀번호 같은 값은 URL 에 넣지 않는다 — 여기서 읽지도 않는다. */
+function matchClassTab(raw){
+  const v = String(raw || '').trim();
+  if (!v) return '';
+  const flat = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+  if (CLASS_TABS.includes(v)) return v;
+  const byTab = CLASS_TABS.find(t => flat(t) === flat(v));
+  if (byTab) return byTab;
+  return CLASS_TABS.find(t => flat((state.classes[t] || {}).name || CLASS_NAME[t]) === flat(v)) || '';
+}
+function applyUrlPick(){
+  let q = null;
+  try{ q = new URLSearchParams(location.search || ''); }catch(e){ return false; }
+  const rawT = String(q.get('teacher') || '').trim();
+  const rawC = String(q.get('class') || '').trim();
+  if (!rawT && !rawC) return false;
+  if (rawT) applyTeacherPick(rawT);              // 선생님 먼저 → 담당 반으로 이동
+  if (rawC){
+    const tab = matchClassTab(rawC);             // ?class= 가 있으면 그 반이 최종 선택
+    if (tab){ state.clsTab = tab; state.stuIdx = 0; }
+    else console.warn('링크의 반을 찾지 못했어요:', rawC);
+  }
+  return true;
+}
+
 /* ── 시작 ────────────────────────────────────── */
 function boot(){
+  if (applyUrlPick()) persistNow();      // 링크로 연 반·선생님도 다음에 그대로 열린다
   state.stuIdx = Math.min(Math.max(0, state.stuIdx || 0), Math.max(0, cls().students.length - 1));
   refreshSelects();
   renderPanel();
@@ -3797,7 +3950,9 @@ function boot(){
     document.fonts.ready.then(() => { renderPreview(); });
     document.fonts.addEventListener?.('loadingdone', () => renderPreview());
   }
-  /* v3.7 — 시트 주소가 연결돼 있으면 열자마자 최신 명단·점수를 불러온다(실패는 조용히). */
+  /* v3.7 — 시트 주소가 연결돼 있으면 열자마자 최신 명단·점수를 불러온다(실패는 조용히).
+     v3.11 — 이 불러오기가 끝나도 state.clsTab / state.tchFilter 는 건드리지 않으므로,
+     ?teacher=·?class= 링크나 방금 고른 반·선생님이 덮어써지지 않는다. */
   if (cfg.url) loadFromSheet({quiet:true});
 }
 boot();
