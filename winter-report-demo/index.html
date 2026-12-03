@@ -3036,7 +3036,7 @@ function refreshSelects(){
   const cs = document.getElementById('clsSel');
   const optOf = tab => {
     const c = state.classes[tab] || {};
-    return `<option value="${tab}"${tab === state.clsTab ? ' selected' : ''}>${isFav(tab) ? '⭐ ' : ''}${esc(tab)} · ${esc(c.name || CLASS_NAME[tab])}</option>`;
+    return `<option value="${tab}"${tab === state.clsTab ? ' selected' : ''}>${esc(tab)} · ${esc(c.name || CLASS_NAME[tab])}</option>`;
   };
   const top = topClassTabs();
   const rest = CLASS_TABS.filter(tab => !top.includes(tab));
