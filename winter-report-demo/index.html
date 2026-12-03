@@ -2123,6 +2123,11 @@ const SEED_TEACHER = {
   '1반_SB':'신윤지T', '2반_A1':'신윤지T', '3반_A2':'임성재T', '4반_B1':'임성재T',
   '5반_B2':'이전담당T', '6반_C1':'이전담당T', '7반_C2':'구자원T'
 };
+/* 1반 말고 다른 반에도 가상 학생 두 명씩 — 데모에서 반·선생님을 바꿔도 빈 화면이 아니라 리포트가 보인다. */
+const SEED_STUDENTS = {
+  '2반_A1': ['강가상','윤예시'], '3반_A2': ['정샘플','최예제'], '4반_B1': ['한가상','오예시'],
+  '5반_B2': ['서샘플','임예제'], '6반_C1': ['문가상','배예시'], '7반_C2': ['조샘플','신예제']
+};
 
 function seedData(){
   const classes = {};
@@ -2139,6 +2144,15 @@ function seedData(){
       wcomment:'기본 계산은 안정적이에요. 이번 주는 도형 단원 문제를 조금 더 풀어 보면 좋겠습니다.'})
   ];
   c1.nextOn = true; c1.nextUnit = '5. 이차방정식'; c1.nextNote = '';
+  Object.keys(SEED_STUDENTS).forEach((tab, i) => {
+    classes[tab].students = SEED_STUDENTS[tab].map((name, j) => sampleStudent(name, {
+      hw: 85 + ((i + j) % 3) * 5,
+      score: 74 + ((i * 3 + j * 7) % 18),
+      wrong: j === 0 ? '쎈 #112' : '', wrongDone: j === 0 ? '완료' : '미완료',
+      uScores: [80 - i, 84 - j], wscores: {1: 70 + j}
+    }));
+    if (i === 1){ classes[tab].nextOn = true; classes[tab].nextUnit = '5. 이차방정식'; }
+  });
   return classes;
 }
 
