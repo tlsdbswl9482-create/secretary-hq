@@ -124,6 +124,16 @@
     display:grid;place-items:center; font-size:9.5px;
   }
   .card.weekly > h3 .n{background:var(--navy)}
+  /* v3.12 — ③ 학생별 기록 헤더 옆 '🔄 새 수업 리셋' 보조 버튼 (헤더가 넘치면 다음 줄로) */
+  .card > h3{flex-wrap:wrap}
+  .h3btn{
+    margin-left:auto; flex:0 0 auto; white-space:nowrap; text-transform:none; letter-spacing:0;
+    border:1px solid #E3C9C6; background:#FDF3F1; color:var(--burg); border-radius:7px;
+    padding:5px 9px; font-size:10.5px; font-weight:700; line-height:1.35; cursor:pointer; transition:.12s;
+  }
+  .h3btn:hover{background:#F8E7E4; border-color:#D9B4B0}
+  .h3btn:active{transform:translateY(1px)}
+  .h3btn[disabled]{opacity:.45; cursor:not-allowed; transform:none}
   label.f{display:block; margin-bottom:8px}
   label.f > span{display:block; font-size:10.5px; color:var(--muted); margin-bottom:4px; letter-spacing:.01em}
   input[type=text],input[type=date],input[type=number],select,textarea{
@@ -2596,7 +2606,7 @@ function dailyPanelHTML(){
   <div class="grp"><span>👤</span>학생별 입력<em>한눈에 + 한 자리에서</em></div>
 
   <section class="card" id="sec3">
-    <h3><span class="n">3</span>학생별 기록 <span style="color:var(--faint); font-weight:400">(${c.students.length}명)</span></h3>
+    <h3><span class="n">3</span>학생별 기록 <span style="color:var(--faint); font-weight:400">(${c.students.length}명)</span><button type="button" class="h3btn" id="resetLesson" title="이 반 학생들의 출결·과제율·오답·오늘 점수만 기본값으로 되돌려요 (이름·오답번호·관리 코멘트·①②는 그대로)" aria-label="이 반 학생별 기록을 새 수업 기본값으로 리셋"${c.students.length ? '' : ' disabled'}>🔄 새 수업 리셋</button></h3>
     <div class="chips">${chips || '<span class="hint">아직 학생이 없어요.</span>'}</div>
     ${c.students.length ? `
     <div class="stutable${c.hasTest ? '' : ' off'}" id="stuTable">
@@ -2816,6 +2826,29 @@ function syncChipNames(){
   });
 }
 
+/* ── 🔄 새 수업 리셋 (v3.12) ─────────────────────
+   다음 수업을 시작할 때 ③ 학생별 기록만 기본값으로 되돌린다.
+   바꾸는 값은 4개뿐 — 출결 '출석' · 과제율 100 · 오답 '완료' · 오늘 점수 빈칸.
+   이름 · 개별 오답번호(s.wrong) · 관리 코멘트 · ① 수업 정보 · 📢 반 공지 · 다른 반은 건드리지 않는다. */
+const NEW_LESSON_DEFAULTS = { attend:'출석', hw:100, wrongDone:'완료', score:'' };
+
+function resetLesson(){
+  const c = cls();
+  if (!c.students.length) return toast('이 반에는 아직 학생이 없어요', 'err');
+  const n = c.students.length;
+  const msg = `${c.name} 반 ${n}명의 '③ 학생별 기록'을 새 수업 기본값으로 바꿀까요?\n\n`
+    + `출결 → 출석 · 과제율 → 100% · 오답 → 완료 · 오늘 점수 → 빈칸\n\n`
+    + `이름 · 개별 오답번호 · 관리 코멘트 · ① 수업 정보 · 📢 반 공지사항은 그대로 남아요.`;
+  if (!confirm(msg)){ toast('그대로 뒀어요'); return false; }
+  c.students.forEach(s => Object.assign(s, NEW_LESSON_DEFAULTS));
+  syncAuto(c); syncUnitAuto(c);          // ② AUTO 반평균·최고점 · ④ 오늘 단원 칸도 새 점수에 맞춘다
+  persist();
+  renderPanel();                         // ③ 표를 새 값으로 다시 그린다
+  renderPreview();                       // 오른쪽 미리보기 즉시 갱신
+  toast(`${c.name} 학생 기록을 새 수업 기본값으로 바꿨어요`, 'ok');
+  return true;
+}
+
 /* ② 토글에 맞춰 ③ 표의 '오늘 점수' 열을 잠그거나 살린다 */
 function applyTestToggle(on){
   const tb = document.getElementById('stuTable');
@@ -2918,6 +2951,7 @@ document.getElementById('panel').addEventListener('focusin', e => {
 });
 
 document.getElementById('panel').addEventListener('click', e => {
+  if (e.target.closest('#resetLesson')){ e.preventDefault(); resetLesson(); return; }
   const pb = e.target.closest('[data-polish]');
   if (pb){ e.preventDefault(); runPolish(pb.dataset.polish, pb); return; }
   const pu = e.target.closest('[data-polish-undo]');
