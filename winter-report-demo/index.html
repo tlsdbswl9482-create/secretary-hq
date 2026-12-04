@@ -446,9 +446,9 @@
     <div class="stagehead">
       <span class="pill" id="pillMode">테스트 있는 날</span>
       <span class="pill" id="pillSize">1600 × 1060</span>
-      <span id="pillWho">김가상 · 1반_SB</span>
+      <span id="pillWho">의특PB</span>
       <span class="spacer"></span>
-      <span id="pillSrc" class="pill">샘플 데이터</span>
+      <span id="pillSrc" class="pill">시트 미연결</span>
     </div>
     <div class="canvas-wrap" id="stageWrap"><canvas id="preview"></canvas></div>
     <div class="empty" id="emptyState" style="display:none">
@@ -506,7 +506,7 @@
       </div>
       <div class="divider"></div>
       <h3>🏫 반 이름 <em>탭 이름은 그대로, 리포트에 보이는 이름만</em></h3>
-      <p class="tip">반 이름을 바꾸면 상단 반 선택과 일일문자·주간 리포트의 <b>반명</b>이 함께 바뀌어요(구글 시트 탭 이름은 바뀌지 않아요).</p>
+      <p class="tip">반 이름은 <b>구글 시트 탭 이름과 같게</b> 두는 게 좋아요. 주간 누적테스트는 이 이름으로 시트 탭을 찾아 점수를 저장해요.</p>
       <div id="classNames"></div>
       <div style="display:flex; gap:8px; margin-top:4px; flex-wrap:wrap">
         <button class="btn sm ghost" id="resetClassNames">반 이름 기본값으로</button>
@@ -516,7 +516,7 @@
     <!-- 탭 4: 구글 시트 연결 -->
     <div class="spanel" data-sp="sheet" hidden>
       <h3>🔗 구글 시트 연결 <em>Apps Script 웹앱 · 양방향</em></h3>
-      <p class="tip">지금 <b id="cfgState">샘플 데이터</b>로 동작해요. 아래에 Google Apps Script 웹앱 주소와 선생님 비밀번호를 넣으면 <b>[📥 시트 불러오기]</b>로 시트의 명단·점수를 가져오고, <b>[시트에도 저장]</b>이 반대로 시트에 저장해요. (비밀번호는 이 브라우저에만 저장되고 코드에는 들어가지 않아요.)</p>
+      <p class="tip">지금 <b id="cfgState">시트 미연결</b> 상태예요. 아래에 Google Apps Script 웹앱 주소와 선생님 비밀번호를 넣으면 <b>[📥 시트 불러오기]</b>로 시트의 명단·점수를 가져오고, <b>[시트에도 저장]</b>이 반대로 시트에 저장해요. (비밀번호는 이 브라우저에만 저장되고 코드에는 들어가지 않아요.)</p>
       <label class="f"><span>Apps Script 웹앱 URL</span><input type="text" id="cfgUrl" placeholder="https://script.google.com/macros/s/AKfy.../exec"></label>
       <label class="f"><span>선생님 비밀번호</span><input type="text" id="cfgPw" placeholder="시트에 저장·불러오기할 때 함께 보낼 비밀번호" autocomplete="off"></label>
       <label class="f"><span>스프레드시트 ID (또는 주소)</span><input type="text" id="cfgSheet" placeholder="스프레드시트 ID 붙여넣기"></label>
@@ -535,7 +535,7 @@
       <div class="divider"></div>
       <div style="display:flex; gap:8px; flex-wrap:wrap">
         <button class="btn sm ghost" id="cfgClear">연결 정보만 지우기</button>
-        <button class="btn sm ghost" id="resetAll" style="color:#8C2B25; border-color:#EBD6D3">샘플 데이터로 전체 초기화</button>
+        <button class="btn sm ghost" id="resetAll" style="color:#8C2B25; border-color:#EBD6D3">처음 상태로 초기화</button>
       </div>
     </div>
 
@@ -1882,13 +1882,31 @@ function sheetIdOf(v){
   const id = (m ? m[1] : t).trim();
   return /^[a-zA-Z0-9_-]+$/.test(id) ? id : '';
 }
-const CLASS_TABS = ['1반_SB','2반_A1','3반_A2','4반_B1','5반_B2','6반_C1','7반_C2'];
+/* v3.15 — 실전 7개 반. 반 이름 = 시트 탭 이름 = 주간 저장 때 찾는 탭 이름이라 셋을 같게 둔다. */
+const CLASS_TABS = ['의특PB','의특PA','의특AB','의특AC','의특SB','의특MA','의특MA+'];
 /* v3.13 — 공통 숙제 줄 개수 상한(선생님이 ＋/− 로 자유롭게 늘리고 줄인다) */
 const HW_MAX = 8;
-const CLASS_NAME = {'1반_SB':'중1 의특 SB','2반_A1':'중1 의특 A1','3반_A2':'중1 의특 A2',
-  '4반_B1':'중1 의특 B1','5반_B2':'중1 의특 B2','6반_C1':'중1 의특 C1','7반_C2':'중1 의특 C2'};
+const CLASS_NAME = {'의특PB':'의특PB','의특PA':'의특PA','의특AB':'의특AB','의특AC':'의특AC',
+  '의특SB':'의특SB','의특MA':'의특MA','의특MA+':'의특MA+'};
+/* 반별 실전 기본값 — 요일 · 과정 표기 · 과정ID · 담당 선생님.
+   담당 선생님은 [📥 시트 불러오기]로 👀 팀장_한눈에 값을 덮어쓴다(시트가 최종). */
+const CLASS_INFO = {
+  '의특PB':{days:'화목', course:'공수1 기본',      courseId:'common1', teacher:'신윤지T'},
+  '의특PA':{days:'월금', course:'공수1 기본',      courseId:'common1', teacher:'구자원T'},
+  '의특AB':{days:'화목', course:'공수1 기본→실력', courseId:'common1', teacher:'임성재T'},
+  '의특AC':{days:'수토', course:'공수1 기본→실력', courseId:'common1', teacher:'구자원T'},
+  '의특SB':{days:'화목', course:'공수1 실력',      courseId:'common1', teacher:'구자원T'},
+  '의특MA':{days:'월금', course:'공수2 기본',      courseId:'common2', teacher:'임성재T'},
+  '의특MA+':{days:'월금', course:'공수1·2 핵심문풀', courseId:'common1', teacher:'신윤지T'}
+};
+/* v3.14까지 저장값의 옛 반 이름 → 새 반 이름 (한 번만 옮겨 준다) */
+const LEGACY_TABS = {'1반_SB':'의특PB','2반_A1':'의특PA','3반_A2':'의특AB','4반_B1':'의특AC',
+  '5반_B2':'의특SB','6반_C1':'의특MA','7반_C2':'의특MA+'};
+/* 공개 데모 빌드(build-demo.py)에서만 true 로 바뀐다. 실제 배포본은 학생이 비어 있고 시트에서 불러온다. */
+const DEMO_BUILD = true;
+/* 시트를 아직 연결하지 않았을 때 배지 문구 — 실제 배포본은 '시트 미연결', 공개 데모는 '샘플 데이터' */
 
-/* ── 과정 · 단원 목록 (기본값: 공통수학1 10단원) ─────────
+/* ── 과정 · 단원 목록 (기본값: 공통수학1 · 공통수학2 각 10단원) ─────────
    ★ 이 목록이 그래프 가로 눈금 수를 정한다. ⚙ 옆 📚 에서 직접 고칠 수 있다. */
 const DEFAULT_COURSES = [
   { id:'common1', name:'공통수학1', units:[
@@ -1897,11 +1915,23 @@ const DEFAULT_COURSES = [
     {major:'Ⅰ. 다항식',        minor:'3. 인수분해'},
     {major:'Ⅱ. 방정식과 부등식', minor:'4. 복소수'},
     {major:'Ⅱ. 방정식과 부등식', minor:'5. 이차방정식'},
-    {major:'Ⅱ. 방정식과 부등식', minor:'6. 이차함수'},
+    {major:'Ⅱ. 방정식과 부등식', minor:'6. 이차방정식과 이차함수'},
     {major:'Ⅱ. 방정식과 부등식', minor:'7. 여러 가지 방정식'},
-    {major:'Ⅱ. 방정식과 부등식', minor:'8. 부등식'},
-    {major:'Ⅲ. 경우의 수',      minor:'9. 경우의 수'},
+    {major:'Ⅱ. 방정식과 부등식', minor:'8. 여러 가지 부등식'},
+    {major:'Ⅲ. 경우의 수',      minor:'9. 순열과 조합'},
     {major:'Ⅳ. 행렬',          minor:'10. 행렬'}
+  ]},
+  { id:'common2', name:'공통수학2', units:[
+    {major:'Ⅰ. 도형의 방정식',   minor:'1. 평면좌표'},
+    {major:'Ⅰ. 도형의 방정식',   minor:'2. 직선의 방정식'},
+    {major:'Ⅰ. 도형의 방정식',   minor:'3. 원의 방정식'},
+    {major:'Ⅰ. 도형의 방정식',   minor:'4. 도형의 이동'},
+    {major:'Ⅱ. 집합과 명제',     minor:'5. 집합'},
+    {major:'Ⅱ. 집합과 명제',     minor:'6. 명제'},
+    {major:'Ⅲ. 함수와 그래프',   minor:'7. 함수'},
+    {major:'Ⅲ. 함수와 그래프',   minor:'8. 유리함수'},
+    {major:'Ⅲ. 함수와 그래프',   minor:'9. 무리함수'},
+    {major:'Ⅳ. 경우의 수',      minor:'10. 경우의 수'}
   ]}
 ];
 const cloneCourses = () => JSON.parse(JSON.stringify(DEFAULT_COURSES));
@@ -2114,26 +2144,24 @@ const todayStr = () => {
 };
 
 function baseClass(tab, teacher){
+  const info = CLASS_INFO[tab] || {};
   return {
-    tab, name: CLASS_NAME[tab] || tab, teacher: teacher || '',
-    badge: '예비 중1 선행반 (가칭)', date: todayStr(),
-    courseId:'common1', course:'공통수학1',
-    major: 'Ⅱ. 방정식과 부등식', minor: '4. 복소수 개념·유형', page: 'p.62~67',
+    tab, name: CLASS_NAME[tab] || tab, teacher: teacher || info.teacher || '',
+    badge: CLASS_NAME[tab] || tab, days: info.days || '', date: todayStr(),
+    courseId: info.courseId || 'common1', course: info.course || '공통수학1',
+    major: '', minor: '', page: '',
     notice: '',
-    hw: [{n:'정석 유제',v:'p.68~71'},{n:'RPM',v:'p.45~48 B단계'},{n:'정석 연습문제',v:'3-1~6'}],
-    hasTest: true, testUnit: '4. 복소수', testIdx: 3, testAvg: 78, testTop: 95,
+    hw: [{n:'',v:''}],
+    hasTest: false, testUnit: '', testIdx: 0, testAvg: '', testTop: '',
     auto: {avg:true, top:true},
     nextOn: false, nextUnit: '', nextNote: '', uManual: {},
-    unitAvg: [74,76,71,null,null,null,null,null,null,null],
+    unitAvg: [],
     students: [],
     weekly: {
-      weekNo: 4, items: 10, minutes: 20, rangeNow: '중3-1', rangeTrack: '대수',
-      avg: 71.5, respondents: 43, topPct: 20, topCut: 88,
-      weeks: [{no:1, course:'1-1', track:'대수', avg:68.2},
-              {no:2, course:'2-1', track:'대수', avg:74.1},
-              {no:3, course:'2-2', track:'기하', avg:72.8},
-              {no:4, course:'3-1', track:'대수', avg:71.5}],
-      chips: '일차방정식의 활용, 피타고라스 정리'
+      weekNo: 1, items: 10, minutes: 20, rangeNow: '', rangeTrack: '대수',
+      avg: '', respondents: '', topPct: 20, topCut: '',
+      weeks: [{no:1, course:'', track:'대수', avg:''}],
+      chips: ''
     }
   };
 }
@@ -2145,22 +2173,24 @@ function sampleStudent(name, o = {}){
   }, o);
 }
 
-/* 가상 샘플 데이터의 담당 선생님 — 데모에서도 👤 선생님 필터를 바로 볼 수 있게 나눠 둔다.
-   실제 앱은 [📥 시트 불러오기]로 시트의 담당 선생님을 그대로 덮어쓴다. */
-const SEED_TEACHER = {
-  '1반_SB':'신윤지T', '2반_A1':'신윤지T', '3반_A2':'임성재T', '4반_B1':'임성재T',
-  '5반_B2':'김경무T', '6반_C1':'김경무T', '7반_C2':'구자원T'
+/* 데모(공개 주소)에서만 쓰는 가상 학생 — 실제 배포본에는 44명 실명이 절대 들어가지 않는다.
+   실제 배포본은 학생이 비어 있고, [📥 시트 불러오기]로 시트 명단을 받아 채운다. */
+const DEMO_STUDENTS = {
+  '의특PB': ['김가상','이예시','박가상'],
+  '의특PA': ['강가상','윤예시'], '의특AB': ['정샘플','최예제'], '의특AC': ['한가상','오예시'],
+  '의특SB': ['서샘플','임예제'], '의특MA': ['문가상','배예시'], '의특MA+': ['조샘플','신예제']
 };
-/* 1반 말고 다른 반에도 가상 학생 두 명씩 — 데모에서 반·선생님을 바꿔도 빈 화면이 아니라 리포트가 보인다. */
-const SEED_STUDENTS = {
-  '2반_A1': ['강가상','윤예시'], '3반_A2': ['정샘플','최예제'], '4반_B1': ['한가상','오예시'],
-  '5반_B2': ['서샘플','임예제'], '6반_C1': ['문가상','배예시'], '7반_C2': ['조샘플','신예제']
-};
+const DEMO_UNIT_AVG = {'의특PB':[74,76,71,68,72,75,70,73,69,74]};
 
 function seedData(){
   const classes = {};
-  CLASS_TABS.forEach(tab => { classes[tab] = baseClass(tab, SEED_TEACHER[tab] || ''); });
-  const c1 = classes['1반_SB'];
+  CLASS_TABS.forEach(tab => { classes[tab] = baseClass(tab, ''); });
+  if (!DEMO_BUILD) return classes;
+  const c1 = classes['의특PB'];
+  c1.course = '공수1 기본'; c1.hasTest = true; c1.testUnit = '4. 복소수'; c1.testIdx = 3;
+  c1.major = 'Ⅱ. 방정식과 부등식'; c1.minor = '4. 복소수 개념·유형'; c1.page = 'p.62~67';
+  c1.hw = [{n:'정석 유제',v:'p.68~71'},{n:'RPM',v:'p.45~48 B단계'},{n:'정석 연습문제',v:'3-1~6'}];
+  c1.unitAvg = (DEMO_UNIT_AVG['의특PB'] || []).slice();
   c1.students = [
     sampleStudent('김가상', {hw:95, wrong:'쎈 #112, #118', score:92, uScores:[82,88,76],
       comment:'계산 실수 1문항만 보완하면 좋아요', wscores:{1:70,2:90,3:85,4:80}}),
@@ -2171,15 +2201,20 @@ function seedData(){
       comment:'오답 정리까지 잘 마쳤어요', wscores:{1:55,2:60,4:60},
       wcomment:'기본 계산은 안정적이에요. 이번 주는 도형 단원 문제를 조금 더 풀어 보면 좋겠습니다.'})
   ];
-  c1.nextOn = true; c1.nextUnit = '5. 이차방정식'; c1.nextNote = '';
-  Object.keys(SEED_STUDENTS).forEach((tab, i) => {
-    classes[tab].students = SEED_STUDENTS[tab].map((name, j) => sampleStudent(name, {
+  Object.keys(DEMO_STUDENTS).forEach((tab, i) => {
+    if (tab === '의특PB') return;
+    const c = classes[tab];
+    c.hasTest = true; c.testUnit = (c.courseId === 'common2' ? '2. 직선의 방정식' : '4. 복소수');
+    c.testIdx = c.courseId === 'common2' ? 1 : 3;
+    c.major = c.courseId === 'common2' ? 'Ⅰ. 도형의 방정식' : 'Ⅱ. 방정식과 부등식';
+    c.minor = c.courseId === 'common2' ? '2. 직선의 방정식' : '4. 복소수';
+    c.students = DEMO_STUDENTS[tab].map((name, j) => sampleStudent(name, {
       hw: 85 + ((i + j) % 3) * 5,
       score: 74 + ((i * 3 + j * 7) % 18),
       wrong: j === 0 ? '쎈 #112' : '', wrongDone: j === 0 ? '완료' : '미완료',
       uScores: [80 - i, 84 - j], wscores: {1: 70 + j}
     }));
-    if (i === 1){ classes[tab].nextOn = true; classes[tab].nextUnit = '5. 이차방정식'; }
+    c.nextOn = i === 1; c.nextUnit = '5. 이차방정식';
   });
   return classes;
 }
@@ -2188,6 +2223,12 @@ function seedData(){
 function migrateState(saved){
   if (!saved) return;
   if (!Array.isArray(saved.courses) || !saved.courses.length) saved.courses = cloneCourses();
+  else {
+    /* v3.15 — 과정 목록도 공통수학1·공통수학2 두 개를 기본으로 맞춘다(옛 저장값은 공통수학1만 있었다). */
+    cloneCourses().forEach(base => {
+      if (!saved.courses.some(co => co && co.id === base.id)) saved.courses.push(base);
+    });
+  }
   const courses = saved.courses;
   const findUnit = (courseId, name) => {
     const co = courses.find(x => x.id === courseId) || courses[0];
@@ -2231,17 +2272,37 @@ function migrateState(saved){
   });
 }
 
-let state = { tab:'daily', clsTab:'1반_SB', stuIdx:0, sec7Open:true, courses: cloneCourses(), classes: seedData(),
+let state = { tab:'daily', clsTab: CLASS_TABS[0], stuIdx:0, sec7Open:true, courses: cloneCourses(), classes: seedData(),
               weeklyRanges: cloneRanges(), teachers: cloneTeachers(), settingsTab:'courses',
               favs: [], tchFilter: '' };
 let cfg = { url:'', pw:'', sheet:DEFAULT_SHEET, tab:'📅 수업_아카이브' };
 let lastPayload = null;
 
+/* v3.15 — 저장값이 옛 반 이름(1반_SB~7반_C2)으로 돼 있으면 새 반 이름으로 옮긴다.
+   옛 반 내용은 전부 가상 데이터(김가상…)라 버리고, 새 반 기본값(요일·과정·담당)으로 시작한다.
+   시트 연결 정보(_cfg)와 주간 범위·선생님 목록은 그대로 살린다. */
+function migrateTabs(saved){
+  if (!saved || typeof saved.classes !== 'object' || !saved.classes) return saved;
+  const keys = Object.keys(saved.classes);
+  const hasNew = keys.some(k => CLASS_TABS.includes(k));
+  if (!hasNew){
+    saved.classes = seedData();
+    if (saved.clsTab && LEGACY_TABS[saved.clsTab]) saved.clsTab = LEGACY_TABS[saved.clsTab];
+  } else {
+    CLASS_TABS.forEach(t => { if (!saved.classes[t]) saved.classes[t] = baseClass(t, ''); });
+    keys.filter(k => !CLASS_TABS.includes(k)).forEach(k => { delete saved.classes[k]; });
+  }
+  if (Array.isArray(saved.teachers)) saved.teachers = saved.teachers.filter(t => t !== '김경무T');
+  Object.values(saved.classes).forEach(c => { if (c && c.teacher === '김경무T') c.teacher = ''; });
+  return saved;
+}
+
 try{
   const raw = localStorage.getItem(STORE_KEY);
   if (raw){
     const saved = JSON.parse(raw);
-    if (saved && saved.classes && saved.classes['1반_SB']){
+    if (saved && saved.classes){
+      migrateTabs(saved);
       migrateState(saved);
       state = Object.assign(state, saved);
       if (saved._cfg) cfg = Object.assign(cfg, saved._cfg);
@@ -2397,7 +2458,7 @@ function renderPreview(){
   who.textContent = `${s.name || '이름 없음'} · ${c.tab}`;
   document.getElementById('pillSrc').textContent = cfg.url
     ? (state.sheetLoad && state.sheetLoad.classes ? `시트 연결됨 · ${state.sheetLoad.classes}개 반` : '시트 연결됨')
-    : '샘플 데이터';
+    : (DEMO_BUILD ? '샘플 데이터' : '시트 미연결');
 }
 
 /* ── 입력 패널 ───────────────────────────────── */
@@ -2542,7 +2603,9 @@ function dailyPanelHTML(){
   ${jumpBar('daily')}
   <div class="note">값을 바꾸면 <b>오른쪽 미리보기가 즉시</b> 바뀌고, <b>이 학생 PNG 저장</b>으로 바로 내려받을 수 있어요. ${cfg.url
     ? `지금은 <b>시트 명단</b>이에요 — 불러올 때마다 시트 명단으로 통째로 바뀌어요${state.sheetLoad && state.sheetLoad.at ? ` (${esc(state.sheetLoad.at)} 불러옴)` : ''}.`
-    : '지금은 <b>샘플 데이터</b>라 실제 학생 이름은 들어 있지 않아요.'}</div>
+    : (DEMO_BUILD
+        ? '지금은 <b>샘플 데이터</b>라 실제 학생 이름은 들어 있지 않아요.'
+        : '아직 <b>시트에서 불러오지 않았어요</b> — 오른쪽 위 <b>📥 시트 불러오기</b>를 누르면 실제 7개 반 44명 명단이 채워져요.')}</div>
 
   <div class="grp first"><span>📌</span>반 공통<em>수업마다 1번만 입력</em></div>
 
@@ -2553,7 +2616,10 @@ function dailyPanelHTML(){
       ${field('date', '날짜', c.date, {type:'date'})}
     </div>
     <div class="row2">
-      ${field('name', '반명', c.name)}
+      <label class="f"><span>반명 (시트 탭 이름)</span><input type="text" value="${esc(c.name)}" readonly title="구글 시트 탭 이름과 같아요"></label>
+      ${field('days', '요일', c.days, {ph:'예: 화목'})}
+    </div>
+    <div class="row2">
       <label class="f"><span>담당 선생님</span>
         <select data-k="pick:teacher">
           ${c.teacher === '' ? '<option value="" selected>— 선택 —</option>' : ''}
@@ -2561,10 +2627,10 @@ function dailyPanelHTML(){
           <option value="__custom__"${(c.teacher !== '' && !teacherList().includes(c.teacher)) ? ' selected' : ''}>직접 입력…</option>
         </select>
       </label>
+      ${field('course', '과정명 (리포트에 표시)', c.course)}
     </div>
     ${(state.teacherCustom || (c.teacher !== '' && !teacherList().includes(c.teacher)))
       ? field('teacher', '담당 선생님 (직접 입력)', c.teacher) : ''}
-    ${field('course', '과정명 (리포트에 표시)', c.course)}
     ${field('badge', '배너 오른쪽 배지', c.badge)}
     <div class="sub">오늘의 진도</div>
     <div class="row2">
@@ -3152,7 +3218,7 @@ function refreshSelects(){
   const cs = document.getElementById('clsSel');
   const optOf = tab => {
     const c = state.classes[tab] || {};
-    return `<option value="${tab}"${tab === state.clsTab ? ' selected' : ''}>${esc(tab)} · ${esc(c.name || CLASS_NAME[tab])}</option>`;
+    return `<option value="${tab}"${tab === state.clsTab ? ' selected' : ''}>${esc(tab)} · ${esc(c.days || c.course || '')}</option>`;
   };
   const top = topClassTabs();
   const rest = CLASS_TABS.filter(tab => !top.includes(tab));
@@ -3595,13 +3661,16 @@ function addTeacherName(name){
   if (!state.teachers.includes(t)) state.teachers.push(t);
 }
 
-/* 📚 과정·단원_목록의 단원명을 과정 단원 목록에 반영한다(대단원 이름은 기존 목록에서 가져온다). */
-function applySheetUnits(names){
+/* 📚 과정·단원_목록의 단원명을 과정별로 반영한다(대단원 이름은 기본 목록에서 가져온다).
+   v3.15 — 시트가 {공통수학1:[…], 공통수학2:[…]} 두 과정을 주면 과정마다 따로 넣는다.
+   옛 응답처럼 문자열 배열 하나만 주면 첫 과정(공통수학1)으로 본다. */
+function applySheetUnits(names, courseId){
   if (!Array.isArray(names) || !names.length) return 0;
-  const co = state.courses.find(x => x.id === 'common1') || state.courses[0];
+  const cid = courseId || 'common1';
+  const co = state.courses.find(x => x.id === cid) || state.courses[0];
   if (!co) return 0;
   const old = Array.isArray(co.units) ? co.units : [];
-  const base = cloneCourses()[0].units;
+  const base = (cloneCourses().find(x => x.id === co.id) || {units:[]}).units;
   const next = [];
   names.forEach((raw, i) => {
     const name = String(raw == null ? '' : raw).trim();
@@ -3614,6 +3683,16 @@ function applySheetUnits(names){
   co.units = next;
   Object.values(state.classes).forEach(c => { if (c.courseId === co.id) ensureUnitArrays(c); });
   return next.length;
+}
+
+/* 예전 이름으로 부르는 곳이 있어도 되게 남겨 둔다. */
+function applySheetCourseList(body){
+  let n = 0;
+  if (body && body.courses && typeof body.courses === 'object'){
+    Object.keys(body.courses).forEach(cid => { n += applySheetUnits(body.courses[cid], cid); });
+  }
+  if (!n && Array.isArray(body && body.units)) n = applySheetUnits(body.units, 'common1');
+  return n;
 }
 
 function mergeSheetClass(c, d){
@@ -3688,12 +3767,12 @@ function setSheetLoadInfo(){
       : '아직 시트에서 불러오지 않았어요.';
   }
   const st = document.getElementById('cfgState');
-  if (st) st.textContent = cfg.url ? '시트 연결됨' : '샘플 데이터';
+  if (st) st.textContent = cfg.url ? '시트 연결됨' : '시트 미연결';
 }
 
 function applySheetPayload(body){
   const info = { classes:0, students:0 };
-  if (Array.isArray(body.units) && body.units.length) applySheetUnits(body.units);
+  if (body.courses || (Array.isArray(body.units) && body.units.length)) applySheetCourseList(body);
   const src = body.classes || {};
   CLASS_TABS.forEach(tab => {
     if (!src[tab]) return;
@@ -3897,7 +3976,7 @@ function openSettingsTab(name){
     document.getElementById('cfgSheet').value = sheetIdOf(cfg.sheet) || DEFAULT_SHEET;
     document.getElementById('cfgTab').value = cfg.tab || '📅 수업_아카이브';
     const st = document.getElementById('cfgState');
-    if (st) st.textContent = cfg.url ? '시트 연결됨' : '샘플 데이터';
+    if (st) st.textContent = cfg.url ? '시트 연결됨' : '시트 미연결';
     setSheetLoadInfo();
   }
   mSettings.classList.add('on');
@@ -4023,16 +4102,16 @@ document.getElementById('cfgClear').addEventListener('click', () => {
   renderPreview();
 });
 document.getElementById('resetAll').addEventListener('click', () => {
-  if (!confirm('샘플 데이터로 전체 초기화할까요?\n학생·점수·과정·출제 범위·선생님 목록이 모두 처음 상태가 되고, 직접 넣은 기록은 사라집니다.')) return;
+  if (!confirm('처음 상태로 초기화할까요?\n학생·점수·과정·출제 범위·선생님 목록이 모두 처음 상태가 되고, 직접 넣은 기록은 사라집니다.')) return;
   cfg = {url:'', pw:'', sheet:DEFAULT_SHEET, tab:'📅 수업_아카이브'};
   state.classes = seedData(); state.courses = cloneCourses();
   state.weeklyRanges = cloneRanges(); state.teachers = cloneTeachers();
-  state.stuIdx = 0; state.clsTab = '1반_SB';
+  state.stuIdx = 0; state.clsTab = CLASS_TABS[0];
   state.favs = []; state.tchFilter = '';
   state.sheetLoad = null;
   persist(); mSettings.classList.remove('on');
   refreshSelects(); renderPanel(); renderPreview();
-  toast('샘플 데이터로 되돌렸어요', 'ok');
+  toast('처음 상태로 되돌렸어요', 'ok');
 });
 
 /* ── 🔗 링크 파라미터 (?teacher=임성재T · ?class=3반_A2) ──────
