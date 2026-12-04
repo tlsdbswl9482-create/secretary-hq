@@ -3816,8 +3816,10 @@ async function loadFromSheet(opts = {}){
     if (!body || body.ok !== true) throw new Error((body && body.error) || '시트가 불러오기를 거절했어요');
     const info = applySheetPayload(body);
     persist(); refreshSelects(); renderPanel(); renderPreview();
+    const found = Object.keys(body.classes || {}).length;
     if (info.classes) toast(`시트 명단으로 ${info.classes}개 반 ${info.students}명을 교체했어요!`, 'ok');
-    else toast('시트에 아직 학생 명단이 없어요 · 반 탭 6~11행에 이름을 넣어 주세요', 'err');
+    else if (found < CLASS_TABS.length) toast(`시트에서 반 탭 ${found}개만 찾았어요 — 탭 이름(의특PB~의특MA+)과 Apps Script v3.15 배포를 확인해 주세요`, 'err');
+    else toast('시트에 아직 학생 명단이 없어요 · 반 탭 명단 행에 이름을 넣어 주세요', 'err');
     return true;
   }catch(err){
     if (!quiet) toast('시트에서 불러오지 못했어요 · ' + (err && err.message ? err.message : err), 'err');
