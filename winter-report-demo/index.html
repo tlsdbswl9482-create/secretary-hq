@@ -2356,6 +2356,7 @@ function migrateTabs(saved){
    그 과정의 1단원으로 채운다(공통수학1 = Ⅰ. 다항식 · 1. 다항식의 연산 / 공통수학2 = Ⅰ. 도형의 방정식 · 1. 평면좌표).
    선생님이 직접 고른 단원이나 시트에서 불러온 실제 반은 건드리지 않는다. saved.unit1v 로 한 번만 돈다. */
 const OLD_SAMPLE_UNITS = ['Ⅱ. 방정식','3. 복소수','3. 복소수 개념·유형','2. 직선의 방정식','4. 이차방정식'];
+const OLD_SAMPLE_PAGES = ['p.46~51'];
 const isOldSampleUnit = v => OLD_SAMPLE_UNITS.includes(String(v == null ? '' : v).trim());
 function isSampleClass(c){
   const list = (c.students || []).filter(s => s && String(s.name || '').trim());
@@ -2363,6 +2364,12 @@ function isSampleClass(c){
   const demo = new Set(Object.values(DEMO_STUDENTS).reduce((a, b) => a.concat(b), []));
   /* 공개 데모의 가상 명단(김가상·박테스트…)이나 sampleStudent가 붙인 표시가 있으면 샘플 반. */
   return list.every(s => demo.has(String(s.name).trim()) || s.note === '가상 예시');
+}
+/* 실제 명단이어도 시트를 불러오기만 하고 수업을 아직 안 한 반은 진도가 옛 샘플 그대로다(시트 불러오기는 단원을 안 건드린다).
+   점수를 하나도 안 넣었고 단원·페이지가 옛 샘플 값이면 아직 안 쓴 반으로 본다. */
+function hasEnteredScores(c){
+  if ((c.unitAvg || []).some(v => v !== null && v !== '' && v !== undefined)) return true;
+  return (c.students || []).some(s => String((s && s.score) == null ? '' : s.score).trim() !== '');
 }
 function applyUnitOneDefaults(saved){
   if (!saved || !saved.classes || saved.unit1v === 317) return;
@@ -2377,18 +2384,24 @@ function applyUnitOneDefaults(saved){
     if (!c || typeof c !== 'object') return;
     const cid = c.courseId || 'common1';
     const u1 = pick(cid, 0), u2 = pick(cid, 1);
-    const sample = isSampleClass(c);
-    if (!c.major || (sample && isOldSampleUnit(c.major))) c.major = u1.major;
-    if (!c.minor || (sample && isOldSampleUnit(c.minor))) c.minor = u1.minor;
-    if (!c.testUnit || (sample && isOldSampleUnit(c.testUnit))){ c.testUnit = u1.minor; c.testIdx = 0; }
-    if (!c.nextUnit || (sample && isOldSampleUnit(c.nextUnit))){
+    const demoish = isSampleClass(c);
+    const legacy = !demoish && isOldSampleUnit(c.major) && isOldSampleUnit(c.testUnit)
+      && (!c.page || OLD_SAMPLE_PAGES.includes(c.page)) && !hasEnteredScores(c);
+    const fix = demoish || legacy;                    /* 진도가 아직 개강 전 기본 상태인 반 */
+    if (!c.major || (fix && isOldSampleUnit(c.major))) c.major = u1.major;
+    if (!c.minor || (fix && isOldSampleUnit(c.minor))) c.minor = u1.minor;
+    if (!c.testUnit || (fix && isOldSampleUnit(c.testUnit))){ c.testUnit = u1.minor; c.testIdx = 0; }
+    if (!c.nextUnit || (fix && isOldSampleUnit(c.nextUnit))){
       c.nextUnit = u2.minor;
-      if (sample) c.nextOn = true;          /* 실제 반이 직접 꺼 둔 예고는 건드리지 않는다 */
+      if (fix) c.nextOn = true;            /* 실제 반이 직접 꺼 둔 예고는 건드리지 않는다 */
     }
     if (typeof c.nextOn !== 'boolean') c.nextOn = !!c.nextUnit;
-    if (sample){
-      /* 샘플 반은 1단원 한 칸만 깔끔하게 — 옛 샘플 페이지·지난/앞 단원 점수는 지운다. */
-      c.page = '';
+    /* 옛 샘플 페이지(p.46~51)는 1단원과 안 맞아 지운다 — 선생님이 직접 넣은 페이지는 그대로. */
+    if (!c.page || OLD_SAMPLE_PAGES.includes(c.page)){
+      if (fix) c.page = '';
+    }
+    if (demoish){
+      /* 샘플 반은 1단원 한 칸만 깔끔하게 — 지난/앞 단원 점수는 지운다. */
       if (Array.isArray(c.unitAvg)) c.unitAvg = c.unitAvg.slice(0, 1);
       (c.students || []).forEach(s => { if (Array.isArray(s.uScores)) s.uScores = s.uScores.slice(0, 1); });
     }
