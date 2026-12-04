@@ -1945,6 +1945,17 @@ const OLD_UNITS = {
 const cloneCourses = () => JSON.parse(JSON.stringify(DEFAULT_COURSES));
 const courseOf = (c) => (state.courses || []).find(x => x.id === c.courseId) || state.courses[0];
 const courseUnits = (c) => ((courseOf(c) || {}).units) || [];
+/* v3.17 — 개강 첫날 기본값은 **그 과정의 1단원**이다.
+   공통수학1 = Ⅰ. 다항식 · 1. 다항식의 연산 / 공통수학2 = Ⅰ. 도형의 방정식 · 1. 평면좌표.
+   대단원·소단원·오늘 단원테스트·다음 시간 예고(2단원)를 모두 여기서 가져온다. */
+function unitAtDefault(courseId, idx){
+  const co = DEFAULT_COURSES.find(x => x.id === courseId) || DEFAULT_COURSES[0];
+  const list = (co && co.units) || [];
+  const u = list[idx] || list[0] || {major:'', minor:''};
+  return { major: u.major || '', minor: u.minor || '' };
+}
+const firstDefaultUnit  = (courseId) => unitAtDefault(courseId, 0);
+const secondDefaultUnit = (courseId) => unitAtDefault(courseId, 1);
 
 /* ── 주간 출제 범위 목록 · 담당 선생님 목록 (⚙ 전체 설정에서 고침) ──
    둘 다 localStorage 에 저장되고, 일일문자·주간 드롭다운에 바로 반영된다. */
@@ -2153,16 +2164,19 @@ const todayStr = () => {
 
 function baseClass(tab, teacher){
   const info = CLASS_INFO[tab] || {};
+  const courseId = info.courseId || 'common1';
+  /* v3.17 — 새로 여는 반은 1단원(오늘 진도·단원테스트)에서 시작하고, 예고는 다음 단원으로 미리 넣어 둔다. */
+  const u1 = firstDefaultUnit(courseId), u2 = secondDefaultUnit(courseId);
   return {
     tab, name: CLASS_NAME[tab] || tab, teacher: teacher || info.teacher || '',
     badge: CLASS_NAME[tab] || tab, days: info.days || '', date: todayStr(),
-    courseId: info.courseId || 'common1', course: info.course || '공통수학1',
-    major: '', minor: '', page: '',
+    courseId, course: info.course || '공통수학1',
+    major: u1.major, minor: u1.minor, page: '',
     notice: '',
     hw: [{n:'',v:''}],
-    hasTest: false, testUnit: '', testIdx: 0, testAvg: '', testTop: '',
+    hasTest: false, testUnit: u1.minor, testIdx: 0, testAvg: '', testTop: '',
     auto: {avg:true, top:true},
-    nextOn: false, nextUnit: '', nextNote: '', uManual: {},
+    nextOn: true, nextUnit: u2.minor, nextNote: '', uManual: {},
     unitAvg: [],
     students: [],
     weekly: {
@@ -2188,41 +2202,43 @@ const DEMO_STUDENTS = {
   '의특PA': ['강가상','윤예시'], '의특AB': ['정샘플','최예제'], '의특AC': ['한가상','오예시'],
   '의특SB': ['서샘플','임예제'], '의특MA': ['문가상','배예시'], '의특MA+': ['조샘플','신예제']
 };
-const DEMO_UNIT_AVG = {'의특PB':[74,76,71,68,72,75,70,73,69,74]};
+const DEMO_UNIT_AVG = {'의특PB':[74]};
 
 function seedData(){
   const classes = {};
   CLASS_TABS.forEach(tab => { classes[tab] = baseClass(tab, ''); });
   if (!DEMO_BUILD) return classes;
+  /* v3.17 — 샘플도 개강 첫날 모양으로. 모든 반이 1단원이고 단원테스트 점수는 1단원 한 칸에만 찍힌다. */
   const c1 = classes['의특PB'];
-  c1.course = '공수1 기본'; c1.hasTest = true; c1.testUnit = '3. 복소수'; c1.testIdx = 2;
-  c1.major = 'Ⅱ. 방정식'; c1.minor = '3. 복소수 개념·유형'; c1.page = 'p.46~51';
+  const u1 = firstDefaultUnit(c1.courseId), u2 = secondDefaultUnit(c1.courseId);
+  c1.course = '공수1 기본'; c1.hasTest = true; c1.testUnit = u1.minor; c1.testIdx = 0;
+  c1.major = u1.major; c1.minor = u1.minor; c1.page = '';
+  c1.nextOn = true; c1.nextUnit = u2.minor;
   c1.hw = [{n:'정석 유제',v:'p.68~71'},{n:'RPM',v:'p.45~48 B단계'},{n:'정석 연습문제',v:'3-1~6'}];
   c1.unitAvg = (DEMO_UNIT_AVG['의특PB'] || []).slice();
   c1.students = [
-    sampleStudent('김가상', {hw:95, wrong:'쎈 #112, #118', score:92, uScores:[82,88,76],
+    sampleStudent('김가상', {hw:95, wrong:'쎈 #112, #118', score:92, uScores:[82],
       comment:'계산 실수 1문항만 보완하면 좋아요', wscores:{1:70,2:90,3:85,4:80}}),
     sampleStudent('이예시', {hw:88, wrongDone:'미완료', score:'', uScores:[78],
       comment:'합류 첫 주라 개념 정리에 집중했어요. 다음 시간 단원테스트를 봐요.',
       wscores:{1:64,2:72}}),
-    sampleStudent('박테스트', {hw:100, wrong:'RPM #45', score:76, uScores:[70,74,68],
+    sampleStudent('박테스트', {hw:100, wrong:'RPM #45', score:76, uScores:[70],
       comment:'오답 정리까지 잘 마쳤어요', wscores:{1:55,2:60,4:60},
-      wcomment:'기본 계산은 안정적이에요. 이번 주는 도형 단원 문제를 조금 더 풀어 보면 좋겠습니다.'})
+      wcomment:'기본 계산은 안정적이에요. 이번 주는 다항식 계산 문제를 조금 더 풀어 보면 좋겠습니다.'})
   ];
   Object.keys(DEMO_STUDENTS).forEach((tab, i) => {
     if (tab === '의특PB') return;
     const c = classes[tab];
-    c.hasTest = true; c.testUnit = (c.courseId === 'common2' ? '2. 직선의 방정식' : '3. 복소수');
-    c.testIdx = c.courseId === 'common2' ? 1 : 2;
-    c.major = c.courseId === 'common2' ? 'Ⅰ. 도형의 방정식' : 'Ⅱ. 방정식';
-    c.minor = c.courseId === 'common2' ? '2. 직선의 방정식' : '3. 복소수';
+    const uu = firstDefaultUnit(c.courseId), un = secondDefaultUnit(c.courseId);
+    c.hasTest = true; c.testUnit = uu.minor; c.testIdx = 0;
+    c.major = uu.major; c.minor = uu.minor;
     c.students = DEMO_STUDENTS[tab].map((name, j) => sampleStudent(name, {
       hw: 85 + ((i + j) % 3) * 5,
       score: 74 + ((i * 3 + j * 7) % 18),
       wrong: j === 0 ? '쎈 #112' : '', wrongDone: j === 0 ? '완료' : '미완료',
-      uScores: [80 - i, 84 - j], wscores: {1: 70 + j}
+      uScores: [80 - i], wscores: {1: 70 + j}
     }));
-    c.nextOn = i === 1; c.nextUnit = '4. 이차방정식';
+    c.nextOn = true; c.nextUnit = un.minor;
   });
   return classes;
 }
@@ -2335,6 +2351,51 @@ function migrateTabs(saved){
   return saved;
 }
 
+/* v3.17 — 모든 설정을 1단원으로.
+   브라우저에 남은 저장값이 개강 전 기본 상태(빈 칸 또는 옛 샘플 Ⅱ. 방정식 · 3. 복소수 · 2. 직선의 방정식 · 4. 이차방정식)면
+   그 과정의 1단원으로 채운다(공통수학1 = Ⅰ. 다항식 · 1. 다항식의 연산 / 공통수학2 = Ⅰ. 도형의 방정식 · 1. 평면좌표).
+   선생님이 직접 고른 단원이나 시트에서 불러온 실제 반은 건드리지 않는다. saved.unit1v 로 한 번만 돈다. */
+const OLD_SAMPLE_UNITS = ['Ⅱ. 방정식','3. 복소수','3. 복소수 개념·유형','2. 직선의 방정식','4. 이차방정식'];
+const isOldSampleUnit = v => OLD_SAMPLE_UNITS.includes(String(v == null ? '' : v).trim());
+function isSampleClass(c){
+  const list = (c.students || []).filter(s => s && String(s.name || '').trim());
+  if (!list.length) return true;                       /* 아직 명단이 없는 빈 반 = 기본 상태 */
+  const demo = new Set(Object.values(DEMO_STUDENTS).reduce((a, b) => a.concat(b), []));
+  /* 공개 데모의 가상 명단(김가상·박테스트…)이나 sampleStudent가 붙인 표시가 있으면 샘플 반. */
+  return list.every(s => demo.has(String(s.name).trim()) || s.note === '가상 예시');
+}
+function applyUnitOneDefaults(saved){
+  if (!saved || !saved.classes || saved.unit1v === 317) return;
+  const courses = (Array.isArray(saved.courses) && saved.courses.length) ? saved.courses : cloneCourses();
+  const pick = (courseId, idx) => {
+    const co = courses.find(x => x && x.id === courseId) || courses[0] || { units: [] };
+    const list = (co && co.units) || [];
+    const u = list[idx] || list[0] || { major:'', minor:'' };
+    return { major: u.major || '', minor: u.minor || '' };
+  };
+  Object.values(saved.classes).forEach(c => {
+    if (!c || typeof c !== 'object') return;
+    const cid = c.courseId || 'common1';
+    const u1 = pick(cid, 0), u2 = pick(cid, 1);
+    const sample = isSampleClass(c);
+    if (!c.major || (sample && isOldSampleUnit(c.major))) c.major = u1.major;
+    if (!c.minor || (sample && isOldSampleUnit(c.minor))) c.minor = u1.minor;
+    if (!c.testUnit || (sample && isOldSampleUnit(c.testUnit))){ c.testUnit = u1.minor; c.testIdx = 0; }
+    if (!c.nextUnit || (sample && isOldSampleUnit(c.nextUnit))){
+      c.nextUnit = u2.minor;
+      if (sample) c.nextOn = true;          /* 실제 반이 직접 꺼 둔 예고는 건드리지 않는다 */
+    }
+    if (typeof c.nextOn !== 'boolean') c.nextOn = !!c.nextUnit;
+    if (sample){
+      /* 샘플 반은 1단원 한 칸만 깔끔하게 — 옛 샘플 페이지·지난/앞 단원 점수는 지운다. */
+      c.page = '';
+      if (Array.isArray(c.unitAvg)) c.unitAvg = c.unitAvg.slice(0, 1);
+      (c.students || []).forEach(s => { if (Array.isArray(s.uScores)) s.uScores = s.uScores.slice(0, 1); });
+    }
+  });
+  saved.unit1v = 317;
+}
+
 try{
   const raw = localStorage.getItem(STORE_KEY);
   if (raw){
@@ -2342,6 +2403,7 @@ try{
     if (saved && saved.classes){
       migrateTabs(saved);
       migrateState(saved);
+      applyUnitOneDefaults(saved);
       state = Object.assign(state, saved);
       if (saved._cfg) cfg = Object.assign(cfg, saved._cfg);
     }
@@ -2699,7 +2761,7 @@ function dailyPanelHTML(){
     <div id="testFields" style="${c.hasTest ? '' : 'display:none'}">
       <div class="row2">
         <label class="f"><span>단원명 (드롭다운)</span>${testSel}</label>
-        ${field('testUnit', '단원명 (직접 수정)', c.testUnit, {ph:'예: 3. 복소수'})}
+        ${field('testUnit', '단원명 (직접 수정)', c.testUnit, {ph:'예: 1. 다항식의 연산'})}
       </div>
       <div class="row2">
         ${autoField('testAvg', '반평균', c.testAvg, auto.avg)}
@@ -2713,8 +2775,8 @@ function dailyPanelHTML(){
     <label class="switch"><input type="checkbox" data-k="nextOn"${c.nextOn ? ' checked' : ''}> 다음 시간 단원테스트 예고</label>
     <div id="nextFields" style="${c.nextOn ? '' : 'display:none'}">
       <label class="f"><span>단원 (드롭다운)</span>${nextSel}</label>
-      ${field('nextNote', '예고 문구 (직접 수정)', c.nextNote, {ph:'예: 4. 이차방정식 단원테스트 예정'})}
-      <p class="hint">문구를 비우면 고른 단원으로 <b>“4. 이차방정식 단원테스트 예정”</b>처럼 자동으로 만들어요. 오늘 시험을 안 본 날에도 따로 켤 수 있어요.</p>
+      ${field('nextNote', '예고 문구 (직접 수정)', c.nextNote, {ph:'예: 2. 나머지 정리와 인수분해 단원테스트 예정'})}
+      <p class="hint">문구를 비우면 고른 단원으로 <b>“2. 나머지 정리와 인수분해 단원테스트 예정”</b>처럼 자동으로 만들어요. 오늘 시험을 안 본 날에도 따로 켤 수 있어요.</p>
       <p class="hint">리포트에서는 <b>② 다음 시간 숙제 카드 맨 아래</b>에 <b>📌 다음 시간 예고</b> 한 줄로 나와요.</p>
       ${nextText(c) ? `<div class="nextbadge" data-nextchip><b>📌 다음 시간 예고</b><span>· ${esc(nextText(c))}</span></div>` : '<div class="nextbadge" data-nextchip style="display:none"><b>📌 다음 시간 예고</b><span></span></div>'}
     </div>
