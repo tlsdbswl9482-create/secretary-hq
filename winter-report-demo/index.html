@@ -1049,7 +1049,7 @@ function buildDailyFull(d){
   const PLOT_TOP = g.PLOT_TOP, PLOT_H = g.PLOT_H, BASE_Y = g.BASE_Y, Y100 = g.Y100;
   const units = test.units;
   const STAT_W = 108;
-  const stats = [['내 점수', test.mine, true], ['반평균', test.avg, false], ['최고점', test.top, false]];
+  const stats = [['내 점수', test.mine, true], ['반평균', test.avg, false], ['최고점', test.top, false]];   // 값은 fmtNum 으로 1자리 반올림
   const STAT_X0 = RX1 - 22 - STAT_W*stats.length;
   const PX0 = g.PX0, PX1 = g.PX1;
   const gw = g.gw;
@@ -1206,7 +1206,7 @@ function buildDailyFull(d){
   stats.forEach(([lbl, val, hi], k) => {
     const scx = STAT_X0 + STAT_W*(k + 0.5);
     const has = val != null && val !== '' && !isNaN(Number(val));   // 점수가 없으면 '—'
-    const vtext = has ? String(val) : '—', vw = tw(vtext, f_st_val);
+    const vtext = has ? fmtNum(val) : '—', vw = tw(vtext, f_st_val);
     const ww = has ? tw('점', f_st_won) : 0;
     const total = vw + (has ? 2 + ww : 0), x0 = scx - total/2;
     s.t(x0, statValBase, vtext, f_st_val, hi ? COL.BURGUNDY : COL.INK, 'ls');
@@ -1236,7 +1236,7 @@ function buildDailyFull(d){
   units.forEach((u, i) => {
     if (u.mine === null || u.mine === undefined) return;
     const x = centers[i], yv = yval(u.mine);
-    s.t(x, yv - 14, String(u.mine), u.state === 'today' ? f_val_big : f_val, COL.BURGUNDY, 'ms');
+    s.t(x, yv - 14, fmtNum(u.mine), u.state === 'today' ? f_val_big : f_val, COL.BURGUNDY, 'ms');
   });
 
   if (comment){
@@ -1582,7 +1582,10 @@ function buildDaily(d){
 /* =========================================================================
    2) 주간 누적테스트 — 네이비 · 대수/기하 2분할 (1080×H)
    ========================================================================= */
-const fmtNum = v => String(Number(v));
+/* 점수·평균은 소수 둘째자리에서 반올림해 첫째자리까지만 보여 준다 (88.33333… → 88.3) */
+const round1 = v => { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 10) / 10 : v; };
+const round1Or = v => (v === '' || v == null || isNaN(Number(v))) ? v : round1(v);
+const fmtNum = v => String(round1(v));
 
 function buildWeekly(d){
   const WK = 1080;
@@ -2094,7 +2097,7 @@ function syncUnitAuto(c){
     const a = document.querySelector(`[data-ua="${i}"]`);
     if (a){
       const av = (c.unitAvg[i] ?? '');
-      if (a.value !== String(av)) a.value = av;
+      if (a.value !== String(round1Or(av))) a.value = round1Or(av);
     }
     const m = document.querySelector(`[data-us="${i}"]`);
     if (m && stu){
@@ -2286,7 +2289,7 @@ function dailyData(c, s){
   const chart = units.map((u, i) => ({
     name: u.minor,
     mine: (i === ti) ? sc : numOrNull(uScores[i]),
-    avg: numOrNull(uAvg[i]),
+    avg: round1Or(numOrNull(uAvg[i])),
     state: (ti !== null && i > ti) ? 'future' : (i === ti ? 'today' : 'past')
   }));
   /* 레이아웃은 '오늘 시험을 봤는가'(④ 토글)로만 정한다.
@@ -2294,8 +2297,8 @@ function dailyData(c, s){
      꺼져 있을 때만 세로 1단 컴팩트로 바뀐다. */
   const test = hasTest ? {
     unit: c.testUnit, mine: sc,
-    avg: numOrNull(c.testAvg),
-    top: numOrNull(c.testTop),
+    avg: round1Or(numOrNull(c.testAvg)),
+    top: round1Or(numOrNull(c.testTop)),
     units: chart
   } : null;
   return {
@@ -2331,8 +2334,8 @@ function weeklyData(c, s){
         : (s.wscores && s.wscores[no] !== '' && s.wscores[no] != null ? Number(s.wscores[no]) : null);
       /* 이번 주 막대의 학년 평균은 ① 카드 값과 같은 숫자로 맞춘다(카드가 AUTO면 계산값).
          지난 주는 그 주에 적어 둔 ② 표의 학년 평균을 그대로 쓴다. */
-      const cardAvg = numOrNull(w.avg);
-      const avgV = (no === cur && cardAvg != null) ? cardAvg : (Number(x.avg) || 0);
+      const cardAvg = round1Or(numOrNull(w.avg));
+      const avgV = (no === cur && cardAvg != null) ? cardAvg : round1Or(Number(x.avg) || 0);
       return [no, x.course, mine, avgV];
     }).filter(r => r[2] != null).sort((a, b) => a[0] - b[0]);
     return {name, courses: w.weeks.filter(x => x.track === name).map(x => x.course).join(' · '), slots:5, weeks:rows};
@@ -2342,7 +2345,7 @@ function weeklyData(c, s){
     teacher:(c.teacher || '').trim(),
     items, minutes:Number(w.minutes) || 20, range_now:w.rangeNow, range_track:w.rangeTrack,
     name:s.name || '이름 없음', class_name:c.name, correct,
-    avg:numOrNull(w.avg), respondents:numOrNull(w.respondents),
+    avg:round1Or(numOrNull(w.avg)), respondents:numOrNull(w.respondents),
     top_pct:Number(w.topPct) || 20, top_cut:numOrNull(w.topCut),
     tracks, chips: String(w.chips || '').split(',').map(x => x.trim()).filter(Boolean),
     comment: s.wcomment || '이번 주 학습을 잘 따라왔어요.'
@@ -2412,7 +2415,7 @@ function field(k, label, val, opts = {}){
 /* 반평균·최고점 칸: AUTO 기본(잠금) + [직접 수정]/[AUTO 복귀] 토글 */
 function autoField(k, label, val, isAuto){
   const which = k === 'testAvg' ? 'avg' : 'top';
-  const shown = (val === '' || val == null) ? '' : val;
+  const shown = (val === '' || val == null) ? '' : round1Or(val);
   return `<label class="f">
       <span>${label}<button type="button" class="togauto${isAuto ? '' : ' on'}" data-auto="${which}">${isAuto ? '직접 수정' : 'AUTO 복귀'}</button></span>
       <div class="autobox${isAuto ? ' locked' : ''}">
@@ -2427,7 +2430,7 @@ function weeklyAutoRow(c, key, label){
   const auto = ensureWeeklyAuto(c);
   const isAuto = !!auto[key];
   const raw = c.weekly[key];
-  const v = (raw === '' || raw == null) ? '' : raw;
+  const v = (raw === '' || raw == null) ? '' : round1Or(raw);
   return `<div class="wauto">
       <span class="wl">${label}</span>
       <div class="autobox${isAuto ? ' locked' : ''}">
@@ -2521,7 +2524,7 @@ function dailyPanelHTML(){
     return `<div class="urow ${st}">
         <span class="uname"><i>${i+1}</i>${esc(nm)}${st === 'today' ? '<b class="utag">오늘</b>' : ''}</span>
         <div class="autobox sm${locked ? ' locked' : ''}">
-          <input type="number" data-k="unitAvg.${i}" data-ua="${i}" aria-label="${esc(nm)} 반평균" value="${esc(av)}"${locked ? ' readonly aria-readonly="true"' : ''} placeholder="${locked ? '—' : '직접 입력'}">
+          <input type="number" data-k="unitAvg.${i}" data-ua="${i}" aria-label="${esc(nm)} 반평균" value="${esc(round1Or(av))}"${locked ? ' readonly aria-readonly="true"' : ''} placeholder="${locked ? '—' : '직접 입력'}">
           ${locked ? '<b class="autobadge">AUTO</b>' : ''}
         </div>
         <div class="autobox sm${locked ? ' locked' : ''}">
@@ -2670,7 +2673,7 @@ function weeklyPanelHTML(){
         <select data-k="w:${n}.track" style="padding:5px 6px; font-size:11px">
           ${['대수','기하'].map(t => `<option${t === row.track ? ' selected' : ''}>${t}</option>`).join('')}
         </select>
-        <input type="text" data-k="w:${n}.avg" value="${esc(row.avg)}" placeholder="학년 평균">
+        <input type="text" data-k="w:${n}.avg" value="${esc(round1Or(row.avg))}" placeholder="학년 평균">
         <input type="text" data-k="s:wscores.${n}" value="${esc(s ? (s.wscores[n] ?? '') : '')}" placeholder="내 점수">
       </div>`);
   }
@@ -2936,8 +2939,8 @@ document.getElementById('panel').addEventListener('input', e => {
     return;
   }
   if (k.startsWith('w:')){
-    const [, no, prop] = k.split(':');
-    return setWeek(cls(), Number(no), prop, val);
+    const [no, prop] = k.slice(2).split('.');      // w:1.avg → 1 · avg
+    return setWeek(cls(), Number(no), prop, val, {raw:true});   // 입력 중에는 친 그대로, blur(change)에서 1자리 반올림
   }
   if (k === 'hasTest'){
     cls().hasTest = val;
@@ -2967,8 +2970,21 @@ document.getElementById('panel').addEventListener('change', e => {
   const k = t.dataset.k;
   if (k && k.startsWith('pick:')) { applyPick(k.slice(5)); return; }
   if (k && k.startsWith('w:')){
-    const [, no, prop] = k.split(':');
+    const [no, prop] = k.slice(2).split('.');      // w:1.avg → 1 · avg
     setWeek(cls(), Number(no), prop, t.value);
+    /* 학년 평균은 blur 되는 순간 소수 첫째자리로 보여 준다 (68.3333333 → 68.3) */
+    if (prop === 'avg' && t.value !== '' && !isNaN(Number(t.value))) t.value = String(round1(t.value));
+    return;
+  }
+  /* 학년 평균·단원 반평균·반평균·최고점을 직접 수정했을 때도 1자리로 맞춰 칸에 바로 보여 준다 */
+  if (k === 'weekly.avg' || k === 'testAvg' || k === 'testTop' || (k && k.startsWith('unitAvg.'))){
+    const n = Number(t.value);
+    if (t.value !== '' && !isNaN(n) && round1(n) !== n){   // 소수 둘째자리 이하가 있을 때만 손본다
+      setPath(cls(), k, round1(n));
+      t.value = String(round1(n));
+      persist(); schedulePreview();
+      return;
+    }
   }
   if (k === 'weekly.topPct'){        // 기준 %가 바뀌면 칸 라벨(상위 N% 컷)과 AUTO 값을 다시 그린다
     syncWeeklyAuto(cls()); renderPanel(); schedulePreview();
@@ -2981,11 +2997,14 @@ document.getElementById('panel').addEventListener('toggle', e => {
   if (e.target && e.target.id === 'sec4') state.sec7Open = !!e.target.open;
 }, true);
 
-function setWeek(c, no, prop, val){
+function setWeek(c, no, prop, val, opts){
   ensureWeeks(c, Math.max(no, 4));
   const row = c.weekly.weeks.find(x => Number(x.no) === no);
   if (row){
-    row[prop] = (prop === 'avg') ? (val === '' ? '' : Number(val)) : val;
+    const raw = !!(opts && opts.raw);
+    row[prop] = (prop === 'avg')
+      ? (val === '' || isNaN(Number(val)) ? '' : (raw ? Number(val) : round1(val)))
+      : val;
     persist(); schedulePreview();
   }
 }
@@ -3480,7 +3499,7 @@ function dailyPayload(c){
       '공통 숙제1': hw[0] ? `${hw[0].n} ${hw[0].v}` : '',
       '공통 숙제2': hw[1] ? `${hw[1].n} ${hw[1].v}` : '',
       '공통 숙제3': hw[2] ? `${hw[2].n} ${hw[2].v}` : '',
-      '단원테스트 단원': c.hasTest ? c.testUnit : '', '반평균': c.testAvg, '최고점': c.testTop,
+      '단원테스트 단원': c.hasTest ? c.testUnit : '', '반평균': round1Or(c.testAvg), '최고점': round1Or(c.testTop),
       '다음 시험 예고': nextLine(c) || ''
     },
     students: c.students.map(s => ({
@@ -3502,7 +3521,7 @@ function weeklyPayload(c){
     const sc = s.wscores && s.wscores[cur] !== '' && s.wscores[cur] != null ? Number(s.wscores[cur]) : '';
     rows.push({
       '주차': `${cur}주차`, '반명': c.name, '과정': w.rangeNow, '영역': w.rangeTrack,
-      '학년 평균': w.avg, '응시 인원': w.respondents, '상위 컷': w.topCut,
+      '학년 평균': round1Or(w.avg), '응시 인원': w.respondents, '상위 컷': w.topCut,
       '학생명': s.name, '내 점수': sc, '한줄 코멘트': s.wcomment || ''
     });
   });
@@ -3510,7 +3529,7 @@ function weeklyPayload(c){
     action:'saveWeekly', password: cfg.pw || '', sheetId: sheetIdOf(cfg.sheet) || DEFAULT_SHEET,
     tab: '📊 주간_누적테스트', week: Number(w.weekNo), date: c.date,
     weekInfo: {'주차': `${w.weekNo}주차`, '과정': w.rangeNow, '영역': w.rangeTrack,
-      '문항': w.items, '시간': w.minutes, '학년 평균': w.avg, '응시 인원': w.respondents,
+      '문항': w.items, '시간': w.minutes, '학년 평균': round1Or(w.avg), '응시 인원': w.respondents,
       '상위 %컷': w.topPct, '상위 컷': w.topCut, '복습 단원': w.chips},
     rows
   };
@@ -3602,7 +3621,7 @@ function mergeSheetClass(c, d){
   const teacher = String(d.teacher || '').trim();
   if (teacher){ c.teacher = teacher; addTeacherName(teacher); }
   if (Array.isArray(d.unitAverages) && d.unitAverages.length){
-    c.unitAvg = d.unitAverages.map(sheetNum);
+    c.unitAvg = d.unitAverages.map(v => round1Or(sheetNum(v)));   // 시트 값도 1자리로 맞춰 둔다
   }
   /* 주간표 반 평균(32행 C~L) → ② 주차별 표의 학년 평균 칸(지난 주 회색 막대) */
   if (Array.isArray(d.weeklyAverages)){
@@ -3611,7 +3630,7 @@ function mergeSheetClass(c, d){
       if (n === '') return;
       ensureWeeks(c, i + 1);
       const row = c.weekly.weeks.find(x => Number(x.no) === i + 1);
-      if (row) row.avg = n;
+      if (row) row.avg = round1Or(n);
     });
   }
   const list = Array.isArray(d.students) ? d.students : [];
