@@ -1961,10 +1961,19 @@ function buildDailyNavy(d){
   /* 카드 배경은 내용 뒤에 깔리도록 맨 앞에 끼워 넣는다 */
   ops.splice(cardMark, 0, ['r', [x0, cardTop, x1, cardBottom, 18, {fill:NV.WHITE, outline:NV.LINE, width:1}]]);
 
-  /* ── 4) 단원평가 성적 추이 ─────────────────── */
+  /* ── 4) 단원평가 성적 추이 ───────────────────
+     v4.5 — 세 가지로 갈린다.
+     ㉠ 오늘 단원평가를 봤으면(hasTest)      : 요약 4칸 + 그래프 + 각주 (v4.4 그대로)
+     ㉡ 안 봤어도 쌓인 점수가 있으면        : 요약 4칸 없이 그래프(위 여백 22px) + 각주
+     ㉢ 쌓인 점수가 하나도 없으면            : 섹션 전체를 숨기고 곧바로 클리닉/피드백으로 */
+  const units = d.chartUnits || (d.test && d.test.units) || [];
+  const hasTest = !!d.test;
+  const hasHistory = units.some(u => (u.mine !== null && u.mine !== undefined) ||
+                                     (u.avg !== null && u.avg !== undefined && u.avg !== ''));
+  y = cardBottom;            /* ㉢ 이면 섹션을 빼고 다음 섹션이 바로 이어 그린다 */
+  if (hasTest || hasHistory) {
   y = cardBottom + 30;
   T(x0, y + 26, '단원평가 성적 추이', fH2, NV.NAVY, 'la');
-  const units = d.chartUnits || (d.test && d.test.units) || [];
   const M = nvMajors(units);
   let legX = x1;
   [...M.list].reverse().forEach(m => {
@@ -1976,11 +1985,12 @@ function buildDailyNavy(d){
   });
   y += 34 + 12;
 
+  const blockMark = ops.length;
+  if (hasTest){
   /* 요약 4칸 + 그래프 카드 = 한 덩어리 흰 카드 */
   const sumTop = y, sumH = 87, sumBottom = sumTop + sumH;
   const chartTop = sumBottom;
   const chartBottom = chartTop + 10 + NV_CHART_H + 18 + 12;
-  const blockMark = ops.length;
   R(x0, sumTop, x1, chartBottom, 18, {fill:NV.WHITE, outline:NV.LINE, width:1});
   const w1 = iw * 1.55 / 4.55, wRest = iw * 1 / 4.55;
   const cellXs = [x0, x0 + w1, x0 + w1 + wRest, x0 + w1 + wRest * 2];
@@ -2009,6 +2019,19 @@ function buildDailyNavy(d){
   T(x0 + 20, chartTop + 10 + NV_CHART_H + 18, '· 막대 색은 대단원, 주황 점은 같은 회차 반 평균입니다.', fFoot, NV.MUTED, 'la');
   ops.splice(blockMark, 0, ['r', [x0, sumTop, x1, chartBottom, 18, {fill:NV.WHITE, outline:NV.LINE, width:1}]]);
   y = chartBottom;
+  } else {
+  /* ㉡ — 요약 4칸을 걷어 내고 그래프만 담은 흰 카드 한 장.
+     비운 87px 을 남기지 않도록 그래프 위 여백(chartPad 22px)만 카드 안쪽 패딩으로 준다. */
+  const chartTop = y;
+  const chartPad = 22;
+  const footDy = chartPad + NV_CHART_H + 16;
+  const chartBottom = chartTop + footDy + 20;
+  drawNavyChart(ops, d, x0 + 14, chartTop + chartPad);
+  T(x0 + 20, chartTop + footDy, '· 막대 색은 대단원, 주황 점은 같은 회차 반 평균입니다.', fFoot, NV.MUTED, 'la');
+  ops.splice(blockMark, 0, ['r', [x0, chartTop, x1, chartBottom, 18, {fill:NV.WHITE, outline:NV.LINE, width:1}]]);
+  y = chartBottom;
+  }
+  }
 
   /* ── 5) 클리닉 (값이 있을 때만) ─────────────── */
   const clinicTxt = String(d.clinic || '').trim();
