@@ -1876,7 +1876,11 @@ function buildDailyNavy(d){
     const lbl = '단원평가 예고';
     const lblW = tw(lbl, fPreLb);
     const avail = inW - 32 - 20 - lblW - 14;
-    const preLines = wrap(preTxt, fPreV, avail);
+    /* v4.1 — 기본 문장이 한 줄에 들어오도록 19→15px까지 줄여 맞추고, 그래도 넘치면 줄바꿈 */
+    const fPreFit = fit(preTxt, '800', 19, avail, 15);
+    const oneLine = tw(preTxt, fPreFit) <= avail;
+    const preLines = oneLine ? [preTxt] : wrap(preTxt, fPreV, avail);
+    const fPreDraw = oneLine ? fPreFit : fPreV;
     preH = Math.max(44, preLines.length * 26 + 18);
     const top = splitBottom + 18;
     R(inX0, top, inX1, top + preH, 11, {fill:NV.NOTICE_BG});
@@ -1885,7 +1889,7 @@ function buildDailyNavy(d){
     const tx = inX0 + 32 + lblW + 14;
     preLines.forEach((ln, i) => {
       const base = top + preH/2 - (preLines.length - 1) * 13 + i * 26 + 1;
-      T(tx, base, ln, fPreV, NV.NAVY, 'lm');
+      T(tx, base, ln, fPreDraw, NV.NAVY, 'lm');
     });
   }
   const cardBottom = splitBottom + (preTxt ? 18 + preH : 0) + padTop;
@@ -2541,7 +2545,7 @@ function syncWeeklyAuto(c){
 
 /* ── 다음 시험 예고 ───────────────────────────────
    ④ 오늘 단원테스트와 따로 켜고 끈다. 문구를 직접 쓰면 그 문구를,
-   비워 두면 고른 단원으로 "4. 이차방정식 단원테스트 예정"을 만든다. */
+   비워 두면 고른 단원으로 "다음 시간 「4. 이차방정식」 단원테스트를 진행합니다."를 만든다. */
 function ensureNext(c){
   if (typeof c.nextOn !== 'boolean') c.nextOn = !!((c.nextUnit || '').trim() || (c.nextNote || '').trim());
   if (typeof c.nextUnit !== 'string') c.nextUnit = c.nextUnit ? String(c.nextUnit) : '';
@@ -2553,7 +2557,7 @@ function nextText(c){
   const note = (c.nextNote || '').trim();
   if (note) return note;
   const u = (c.nextUnit || '').trim();
-  return u ? `${u} 단원평가 예정` : '';
+  return u ? `다음 시간 「${u}」 단원테스트를 진행합니다.` : '';
 }
 function nextLine(c){
   ensureNext(c);
@@ -2961,13 +2965,9 @@ function dailyData(c, s){
     notice: c.notice || '',
     test,
     chartUnits: chart,
-    /* v4.0 — 카드의 '단원평가 예고' 줄은 제목이 이미 역할을 하므로 단원명만(직접 쓴 문구가 있으면 그 문구). */
-    next: (() => {
-      ensureNext(c);
-      if (!c.nextOn) return '';
-      const note = (c.nextNote || '').trim();
-      return note || (c.nextUnit || '').trim();
-    })(),
+    /* v4.1 — 카드의 '단원평가 예고' 줄도 문장으로: 직접 쓴 문구가 있으면 그 문구,
+       비어 있으면 "다음 시간 「2. 나머지 정리와 인수분해」 단원테스트를 진행합니다." */
+    next: c.nextOn ? nextText(c) : '',
     comment: s.comment || '',
     footer:'fineman · 겨울학기 일일문자'
   };
@@ -3270,8 +3270,8 @@ function dailyPanelHTML(){
     <label class="switch"><input type="checkbox" data-k="nextOn"${c.nextOn ? ' checked' : ''}> 단원평가 예고 (오늘 수업 카드 맨 아래)</label>
     <div id="nextFields" style="${c.nextOn ? '' : 'display:none'}">
       <label class="f"><span>단원 (드롭다운)</span>${nextSel}</label>
-      ${field('nextNote', '예고 문구 (직접 수정)', c.nextNote, {ph:'예: 2. 나머지 정리와 인수분해 단원테스트 예정'})}
-      <p class="hint">문구를 비우면 고른 단원으로 <b>“2. 나머지 정리와 인수분해 단원평가 예정”</b>처럼 자동으로 만들어요. 오늘 평가를 안 본 날에도 따로 켤 수 있어요.</p>
+      ${field('nextNote', '예고 문구 (직접 수정)', c.nextNote, {ph:'예: 다음 시간 「2. 나머지 정리와 인수분해」 단원테스트를 진행합니다.'})}
+      <p class="hint">문구를 비우면 고른 단원으로 <b>“다음 시간 「2. 나머지 정리와 인수분해」 단원테스트를 진행합니다.”</b>처럼 자동으로 만들어요. 오늘 평가를 안 본 날에도 따로 켤 수 있어요.</p>
       <p class="hint">리포트에서는 <b>오늘 수업 카드 맨 아래 ‘단원평가 예고’</b> 한 줄로 나오고, 끄면 그 줄이 깔끔히 사라져요.</p>
       ${nextText(c) ? `<div class="nextbadge" data-nextchip><b>단원평가 예고</b><span>· ${esc(nextText(c))}</span></div>` : '<div class="nextbadge" data-nextchip style="display:none"><b>단원평가 예고</b><span></span></div>'}
     </div>
