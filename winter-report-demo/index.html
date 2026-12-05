@@ -316,8 +316,9 @@
     background:#EEF4FC; border:1px solid #E9D6D4; border-radius:8px; font-size:11px; color:var(--burg);
     line-height:1.45;
   }
-  .nextbadge b{font-weight:700}
-  .nextbadge span{color:var(--body); overflow:hidden; text-overflow:ellipsis}
+  .nextbadge b{font-weight:700; flex:none}
+  /* v4.1 — 문장이 길어져도 단어 중간에서 끊기지 않게(띄어쓰기에서만 줄바꿈) */
+  .nextbadge span{color:var(--body); min-width:0; word-break:keep-all; overflow-wrap:anywhere}
 
   /* ── 주간 ① 이번 주 시험: 응시 인원·학년 평균·상위 컷 AUTO ── */
   .wauto{display:grid; grid-template-columns:minmax(0,1fr) 116px 66px; gap:6px; align-items:center; margin-bottom:6px}
