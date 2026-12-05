@@ -1825,7 +1825,10 @@ const NV_W = 1080, NV_X0 = 46, NV_X1 = 1034, NV_IW = NV_X1 - NV_X0;
 
 function buildDailyNavy(d){
   const cW = NV_W, x0 = NV_X0, x1 = NV_X1, iw = NV_IW;
-  const BANNER_H = 150;
+  /* v4.9 — 세로 여백만 1/2 로. 글자 크기·선 굵기·좌우 여백은 그대로 둔다.
+     배너 150→110 · 섹션 사이 30→15 · 제목→박스 12→6 · 박스 안 구분선 위아래 18→9 ·
+     박스 안 소제목→내용 12→6 · 흰 박스 안쪽 상하 패딩(22/28/39/24/18)→(11/14/20/12/9) */
+  const BANNER_H = 114;   /* v4.9 150 → 114 */
   const ops = [];
   const R = (x0_, y0_, x1_, y1_, rad, o) => ops.push(['r', [x0_, y0_, x1_, y1_, rad, o]]);
   /* 좌표는 '글자 기준선(baseline)' 으로 준다 — Sheet.flush 의 'a'(윗선) 대신 's'(기준선) */
@@ -1849,7 +1852,7 @@ function buildDailyNavy(d){
   /* ── 1) 배너 ─────────────────────────────── */
   R(0, 0, cW, BANNER_H, 0, {fill:NV.NAVY});
   R(x0, (BANNER_H - 52)/2, x0 + 6, (BANNER_H + 52)/2, 3, {fill:NV.ORANGE});
-  const brandY = 66;
+  const brandY = 52;      /* v4.9 66 → 52 (배너 위아래 여백 1/2) */
   let bx = x0 + 26;
   T(bx, brandY, '반포파인만', fBrand, NV.WHITE, 'la');
   bx += tw('반포파인만', fBrand) + 26;
@@ -1857,11 +1860,11 @@ function buildDailyNavy(d){
   bx += 24;
   T(bx, brandY, '의치대관', fBrand, [240,162,92], 'la');
   T(x0 + 26, brandY + 34, '파인만 일일 문자', fSub, [168,182,201], 'la');
-  T(x1, 54, '수업일', fDateLb, [178,192,211], 'ra');
-  T(x1, 96, nvDate(d.date), fDate, NV.WHITE, 'ra');
+  T(x1, 40, '수업일', fDateLb, [178,192,211], 'ra');   /* v4.9 54 → 40 */
+  T(x1, 82, nvDate(d.date), fDate, NV.WHITE, 'ra');    /* v4.9 96 → 82 */
 
   /* ── 2) 반 배지 · 담당 · 학생 이름 ─────────── */
-  let y = BANNER_H + 30;
+  let y = BANNER_H + 15;   /* v4.9 배너 아래 30 → 15 */
   const pillH = 40;
   const badgeTxt = String(d.class_badge || '');
   const pw = tw(badgeTxt, fPill) + 36;
@@ -1869,20 +1872,20 @@ function buildDailyNavy(d){
   T(x0 + pw/2, y + pillH/2 + 1, badgeTxt, fPill, NV.PILL_TX, 'mm');
   const tch = String(d.teacher || '').trim();
   if (tch) T(x0 + pw + 14, y + pillH/2 + 1, `담당 ${tch}`, fTch, NV.TCH, 'lm');
-  y += pillH + 16;
+  y += pillH + 8;          /* v4.9 16 → 8 */
 
   const nameTxt = String((d.student && d.student.name) || '이름 없음');
   const fName = fit(nameTxt, '800', 50, iw - 20, 30);
-  T(x0, y + 44, nameTxt, fName, NV.NAVY, 'la');
-  y += 60 + 18;
+  T(x0, y + 40, nameTxt, fName, NV.NAVY, 'la');   /* v4.9 44 → 40 */
+  y += 52 + 9;             /* v4.9 60+18 → 52+9 */
   HL(x0, x1, y, NV.LINE, 1);
 
   /* ── 3) 오늘 수업 ────────────────────────── */
-  y += 30;
+  y += 15;                 /* v4.9 30 → 15 */
   T(x0, y + 26, '오늘 수업', fH2, NV.NAVY, 'la');
-  y += 34 + 12;
+  y += 34 + 6;             /* v4.9 34+12 → 34+6 */
   const cardTop = y;
-  const padX = 26, padTop = 22;
+  const padX = 26, padTop = 11;   /* v4.9 22 → 11 */
   const inX0 = x0 + padX, inX1 = x1 - padX, inW = inX1 - inX0;
   const cardMark = ops.length;
 
@@ -1907,15 +1910,15 @@ function buildDailyNavy(d){
   let ly = jy + jinroLines.length * 26;
 
   /* 과제 검사 | 오늘의 숙제 */
-  const splitTop = ly + 18;
+  const splitTop = ly + 9;   /* v4.9 18 → 9 */
   const leftW = 392;
   const rightX = inX0 + leftW + 30;
   const rightW = inX1 - rightX;
   HL(inX0, inX1, splitTop, NV.SOFT_LINE, 1);
 
-  let lY = splitTop + 18;
+  let lY = splitTop + 9;     /* v4.9 18 → 9 */
   T(inX0, lY + 14, '과제 검사', fBlk, NV.BLK, 'la');
-  lY += 20 + 12;
+  lY += 20 + 6;              /* v4.9 12 → 6 */
 
   /* 과제율 칩 — 80%↑ 초록 · 60%↑ 노랑 · 60% 미만 빨강 */
   const hwRaw = d.hw;
@@ -1931,7 +1934,7 @@ function buildDailyNavy(d){
   T(inX0, lY + 17, '과제율', fK, NV.BODY, 'la');
   R(inX0 + 76, lY, inX0 + 76 + chipW, lY + 32, 9, {fill:hwBg});
   T(inX0 + 76 + chipW/2, lY + 17, hwTxt, fChip, hwFg, 'mm');
-  lY += 32 + 12;
+  lY += 32 + 6;              /* v4.9 12 → 6 */
 
   /* 오답완료 — 완료 파랑 · 미완료 빨강 */
   const wd = String(d.wrongDone || '완료');
@@ -1942,9 +1945,9 @@ function buildDailyNavy(d){
   const leftBottom = lY;
 
   /* 오늘의 숙제 — 1, 2, 3 … 번호로 차례로 줄바꿈 */
-  let rY = splitTop + 18;
+  let rY = splitTop + 9;     /* v4.9 18 → 9 */
   T(rightX, rY + 14, '오늘의 숙제', fBlk, NV.BLK, 'la');
-  rY += 20 + 12;
+  rY += 20 + 6;              /* v4.9 12 → 6 */
   const hwItems = (d.homework || []).filter(h => String(h[0] || '').trim() || String(h[1] || '').trim());
   if (!hwItems.length){
     T(rightX, rY + 16, '숙제 없음', fHw, NV.FAINT, 'la');
@@ -1967,12 +1970,12 @@ function buildDailyNavy(d){
           T(rightX + 34, rY + li * 27 + 21, ln, fHw, NV.BODY, 'la');
         }
       });
-      rY += rowH + 9;
+      rY += rowH + 5;        /* v4.9 숙제 줄 사이 9 → 5 */
     });
   }
   const rightBottom = rY;
   const splitBottom = Math.max(leftBottom, rightBottom);
-  L(inX0 + leftW, splitTop + 18, inX0 + leftW, splitBottom - 2, NV.SOFT_LINE, 1);
+  L(inX0 + leftW, splitTop + 9, inX0 + leftW, splitBottom - 2, NV.SOFT_LINE, 1);   /* v4.9 18 → 9 */
 
   /* 단원평가 예고 — 값이 있으면 표시, 비면 깔끔히 숨김 */
   const preTxt = String(d.next || '').trim();
@@ -1986,8 +1989,8 @@ function buildDailyNavy(d){
     const oneLine = tw(preTxt, fPreFit) <= avail;
     const preLines = oneLine ? [preTxt] : wrap(preTxt, fPreV, avail);
     const fPreDraw = oneLine ? fPreFit : fPreV;
-    preH = Math.max(44, preLines.length * 26 + 18);
-    const top = splitBottom + 18;
+    preH = Math.max(35, preLines.length * 26 + 9);   /* v4.9 44(26+18) → 35(26+9) */
+    const top = splitBottom + 9;                     /* v4.9 18 → 9 */
     R(inX0, top, inX1, top + preH, 11, {fill:NV.NOTICE_BG});
     R(inX0 + 16, top + (preH - 20)/2, inX0 + 20, top + (preH + 20)/2, 2, {fill:NV.ORANGE});
     T(inX0 + 32, top + preH/2 + 1, lbl, fPreLb, NV.BLK, 'lm');
@@ -1997,7 +2000,7 @@ function buildDailyNavy(d){
       T(tx, base, ln, fPreDraw, NV.NAVY, 'lm');
     });
   }
-  const cardBottom = splitBottom + (preTxt ? 18 + preH : 0) + padTop;
+  const cardBottom = splitBottom + (preTxt ? 9 + preH : 0) + padTop;   /* v4.9 18 → 9 */
 
   /* 카드 배경은 내용 뒤에 깔리도록 맨 앞에 끼워 넣는다 */
   ops.splice(cardMark, 0, ['r', [x0, cardTop, x1, cardBottom, 18, {fill:NV.WHITE, outline:NV.LINE, width:1}]]);
@@ -2013,7 +2016,7 @@ function buildDailyNavy(d){
                                      (u.avg !== null && u.avg !== undefined && u.avg !== ''));
   y = cardBottom;            /* ㉢ 이면 섹션을 빼고 다음 섹션이 바로 이어 그린다 */
   if (hasTest || hasHistory) {
-  y = cardBottom + 30;
+  y = cardBottom + 15;   /* v4.9 30 → 15 */
   T(x0, y + 26, '단원평가 성적 추이', fH2, NV.NAVY, 'la');
   const M = nvMajors(units);
   let legX = x1;
@@ -2024,18 +2027,18 @@ function buildDailyNavy(d){
     T(legX + 15, y + 27, m.name, fLegend, [93,108,130], 'la');
     legX -= 11;
   });
-  y += 34 + 12;
+  y += 34 + 6;   /* v4.9 34+12 → 34+6 */
 
   const blockMark = ops.length;
   if (hasTest){
   /* 요약 4칸 + 그래프 카드 = 한 덩어리 흰 카드 */
-  const sumTop = y, sumH = 87, sumBottom = sumTop + sumH;
+  const sumTop = y, sumH = 64, sumBottom = sumTop + sumH;   /* v4.9 87 → 64 (칸 안 상하 여백 1/2) */
   const chartTop = sumBottom;
-  const chartBottom = chartTop + 10 + NV_CHART_H + 18 + 12;
+  const chartBottom = chartTop + 6 + NV_CHART_H + 9 + 6;   /* v4.9 (10·18·12) → (6·9·6) */
   R(x0, sumTop, x1, chartBottom, 18, {fill:NV.WHITE, outline:NV.LINE, width:1});
   const w1 = iw * 1.55 / 4.55, wRest = iw * 1 / 4.55;
   const cellXs = [x0, x0 + w1, x0 + w1 + wRest, x0 + w1 + wRest * 2];
-  cellXs.slice(1).forEach(cx => L(cx, sumTop + 16, cx, sumBottom - 16, NV.SOFT_LINE, 1));
+  cellXs.slice(1).forEach(cx => L(cx, sumTop + 8, cx, sumBottom - 8, NV.SOFT_LINE, 1));   /* v4.9 16 → 8 */
   const test = d.test;
   const vals = [
     ['단원명', test ? String(test.unit || '') : '—'],
@@ -2046,27 +2049,27 @@ function buildDailyNavy(d){
   vals.forEach(([k, v], i) => {
     const cx = cellXs[i] + 22;
     const avail = (i === 0 ? w1 : wRest) - 44;
-    T(cx, sumTop + 33, k, fSumK, NV.MUTED, 'la');
+    T(cx, sumTop + 22, k, fSumK, NV.MUTED, 'la');          /* v4.9 33 → 22 */
     if (i === 0){
       const fUnit = fit(v, '800', 20, avail, 12);
-      T(cx, sumTop + 66, v, fUnit, NV.INK, 'la');
+      T(cx, sumTop + 50, v, fUnit, NV.INK, 'la');          /* v4.9 66 → 50 */
     } else {
-      T(cx, sumTop + 66, v, fSumV, NV.INK, 'la');
-      if (v !== '—') T(cx + tw(v, fSumV) + 2, sumTop + 66, '점', fSumU, [84,100,124], 'la');
+      T(cx, sumTop + 50, v, fSumV, NV.INK, 'la');          /* v4.9 66 → 50 */
+      if (v !== '—') T(cx + tw(v, fSumV) + 2, sumTop + 50, '점', fSumU, [84,100,124], 'la');
     }
   });
 
-  drawNavyChart(ops, d, x0 + 14, chartTop + 10);
-  T(x0 + 20, chartTop + 10 + NV_CHART_H + 18, '· 막대 색은 대단원, 주황 점은 같은 회차 반 평균입니다.', fFoot, NV.MUTED, 'la');
+  drawNavyChart(ops, d, x0 + 14, chartTop + 6);
+  T(x0 + 20, chartTop + 6 + NV_CHART_H + 9, '· 막대 색은 대단원, 주황 점은 같은 회차 반 평균입니다.', fFoot, NV.MUTED, 'la');
   ops.splice(blockMark, 0, ['r', [x0, sumTop, x1, chartBottom, 18, {fill:NV.WHITE, outline:NV.LINE, width:1}]]);
   y = chartBottom;
   } else {
   /* ㉡ — 요약 4칸을 걷어 내고 그래프만 담은 흰 카드 한 장.
      비운 87px 을 남기지 않도록 그래프 위 여백(chartPad 22px)만 카드 안쪽 패딩으로 준다. */
   const chartTop = y;
-  const chartPad = 22;
-  const footDy = chartPad + NV_CHART_H + 16;
-  const chartBottom = chartTop + footDy + 20;
+  const chartPad = 11;                                   /* v4.9 22 → 11 */
+  const footDy = chartPad + NV_CHART_H + 8;              /* v4.9 +16 → +8 */
+  const chartBottom = chartTop + footDy + 10;            /* v4.9 +20 → +10 */
   drawNavyChart(ops, d, x0 + 14, chartTop + chartPad);
   T(x0 + 20, chartTop + footDy, '· 막대 색은 대단원, 주황 점은 같은 회차 반 평균입니다.', fFoot, NV.MUTED, 'la');
   ops.splice(blockMark, 0, ['r', [x0, chartTop, x1, chartBottom, 18, {fill:NV.WHITE, outline:NV.LINE, width:1}]]);
@@ -2077,13 +2080,13 @@ function buildDailyNavy(d){
   /* ── 5) 클리닉 (값이 있을 때만) ─────────────── */
   const clinicTxt = String(d.clinic || '').trim();
   if (clinicTxt){
-    y += 30;
+    y += 15;                  /* v4.9 30 → 15 */
     T(x0, y + 26, '클리닉', fH2, NV.NAVY, 'la');
-    y += 34 + 12;
+    y += 34 + 6;              /* v4.9 34+12 → 34+6 */
     const lbl = d.clinicLabel || '클리닉 일시', lblW = tw(lbl, fClLb);
     const avail = iw - 32 - 4 - 14 - lblW - 14;
     const lines = wrap(clinicTxt, fClV, avail);
-    const h = Math.max(58, lines.length * 30 + 28);
+    const h = Math.max(44, lines.length * 30 + 14);   /* v4.9 58(30+28) → 44(30+14) */
     R(x0, y, x1, y + h, 15, {fill:NV.ORG_BG, outline:NV.ORG_EDGE, width:1});
     R(x0 + 22, y + (h - 24)/2, x0 + 26, y + (h + 24)/2, 2, {fill:NV.ORANGE});
     T(x0 + 38, y + h/2 + 1, lbl, fClLb, [138,106,79], 'lm');
@@ -2096,15 +2099,15 @@ function buildDailyNavy(d){
 
   /* ── 6) 피드백 ─────────────────────────────── */
   const fbTxt = String(d.comment || '').trim();
-  y += 30;
+  y += 15;                    /* v4.9 30 → 15 */
   T(x0, y + 26, '피드백', fH2, NV.NAVY, 'la');
-  y += 34 + 12;
+  y += 34 + 6;                /* v4.9 34+12 → 34+6 */
   const fbLines = fbTxt ? wrap(fbTxt, fFb, iw - 60) : [];
-  const fbH = Math.max(72, fbLines.length * 33 + 39);
+  const fbH = Math.max(53, fbLines.length * 33 + 20);   /* v4.9 72(33+39) → 53(33+20) */
   R(x0, y, x1, y + fbH, 16, {fill:NV.WHITE, outline:NV.LINE, width:1});
-  R(x0 + 22, y + 19, x0 + 26, y + fbH - 19, 2, {fill:NV.ORANGE});
+  R(x0 + 22, y + 10, x0 + 26, y + fbH - 10, 2, {fill:NV.ORANGE});   /* v4.9 19 → 10 */
   if (fbLines.length){
-    fbLines.forEach((ln, i) => T(x0 + 44, y + 39 + i * 33, ln, fFb, NV.FBTX, 'la'));
+    fbLines.forEach((ln, i) => T(x0 + 44, y + 20 + i * 33, ln, fFb, NV.FBTX, 'la'));   /* v4.9 39 → 20 */
   } else {
     T(x0 + 44, y + fbH/2 + 1, '관리 피드백을 입력하면 여기에 나옵니다.', fFb, NV.FAINT, 'lm');
   }
@@ -2113,11 +2116,11 @@ function buildDailyNavy(d){
   /* ── 7) 반 공지사항 (있을 때만 · 기존 기능 유지) ── */
   const ntf = String(d.notice || '').trim();
   if (ntf){
-    y += 30;
+    y += 15;                  /* v4.9 30 → 15 */
     T(x0, y + 26, '반 공지사항', fH2, NV.NAVY, 'la');
-    y += 34 + 12;
+    y += 34 + 6;              /* v4.9 34+12 → 34+6 */
     const lines = wrap(ntf, fPreV, iw - 64);
-    const h = Math.max(52, lines.length * 26 + 24);
+    const h = Math.max(38, lines.length * 26 + 12);   /* v4.9 52(26+24) → 38(26+12) */
     R(x0, y, x1, y + h, 13, {fill:NV.WHITE, outline:NV.LINE, width:1});
     R(x0 + 18, y + (h - 20)/2, x0 + 22, y + (h + 20)/2, 2, {fill:NV.ORANGE});
     lines.forEach((ln, i) => {
@@ -2128,11 +2131,11 @@ function buildDailyNavy(d){
   }
 
   /* ── 8) 푸터 ─────────────────────────────── */
-  y += 26;
+  y += 13;                    /* v4.9 26 → 13 */
   HL(x0, x1, y, [232,237,245], 1);
-  T(x0, y + 28, '반포파인만 의치대관', fNavFoot, NV.FOOT, 'la');
-  T(x1, y + 28, String(d.class_badge || ''), fNavFoot, NV.FOOT, 'ra');
-  const H = Math.round(y + 28 + 30);
+  T(x0, y + 14, '반포파인만 의치대관', fNavFoot, NV.FOOT, 'la');   /* v4.9 28 → 14 */
+  T(x1, y + 14, String(d.class_badge || ''), fNavFoot, NV.FOOT, 'ra');
+  const H = Math.round(y + 14 + 15);   /* v4.9 28+30 → 14+15 */
 
   /* ── 그리기 ─────────────────────────────── */
   const sh = new Sheet(cW, H, 2, NV.BG);
