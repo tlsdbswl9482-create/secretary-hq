@@ -416,7 +416,8 @@
   }
   .clinicclear:hover{color:var(--burg); border-color:#D3E0F0; background:#EEF4FC}
   .clinicclear:active{transform:translateY(1px)}
-  .clinicgrid{display:grid; grid-template-columns:minmax(0,1fr) 96px; gap:6px 8px}
+  /* v4.4 — 시간 칸이 오전/오후 + 시:분 을 한 줄에 담도록 조금 넓힘 */
+  .clinicgrid{display:grid; grid-template-columns:minmax(0,1fr) 138px; gap:6px 8px}
   .clinicgrid .cf{display:block; min-width:0; margin:0}
   .clinicgrid .cf > span{display:block; font-size:9.5px; color:var(--muted); margin-bottom:3px}
   .clinicgrid .cf.croom{grid-column:1 / -1}
@@ -424,16 +425,29 @@
     padding:6px 7px; font-size:11.5px; min-width:0; width:100%;
   }
   .timebox{
-    display:grid; grid-template-columns:minmax(0,1fr) 7px minmax(0,1fr); align-items:center; gap:2px;
+    display:flex; align-items:center; gap:3px;
     border:1px solid var(--edge); border-radius:8px; background:#FCFDFF; padding:0 4px; transition:.12s;
   }
   .timebox:focus-within{border-color:#8FA9C8; background:#fff; box-shadow:0 0 0 3px rgba(16,42,75,.08)}
   .timebox input[type=text]{
     border:0; background:transparent; text-align:center; padding:6px 0; font-size:12px;
-    font-weight:700; color:var(--ink); width:100%; min-width:0; letter-spacing:.02em;
+    font-weight:700; color:var(--ink); flex:0 0 26px; width:26px; min-width:0; letter-spacing:.02em;
   }
   .timebox input[type=text]:focus{box-shadow:none; background:transparent}
-  .timebox i{font-style:normal; text-align:center; color:var(--faint); font-size:11px; font-weight:700}
+  .timebox i{font-style:normal; text-align:center; color:var(--faint); font-size:11px; font-weight:700; flex:0 0 5px}
+  /* v4.4 — 시·분 왼쪽 오전/오후 세그먼트 */
+  .timebox .appm{
+    display:inline-flex; flex:0 0 auto; align-items:stretch; overflow:hidden;
+    border:1px solid var(--edge); border-radius:6px; background:#EFF3FA;
+  }
+  .timebox .appm button{
+    border:0; background:transparent; color:var(--faint); cursor:pointer; transition:.1s;
+    font-size:9.5px; font-weight:700; letter-spacing:0; line-height:1.2; padding:4px 3px;
+  }
+  .timebox .appm button + button{border-left:1px solid var(--edge)}
+  .timebox .appm button:hover{color:var(--navy)}
+  .timebox .appm button.on{background:var(--navy); color:#fff}
+  .timebox .appm button.on:hover{color:#fff}
   .clinicprev{font-size:9.5px; color:var(--faint); margin-top:6px; line-height:1.45; word-break:keep-all}
   .clinicprev.on{color:#2F5D45}
   .clinicprev b{color:var(--burg); font-weight:700}
@@ -2690,7 +2704,7 @@ function baseClass(tab, teacher){
     major: u1.major, minor: u1.minor, page: '',
     notice: '', clinic: '',
     /* v4.2 — 클리닉 3칸 (날짜 · 시간 · 강의실). clinic 은 카드에 나갈 완성 문자열 */
-    clinicDate: '', clinicTimeH: '', clinicTimeM: '', clinicRoom: '', clinic3v: 1,
+    clinicDate: '', clinicTimeH: '', clinicTimeM: '', clinicTimeAP: 'pm', clinicRoom: '', clinic3v: 1,
     hw: [{n:'',v:''}],
     hasTest: false, testUnit: u1.minor, testIdx: 0, testAvg: '', testTop: '',
     auto: {avg:true, top:true},
@@ -2709,7 +2723,7 @@ function baseClass(tab, teacher){
 function sampleStudent(name, o = {}){
   return Object.assign({
     name, note:'가상 예시', attend:'출석', hw:95, wrongDone:'완료', wrong:'', score:'', comment:'', clinic:'',
-    clinicDate:'', clinicTimeH:'', clinicTimeM:'', clinicRoom:'', clinic3v:1,
+    clinicDate:'', clinicTimeH:'', clinicTimeM:'', clinicTimeAP:'pm', clinicRoom:'', clinic3v:1,
     uScores:[], wscores:{}, wcomment:'전반적인 중등 개념 이해도가 양호합니다. 이번 주 오답 단원만 가볍게 복습해 주시면 좋겠습니다.'
   }, o);
 }
@@ -2936,10 +2950,11 @@ function applyUnitOneDefaults(saved){
   saved.unit1v = 317;
 }
 
-/* ── v4.2 클리닉 3칸 (날짜 달력 · HH:MM · 강의실) ───────────────────
+/* ── v4.4 클리닉 3칸 (날짜 달력 · 오전/오후 시:분 · 강의실) ─────────
    화면에서는 세 칸으로 받고, 저장은 예전처럼 카드에 그대로 나갈 한 문자열(clinic)로 한다.
-   2026-12-20 + 14:00 + 503호 → `12/20(토) 14:00 · 503호` / 강의실이 비면 `12/20(토) 14:00`.
-   예전 저장값 문자열은 열 때 한 번만 세 칸으로 나눠 담는다(clinic3v). */
+   2026-12-20 + 오후 2:00 + 503호 → `12/20(토) 오후 2:00 · 503호` / 강의실이 비면 `12/20(토) 오후 2:00`.
+   시는 1~12 로 저장하고 오전/오후(clinicTimeAP)를 따로 둔다.
+   옛 저장값(24시간제 `14:00`, 문자열 한 칸)은 열 때 12시간제 + 오전/오후로 한 번 옮긴다(clinic3v). */
 const WEEK_KO = ['일','월','화','수','목','금','토'];
 const pad2 = v => String(v).padStart(2, '0');
 
@@ -2951,26 +2966,45 @@ function clinicDateLabel(iso){
   if (isNaN(dt.getTime()) || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return '';
   return `${mo}/${d}(${WEEK_KO[dt.getDay()]})`;
 }
-/* 시·분 두 칸 → 'HH:MM'. 한쪽만 있어도 채운다('9' → '09:00'). 둘 다 비면 ''. */
-function clinicTimeLabel(hv, mv){
+/* 시(0~23) → 12시간제 시(1~12) + 오전/오후. 0 → 오전 12, 12 → 오후 12. */
+function clinicH12(hv){
+  let n = parseInt(String(hv == null ? '' : hv).replace(/\D/g, ''), 10);
+  if (isNaN(n)) return { h:'', ap:'' };
+  if (n > 23) n = 23;
+  if (n === 0) return { h:'12', ap:'am' };
+  if (n === 12) return { h:'12', ap:'pm' };
+  if (n > 12) return { h:String(n - 12), ap:'pm' };
+  return { h:String(n), ap:'am' };
+}
+/* 시·분 두 칸 + 오전/오후 → '오전 10:00' · '오후 2:30'. 한쪽만 있어도 채운다('2' → '오후 2:00').
+   오전/오후가 비면 0~11 은 오전, 12~23 은 오후로 본다(옛 24시간제 값). 둘 다 비면 ''. */
+function clinicTimeLabel(hv, mv, ap){
   const hs = String(hv == null ? '' : hv).trim(), ms = String(mv == null ? '' : mv).trim();
   if (!hs && !ms) return '';
-  const h = Math.min(23, Math.max(0, parseInt(hs, 10) || 0));
-  const mi = Math.min(59, Math.max(0, parseInt(ms, 10) || 0));
-  return `${pad2(h)}:${pad2(mi)}`;
+  let n = parseInt(hs.replace(/\D/g, ''), 10);
+  const hadHour = !isNaN(n);
+  if (!hadHour) n = 12;                             /* 시 없이 분만 적었으면 고른 오전/오후의 12시로 본다 */
+  if (n > 23) n = 23;
+  let apn = (ap === 'am' || ap === 'pm') ? ap : (n >= 12 ? 'pm' : 'am');
+  if (hadHour && n === 0){ n = 12; apn = 'am'; }
+  else if (n > 12){ n -= 12; apn = 'pm'; }
+  else if (hadHour && n === 12 && ap !== 'am'){ apn = 'pm'; }
+  const mi = Math.min(59, Math.max(0, parseInt(ms.replace(/\D/g, ''), 10) || 0));
+  return `${apn === 'am' ? '오전' : '오후'} ${n}:${pad2(mi)}`;
 }
 function clinicCompose(h){
   if (!h) return '';
-  const base = [clinicDateLabel(h.clinicDate), clinicTimeLabel(h.clinicTimeH, h.clinicTimeM)]
+  const base = [clinicDateLabel(h.clinicDate), clinicTimeLabel(h.clinicTimeH, h.clinicTimeM, h.clinicTimeAP)]
     .filter(Boolean).join(' ');
   const room = String(h.clinicRoom || '').trim();
   if (base) return room ? `${base} · ${room}` : base;
   return room;          /* 날짜·시간 없이 강의실만(또는 옛 문구)이면 적은 그대로 — 내용을 바꾸지 않는다 */
 }
-/* '12/20(토) 14:00 · 503호' → {date:'2026-12-20', timeH:'14', timeM:'00', room:'503호'}
-   날짜·시간을 못 알아보면 남은 글자는 강의실 칸으로 옮긴다(적어 둔 내용을 잃지 않는다). */
+/* '12/20(토) 오후 2:00 · 503호' → {date:'2026-12-20', timeH:'2', timeM:'00', ap:'pm', room:'503호'}
+   날짜·시간을 못 알아보면 남은 글자는 강의실 칸으로 옮긴다(적어 둔 내용을 잃지 않는다).
+   옛 값 `12/20(토) 14:00` 처럼 오전/오후가 없으면 24시간제로 보고 12시간제로 바꾼다. */
 function clinicParse(str){
-  const out = { date:'', timeH:'', timeM:'', room:'' };
+  const out = { date:'', timeH:'', timeM:'', room:'', ap:'' };
   let rest = String(str || '').trim();
   if (!rest) return out;
   const dm = /^(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*\(([일월화수목금토])\))?/.exec(rest);
@@ -2983,15 +3017,26 @@ function clinicParse(str){
     const iso = `${y}-${pad2(mo)}-${pad2(d)}`;
     if (clinicDateLabel(iso)){ out.date = iso; rest = rest.slice(dm[0].length); }
   }
+  const apm = /^\s*(오전|오후)\s*/.exec(rest);
+  if (apm){ out.ap = apm[1] === '오전' ? 'am' : 'pm'; rest = rest.slice(apm[0].length); }
   const tm = /^\s*(\d{1,2})\s*:\s*(\d{1,2})/.exec(rest);
   if (tm){
-    out.timeH = pad2(Math.min(23, +tm[1])); out.timeM = pad2(Math.min(59, +tm[2]));
+    let n = Math.min(23, +tm[1]);
+    if (out.ap){                                  /* 이미 오전/오후가 붙어 있으면 시는 1~12 로만 */
+      if (n > 12) n = 12;
+      if (n === 0) n = 12;
+      out.timeH = String(n);
+    } else {
+      const c = clinicH12(n);                     /* 옛 24시간제 값 */
+      out.timeH = c.h; out.ap = c.ap;
+    }
+    out.timeM = pad2(Math.min(59, +tm[2]));
     rest = rest.slice(tm[0].length);
   }
   out.room = rest.replace(/^[\s·∙ㆍ]+/, '').trim();
   return out;
 }
-/* 예전 값(문자열 한 칸)을 세 칸으로. 한 번만(clinic3v) — 이후에 비운 칸을 다시 채우지 않는다. */
+/* 예전 값(문자열 한 칸 · 24시간제 시)을 12시간제 + 오전/오후로. 한 번만(clinic3v) — 이후에 비운 칸을 다시 채우지 않는다. */
 function migrateClinic3(h){
   if (!h || typeof h !== 'object') return h;
   if (typeof h.clinic !== 'string') h.clinic = (h.clinic == null) ? '' : String(h.clinic);
@@ -3004,10 +3049,22 @@ function migrateClinic3(h){
     if (old && !h.clinicDate && !h.clinicTimeH && !h.clinicTimeM && !h.clinicRoom){
       const p = clinicParse(old);
       h.clinicDate = p.date; h.clinicTimeH = p.timeH; h.clinicTimeM = p.timeM; h.clinicRoom = p.room;
+      if (p.ap) h.clinicTimeAP = p.ap;
     }
     h.clinic3v = 1;
-    h.clinic = clinicCompose(h) || h.clinic;   /* 세 칸이 다 비면 원래 글자를 그대로 남긴다 */
   }
+  /* v4.4 — 오전/오후가 없거나 시가 13~23(24시간제)로 저장돼 있으면 12시간제로 맞춘다. */
+  const hasAP = (h.clinicTimeAP === 'am' || h.clinicTimeAP === 'pm');
+  const hn = parseInt(String(h.clinicTimeH || '').replace(/\D/g, ''), 10);
+  if (!hasAP || (!isNaN(hn) && (hn > 12 || hn === 0))){
+    const c = clinicH12(h.clinicTimeH);
+    if (c.h) h.clinicTimeH = c.h;
+    if (c.ap) h.clinicTimeAP = c.ap;
+    else if (!hasAP) h.clinicTimeAP = 'pm';
+  }
+  /* 카드에 나갈 문자열은 항상 세 칸에서 다시 맞춘다(옛 '14:00' 표기가 남지 않게). */
+  const rec = clinicCompose(h);
+  if (rec && rec !== h.clinic) h.clinic = rec;
   return h;
 }
 
@@ -3015,6 +3072,7 @@ function migrateClinic3(h){
 function clinicFields(prefix, hint, h){
   const p = prefix || '';
   const prev = clinicCompose(h);
+  const ap = h.clinicTimeAP === 'am' ? 'am' : 'pm';
   return `<div class="clinicwrap" data-clinicbox="${p}">
     <div class="clinichead"><span>클리닉</span><em>${esc(hint)}</em>
       <button type="button" class="clinicclear" data-clinicclear="${p}" title="날짜·시간·강의실을 한 번에 비워요" aria-label="클리닉 입력 비우기">✕ 지우기</button></div>
@@ -3023,6 +3081,10 @@ function clinicFields(prefix, hint, h){
         <input type="date" data-k="${p}clinicDate" value="${esc(h.clinicDate || '')}" aria-label="클리닉 날짜"></label>
       <label class="cf ctime"><span>시간</span>
         <div class="timebox">
+          <div class="appm" role="group" aria-label="오전 오후 선택">
+            <button type="button" data-clinicap="${p}" data-ap="am" class="${ap === 'am' ? 'on' : ''}" aria-pressed="${ap === 'am'}" title="오전">오전</button>
+            <button type="button" data-clinicap="${p}" data-ap="pm" class="${ap === 'pm' ? 'on' : ''}" aria-pressed="${ap === 'pm'}" title="오후">오후</button>
+          </div>
           <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" data-k="${p}clinicTimeH" value="${esc(h.clinicTimeH || '')}" placeholder="00" aria-label="클리닉 시간(시)">
           <i>:</i>
           <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" data-k="${p}clinicTimeM" value="${esc(h.clinicTimeM || '')}" placeholder="00" aria-label="클리닉 시간(분)">
@@ -3743,6 +3805,34 @@ function updateClinicPrev(scope){
   el.classList.toggle('on', !!v);
   el.innerHTML = v ? `카드에 <b>${esc(v)}</b> 나가요` : '비우면 리포트에서 클리닉 칸이 빠져요';
 }
+/* 오전/오후 세그먼트의 켜짐 표시를 지금 값에 맞춘다 */
+function syncClinicAPUI(scope){
+  const h = clinicHolder(scope);
+  const box = clinicBoxEl(scope);
+  if (!h || !box) return;
+  const ap = h.clinicTimeAP === 'am' ? 'am' : 'pm';
+  box.querySelectorAll('[data-clinicap]').forEach(b => {
+    const on = b.dataset.ap === ap;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+/* 오전/오후를 누르면 시는 그대로 두고(2 → 오후 2:00 ↔ 오전 2:00) 뜻만 바뀘다 */
+function setClinicAP(scope, ap){
+  const h = clinicHolder(scope);
+  if (!h || (ap !== 'am' && ap !== 'pm')) return;
+  h.clinicTimeAP = ap;
+  const n = parseInt(String(h.clinicTimeH || '').replace(/\D/g, ''), 10);
+  if (!isNaN(n) && (n > 12 || n === 0)){          /* 혹시 남은 24시간제 값이면 12시간제로 */
+    const c = clinicH12(n);
+    if (c.h) h.clinicTimeH = c.h;
+    const eh = document.querySelector(`[data-k="${scope === 's' ? 's:' : ''}clinicTimeH"]`);
+    if (eh) eh.value = h.clinicTimeH;
+  }
+  h.clinic = clinicCompose(h);
+  syncClinicAPUI(scope);
+  persist(); updateClinicPrev(scope); schedulePreview();
+}
 /* 선택한 학생으로 바뀔 때 세 칸 값을 갱신(입력 중인 칸은 건드리지 않는다) */
 function fillClinicBox(scope, h){
   const box = clinicBoxEl(scope);
@@ -3753,6 +3843,7 @@ function fillClinicBox(scope, h){
     const el = box.querySelector(`[data-k="${p}${prop}"]`);
     if (el && document.activeElement !== el) el.value = v || '';
   });
+  syncClinicAPUI(scope);
   updateClinicPrev(scope);
 }
 function applyClinicInput(key, scope, prop, el, ev){
@@ -3760,9 +3851,20 @@ function applyClinicInput(key, scope, prop, el, ev){
   if (!h) return;
   let v = String(el.value == null ? '' : el.value);
   if (prop === 'clinicTimeH' || prop === 'clinicTimeM'){
-    const digits = v.replace(/\D/g, '').slice(0, 2);
+    let digits = v.replace(/\D/g, '').slice(0, 2);
+    /* v4.4 — 24시간제 습관으로 13~23 을 넣어도 오후 1~11시로 알아서 바꿔 준다.
+       0 → 오전 12, 12 → 오후 12. 1~11 은 지금 고른 오전/오후를 따른다. */
+    if (prop === 'clinicTimeH' && digits.length === 2){
+      let n = parseInt(digits, 10);
+      if (n > 23) n = 23;
+      if (n >= 13){ digits = pad2(n - 12); h.clinicTimeAP = 'pm'; }
+      else if (n === 0){ digits = '12'; h.clinicTimeAP = 'am'; }
+      else if (n === 12) h.clinicTimeAP = 'pm';
+    }
+    if (h.clinicTimeAP !== 'am' && h.clinicTimeAP !== 'pm') h.clinicTimeAP = 'pm';
     if (el.value !== digits) el.value = digits;
     h[prop] = digits;
+    syncClinicAPUI(scope);
     /* 시 2자리를 채우면 자동으로 분 칸으로 (지우는 중에는 옮기지 않는다) */
     if (prop === 'clinicTimeH' && digits.length === 2 && document.activeElement === el
         && !(ev && ev.inputType && ev.inputType.indexOf('delete') === 0)){
@@ -3781,7 +3883,7 @@ function applyClinicInput(key, scope, prop, el, ev){
   updateClinicPrev(scope);
   schedulePreview();
 }
-/* 시·분 칸을 벗어날 때 2자리로 맞춤(9 → 09, 시만 있으면 분 00) */
+/* 시·분 칸을 벗어나면 2자리로 맞춤(9 → 09, 시만 있으면 분 00) */
 function normalizeClinicTime(t){
   const k = t && t.dataset && t.dataset.k;
   const ck = k && /^(s?:)?clinic(TimeH|TimeM)$/.exec(k);
@@ -3793,6 +3895,12 @@ function normalizeClinicTime(t){
   let mv = String(h.clinicTimeM || '').replace(/\D/g, '');
   if (hv !== '') hv = pad2(Math.min(23, parseInt(hv, 10) || 0));
   if (mv !== '') mv = pad2(Math.min(59, parseInt(mv, 10) || 0));
+  /* v4.4 — 12시간제로 맞추고(13~23 → 오후 1~11) 오전/오후가 비면 기본 오후 */
+  if (hv !== ''){
+    const n = parseInt(hv, 10);
+    if (n > 12 || n === 0){ const c = clinicH12(n); hv = c.h; h.clinicTimeAP = c.ap; }
+  }
+  if (h.clinicTimeAP !== 'am' && h.clinicTimeAP !== 'pm') h.clinicTimeAP = 'pm';
   if (hv !== '' && mv === '') mv = '00';
   h.clinicTimeH = hv; h.clinicTimeM = mv;
   const box = t.closest('.clinicgrid');
@@ -3801,6 +3909,7 @@ function normalizeClinicTime(t){
     if (eh) eh.value = hv;
     if (em) em.value = mv;
   }
+  syncClinicAPUI(scope);
   h.clinic = clinicCompose(h);
   persist(); updateClinicPrev(scope); schedulePreview();
 }
@@ -3927,15 +4036,23 @@ document.getElementById('panel').addEventListener('focusout', e => {
 });
 
 document.getElementById('panel').addEventListener('click', e => {
+  /* v4.4 — 오전/오후 세그먼트 */
+  const apb = e.target.closest('[data-clinicap]');
+  if (apb){
+    e.preventDefault();
+    setClinicAP(apb.dataset.clinicap === 's:' ? 's' : 'c', apb.dataset.ap);
+    return;
+  }
   const cc = e.target.closest('[data-clinicclear]');
   if (cc){
     e.preventDefault();
     const scope = cc.dataset.clinicclear === 's:' ? 's' : 'c';
     const h = clinicHolder(scope);
     if (!h) return;
-    h.clinicDate = ''; h.clinicTimeH = ''; h.clinicTimeM = ''; h.clinicRoom = ''; h.clinic = '';
+    h.clinicDate = ''; h.clinicTimeH = ''; h.clinicTimeM = ''; h.clinicTimeAP = 'pm'; h.clinicRoom = ''; h.clinic = '';
     const box = cc.closest('.clinicwrap');
     if (box) box.querySelectorAll('input').forEach(i => { i.value = ''; });
+    syncClinicAPUI(scope);
     persist(); updateClinicPrev(scope); schedulePreview();
     toast(scope === 's' ? '이 학생 클리닉을 비웠어요' : '클리닉 칸을 비웠어요');
     return;
