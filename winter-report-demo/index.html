@@ -9,17 +9,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --burg:#7C1D26; --burg-deep:#63141C; --burg-soft:#A34F57;
-    --cream:#FDF7E9; --bg:#F5EFE6; --paper:#FCF9F4;
-    --ink:#2B2724; --body:#4A453F; --muted:#8C8378; --faint:#B3AA9E;
-    --edge:#E4D8CC; --line:#EDE3D8;
-    --navy:#1E3A5F; --navy-soft:#4E6E94; --navy-line:#CED8E6; --ice:#EEF3F9;
-    --ok:#2F7D5B; --warn:#B4762A;
+    /* v4.0 — 남색(#102A4B) · 주황(#E9782A) 테마 (기존 --burg 이름은 그대로 두고 값만 바꿈) */
+    --burg:#102A4B; --burg-deep:#0B1F38; --burg-soft:#3A5677;
+    --orange:#E9782A; --orange-deep:#B4560E; --orange-soft:#FDF1E6;
+    --cream:#F3F7FC; --bg:#EEF2F8; --paper:#F9FBFE;
+    --ink:#16233A; --body:#3C4B61; --muted:#7A879B; --faint:#A6B2C4;
+    --edge:#DCE4EF; --line:#E9EEF6;
+    --navy:#102A4B; --navy-soft:#3A5677; --navy-line:#CED8E6; --ice:#EEF4FC;
+    --ok:#12784A; --warn:#946200;
   }
   *{box-sizing:border-box}
   html,body{height:100%}
   body{
-    margin:0; background:#EFE7DA; color:var(--ink);
+    margin:0; background:#EAF0F8; color:var(--ink);
     font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
     -webkit-font-smoothing:antialiased;
   }
@@ -29,7 +31,7 @@
   header.top{
     position:sticky; top:0; z-index:40;
     display:flex; align-items:center; gap:16px; flex-wrap:wrap;
-    padding:10px 18px; background:rgba(255,252,246,.94);
+    padding:10px 18px; background:rgba(252,253,255,.95);
     border-bottom:1px solid var(--edge); backdrop-filter:blur(8px);
   }
   .brand{display:flex; align-items:center; gap:10px; min-width:0}
@@ -40,7 +42,7 @@
   }
   .brand b{font-size:14px; letter-spacing:-.2px; display:block; line-height:1.15}
   .brand span{font-size:11px; color:var(--muted); letter-spacing:.02em}
-  .seg{display:flex; gap:4px; padding:4px; background:#F3EBDE; border-radius:11px}
+  .seg{display:flex; gap:4px; padding:4px; background:#E9EFF8; border-radius:11px}
   .seg button{
     border:0; background:transparent; padding:8px 14px; border-radius:8px;
     font-size:13px; font-weight:700; color:var(--muted); cursor:pointer; white-space:nowrap;
@@ -68,9 +70,9 @@
   .pickgrp select{width:auto}
   #tchSel{
     width:118px; padding:8px 6px 8px 8px; font-size:12px; font-weight:700;
-    color:var(--muted); background:#FDFBF7; border-color:var(--edge);
+    color:var(--muted); background:#FCFDFF; border-color:var(--edge);
   }
-  #tchSel.on{color:var(--burg); background:#FDF3F1; border-color:#E3C9C6}
+  #tchSel.on{color:var(--burg); background:#EEF4FC; border-color:#D3E0F0}
   #clsSel{width:170px; font-weight:700}
   .btn.star{
     width:36px; height:36px; padding:0; flex:0 0 auto;
@@ -86,19 +88,19 @@
   main{display:grid; grid-template-columns:412px minmax(0,1fr); height:calc(100vh - 55px)}
   aside.panel{
     border-right:1px solid var(--edge); overflow-y:auto; padding:14px 14px 80px;
-    background:#FBF7F0;
+    background:#F6F9FD;
   }
   section.stage{
     overflow:auto; padding:20px; display:flex; flex-direction:column; gap:12px;
     background:
-      radial-gradient(1200px 500px at 50% -10%, #F7F1E6, transparent 70%), #EDE5D8;
+      radial-gradient(1200px 500px at 50% -10%, #F2F6FB, transparent 70%), #E4ECF6;
   }
   .stagehead{display:flex; align-items:center; gap:10px; flex-wrap:wrap; color:var(--muted); font-size:11.5px}
   .stagehead .pill{
     background:#fff; border:1px solid var(--edge); border-radius:20px; padding:4px 10px; font-weight:700;
     color:var(--body);
   }
-  .stagehead .pill.burg{color:var(--burg); border-color:#E3C9C6; background:#FDF3F1}
+  .stagehead .pill.burg{color:var(--burg); border-color:#D3E0F0; background:#EEF4FC}
   .stagehead .pill.navy{color:var(--navy); border-color:var(--navy-line); background:#F2F6FB}
   .canvas-wrap{flex:0 0 auto; display:flex; justify-content:center}
   canvas#preview{
@@ -128,19 +130,19 @@
   .card > h3{flex-wrap:wrap}
   .h3btn{
     margin-left:auto; flex:0 0 auto; white-space:nowrap; text-transform:none; letter-spacing:0;
-    border:1px solid #E3C9C6; background:#FDF3F1; color:var(--burg); border-radius:7px;
+    border:1px solid #D3E0F0; background:#EEF4FC; color:var(--burg); border-radius:7px;
     padding:5px 9px; font-size:10.5px; font-weight:700; line-height:1.35; cursor:pointer; transition:.12s;
   }
-  .h3btn:hover{background:#F8E7E4; border-color:#D9B4B0}
+  .h3btn:hover{background:#E7EFF9; border-color:#BACCE2}
   .h3btn:active{transform:translateY(1px)}
   .h3btn[disabled]{opacity:.45; cursor:not-allowed; transform:none}
   label.f{display:block; margin-bottom:8px}
   label.f > span{display:block; font-size:10.5px; color:var(--muted); margin-bottom:4px; letter-spacing:.01em}
   input[type=text],input[type=date],input[type=number],select,textarea{
     width:100%; padding:7px 9px; border:1px solid var(--edge); border-radius:8px;
-    font-size:12.5px; color:var(--ink); background:#FDFBF7; outline:none; transition:.12s;
+    font-size:12.5px; color:var(--ink); background:#FCFDFF; outline:none; transition:.12s;
   }
-  input:focus,select:focus,textarea:focus{border-color:#C79A9A; background:#fff; box-shadow:0 0 0 3px rgba(124,29,38,.07)}
+  input:focus,select:focus,textarea:focus{border-color:#8FA9C8; background:#fff; box-shadow:0 0 0 3px rgba(16,42,75,.08)}
   textarea{resize:vertical; min-height:54px; line-height:1.5}
   .row2{display:grid; grid-template-columns:1fr 1fr; gap:8px}
   .row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px}
@@ -148,11 +150,11 @@
   .sub.hwsub::after{display:none}
   .sub .sline{flex:1 1 auto; height:1px; background:var(--line)}
   .hwbtn{
-    display:grid; place-items:center; padding:0; border:1px solid var(--edge); background:#FDFBF7;
+    display:grid; place-items:center; padding:0; border:1px solid var(--edge); background:#FCFDFF;
     color:var(--muted); border-radius:6px; cursor:pointer; font-weight:700; line-height:1; transition:.12s;
     flex:0 0 auto; white-space:nowrap; letter-spacing:0; text-transform:none;
   }
-  .hwbtn:hover{color:var(--burg); border-color:#E3C9C6; background:#FDF3F1}
+  .hwbtn:hover{color:var(--burg); border-color:#D3E0F0; background:#EEF4FC}
   .hwbtn:active{transform:translateY(1px)}
   .hwbtn[disabled]{opacity:.38; cursor:not-allowed; transform:none}
   .hwbtn.add{height:21px; padding:0 8px; font-size:9.5px}
@@ -161,9 +163,9 @@
   .hwrow i{font-style:normal; font-size:10px; color:var(--faint); text-align:center}
   .switch{
     display:flex; align-items:center; gap:9px; padding:8px 10px; border:1px solid var(--edge);
-    border-radius:9px; background:#FDFBF7; margin-bottom:8px; cursor:pointer; font-size:12px; font-weight:700;
+    border-radius:9px; background:#FCFDFF; margin-bottom:8px; cursor:pointer; font-size:12px; font-weight:700;
   }
-  .switch input{appearance:none; width:34px; height:19px; border-radius:20px; background:#DED3C4;
+  .switch input{appearance:none; width:34px; height:19px; border-radius:20px; background:#C9D6E6;
     position:relative; cursor:pointer; transition:.15s; flex:0 0 auto; margin:0}
   .switch input::after{content:''; position:absolute; top:2.5px; left:2.5px; width:14px; height:14px;
     border-radius:50%; background:#fff; transition:.15s}
@@ -172,7 +174,7 @@
   .switch input:checked::after{left:17.5px}
   .chips{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px}
   .chip{
-    border:1px solid var(--edge); background:#FDFBF7; color:var(--body); border-radius:20px;
+    border:1px solid var(--edge); background:#FCFDFF; color:var(--body); border-radius:20px;
     padding:5px 11px; font-size:11.5px; font-weight:700; cursor:pointer;
   }
   .chip.on{background:var(--burg); border-color:var(--burg); color:#fff}
@@ -194,7 +196,7 @@
   .autobox{position:relative; display:block}
   .autobox input{padding-right:58px}
   .autobox.locked input{
-    background:#F1ECE4; border-style:dashed; border-color:#DCD1C2; color:#6C645A; cursor:default;
+    background:#EDF2F9; border-style:dashed; border-color:#D3DEEB; color:#5F6E85; cursor:default;
   }
   .autobadge{
     position:absolute; right:6px; top:50%; transform:translateY(-50%);
@@ -205,8 +207,8 @@
     float:right; margin:-2px 0 0 4px; border:1px solid var(--edge); background:#fff; color:var(--muted);
     font-size:9.5px; font-weight:700; padding:2px 6px; border-radius:6px; cursor:pointer; line-height:1.35;
   }
-  .togauto:hover{color:var(--burg); border-color:#E3C9C6; background:#FDF3F1}
-  .togauto.on{color:var(--burg); border-color:#E3C9C6; background:#FDF3F1}
+  .togauto:hover{color:var(--burg); border-color:#D3E0F0; background:#EEF4FC}
+  .togauto.on{color:var(--burg); border-color:#D3E0F0; background:#EEF4FC}
   .autocnt{color:var(--body); font-weight:700}
   .mini{display:grid; grid-template-columns:1fr 58px 46px; gap:6px; align-items:center; margin-bottom:5px; font-size:11px}
   .mini span{color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
@@ -220,7 +222,7 @@
   details.card[open] > summary::before{content:'▾'}
   details.card[open] > summary{margin-bottom:10px}
   .note{
-    font-size:10.5px; color:var(--body); background:#FBF3E9; border:1px solid #F0E3D2;
+    font-size:10.5px; color:var(--body); background:#F1F5FC; border:1px solid #E3EAF4;
     border-radius:8px; padding:7px 9px; line-height:1.5; margin-bottom:10px;
   }
   .note b{color:var(--burg)}
@@ -242,7 +244,7 @@
   .sub::after{content:''; flex:1 1 auto; height:1px; background:var(--line)}
   .go3{
     margin:8px 0 2px; padding:7px 9px; border-radius:8px; line-height:1.5;
-    background:#FBF3E9; border:1px solid #F0E3D2; color:var(--body); font-size:10.5px;
+    background:#F1F5FC; border:1px solid #E3EAF4; color:var(--body); font-size:10.5px;
   }
   .go3 b{color:var(--burg)}
 
@@ -256,8 +258,8 @@
     padding:3px 5px; margin-bottom:3px; cursor:pointer;
     border:1px solid transparent; border-radius:8px;
   }
-  .stutable .srow:hover{background:#FBF6EE}
-  .stutable .srow.sel{background:#FDF3F1; border-color:#EBD6D3}
+  .stutable .srow:hover{background:#F4F8FD}
+  .stutable .srow.sel{background:#EEF4FC; border-color:#D6E2F0}
   .stutable input, .stutable select{padding:4px 4px; font-size:11px}
   .stutable .sname{font-weight:700}
   .stutable select{padding:4px 1px 4px 3px; font-size:10.5px}
@@ -265,14 +267,14 @@
   .stutable input[type=number]::-webkit-outer-spin-button,
   .stutable input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
   .stutable input.scol{text-align:center; padding:4px 2px}
-  .stutable.off input.scol{background:#F2EDE5; border-style:dashed; color:#B9B0A4; cursor:not-allowed}
+  .stutable.off input.scol{background:#EEF2F8; border-style:dashed; color:#A6B2C4; cursor:not-allowed}
   .stutable.off .shead .scol{color:var(--faint)}
 
   /* ── 빠른 점프 칩 ─────────────────────────── */
   .jump{
     position:sticky; top:-14px; z-index:6; display:flex; flex-wrap:wrap; gap:5px;
     padding:9px 2px 9px; margin:-4px -2px 8px;
-    background:linear-gradient(#FBF7F0 82%, rgba(251,247,240,.92));
+    background:linear-gradient(#F6F9FD 82%, rgba(251,247,240,.92));
   }
   .jump::-webkit-scrollbar{display:none}
   .jump button{
@@ -280,7 +282,7 @@
     padding:5px 10px; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap;
   }
   .jump button:active{background:var(--burg); color:#fff; border-color:var(--burg)}
-  .jump button.key{border-color:#E3C9C6; background:#FDF3F1; color:var(--burg)}
+  .jump button.key{border-color:#D3E0F0; background:#EEF4FC; color:var(--burg)}
   .card{scroll-margin-top:88px}
 
   /* ── 단원 점수 표 (기본 AUTO 잠금) ──────────── */
@@ -298,8 +300,8 @@
     border:1px solid var(--edge); background:#fff; color:var(--muted); border-radius:6px;
     width:24px; height:24px; padding:0; font-size:11px; line-height:1; cursor:pointer;
   }
-  .rowbtn:hover{color:var(--burg); border-color:#E3C9C6; background:#FDF3F1}
-  .rowbtn.on{color:var(--burg); border-color:#E3C9C6; background:#FDF3F1}
+  .rowbtn:hover{color:var(--burg); border-color:#D3E0F0; background:#EEF4FC}
+  .rowbtn.on{color:var(--burg); border-color:#D3E0F0; background:#EEF4FC}
   .sum7{display:flex; align-items:center; gap:6px; width:100%}
   .sum7 .n{
     width:16px; height:16px; border-radius:50%; background:var(--burg); color:#fff;
@@ -311,7 +313,7 @@
     color:#fff; background:var(--ok); border-radius:5px; padding:2px 5px}
   .nextbadge{
     display:flex; align-items:center; gap:6px; margin:2px 0 8px; padding:7px 10px;
-    background:#FDF3F1; border:1px solid #E9D6D4; border-radius:8px; font-size:11px; color:var(--burg);
+    background:#EEF4FC; border:1px solid #E9D6D4; border-radius:8px; font-size:11px; color:var(--burg);
     line-height:1.45;
   }
   .nextbadge b{font-weight:700}
@@ -325,11 +327,11 @@
   .card.weekly .wauto .togauto:hover{color:var(--navy); border-color:var(--navy-line); background:#F2F6FB}
   .card.weekly .wauto .togauto.on{color:var(--navy); border-color:var(--navy-line); background:#F2F6FB}
   .card.weekly .autobadge{background:var(--ok)}
-  .card.weekly .autobox.locked input{background:#F1ECE4; border-style:dashed; border-color:#DCD1C2; color:#6C645A}
+  .card.weekly .autobox.locked input{background:#EDF2F9; border-style:dashed; border-color:#D3DEEB; color:#5F6E85}
 
   /* ── ⚙ 전체 설정 ─────────────────────────── */
   .modal .box.wide{width:min(800px,100%)}
-  .stab{display:flex; gap:4px; flex-wrap:wrap; background:#F3EBDE; padding:4px; border-radius:11px; margin-bottom:14px}
+  .stab{display:flex; gap:4px; flex-wrap:wrap; background:#E9EFF8; padding:4px; border-radius:11px; margin-bottom:14px}
   .stab button{
     border:0; background:transparent; padding:8px 12px; border-radius:8px;
     font-size:12px; font-weight:700; color:var(--muted); cursor:pointer; white-space:nowrap;
@@ -352,7 +354,7 @@
   #rangeList .crow.range input{padding:6px 8px; font-size:12px}
 
   /* ── 과정·단원 관리 ───────────────────────── */
-  .cblock{border:1px solid var(--edge); border-radius:10px; padding:10px; margin-bottom:10px; background:#FDFBF7}
+  .cblock{border:1px solid var(--edge); border-radius:10px; padding:10px; margin-bottom:10px; background:#FCFDFF}
   .cblock .crow{display:grid; grid-template-columns:1fr 92px 34px; gap:6px; align-items:center; margin-bottom:5px}
   .cblock .crow.unit{grid-template-columns:118px 1fr 34px}
   .cblock .crow input{padding:5px 7px; font-size:11.5px}
@@ -384,7 +386,7 @@
   .modal p.lead{margin:0 0 14px; font-size:12px; color:var(--muted); line-height:1.6}
   .modal .foot{display:flex; gap:8px; justify-content:flex-end; margin-top:16px}
   pre{
-    background:#F7F2EA; border:1px solid var(--edge); border-radius:10px; padding:10px;
+    background:#F4F7FC; border:1px solid var(--edge); border-radius:10px; padding:10px;
     font-size:10.5px; line-height:1.5; overflow:auto; max-height:300px; margin:0;
     font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:#3E3830;
   }
@@ -415,7 +417,7 @@
 <header class="top">
   <div class="brand">
     <div class="mark">fin</div>
-    <div><b>겨울학기 리포트 생성기</b><span>일일문자 · 주간 누적테스트</span></div>
+    <div><b>겨울학기 리포트 생성기</b><span>일일문자(남색 세로형) · 주간 누적테스트</span></div>
   </div>
   <div class="seg" id="tabs">
     <button data-tab="daily" class="on">📨 일일문자</button>
@@ -445,7 +447,7 @@
   <section class="stage">
     <div class="stagehead">
       <span class="pill" id="pillMode">테스트 있는 날</span>
-      <span class="pill" id="pillSize">1600 × 1060</span>
+      <span class="pill" id="pillSize">1080 × —</span>
       <span id="pillWho">의특PB</span>
       <span class="spacer"></span>
       <span id="pillSrc" class="pill">시트 미연결</span>
@@ -535,7 +537,7 @@
       <div class="divider"></div>
       <div style="display:flex; gap:8px; flex-wrap:wrap">
         <button class="btn sm ghost" id="cfgClear">연결 정보만 지우기</button>
-        <button class="btn sm ghost" id="resetAll" style="color:#8C2B25; border-color:#EBD6D3">처음 상태로 초기화</button>
+        <button class="btn sm ghost" id="resetAll" style="color:#8C2B25; border-color:#D6E2F0">처음 상태로 초기화</button>
       </div>
     </div>
 
@@ -1575,8 +1577,468 @@ function buildDailyCompactV(d){
   return s;
 }
 
+/* =========================================================================
+   일일문자 v4.0 — 남색 세로형 (중2·3팀 협업 양식)
+   폭 1080 고정 · 높이는 내용에 맞춤 · PNG / ZIP 모두 같은 카드
+   - 상단 남색 배너(#102A4B) + 주황(#E9782A) 포인트 · 배경 #F6F8FB · 흰 카드
+   - 날짜는 학생 이름 옆이 아니라 배너 오른쪽에 흰색으로 크게
+   - 과제 검사(과제율 칩 80↑/60↑/60↓ · 오답완료 파랑/빨강) / 오늘의 숙제 1·2·3
+   - 단원평가 예고 · 4칸 요약 · 10단원 막대(학생)+주황선(반 평균) · 클리닉 · 피드백
+   ========================================================================= */
+const NV = {
+  NAVY:[16,42,75], INK:[22,35,58], BODY:[60,75,97], MUTED:[122,135,155], FAINT:[166,178,196],
+  LINE:[227,233,242], SOFT_LINE:[237,241,247], BG:[246,248,251],
+  ORANGE:[233,120,42], ORG_TX:[180,86,14], ORG_BG:[253,241,230], ORG_EDGE:[243,221,200],
+  WHITE:[255,255,255], PILL_BG:[231,238,248], PILL_TX:[27,62,107],
+  GOOD_BG:[222,243,231], GOOD_TX:[18,120,74], MID_BG:[252,240,206], MID_TX:[148,98,0],
+  BAD_BG:[251,224,224], BAD_TX:[194,47,47], DONE:[37,99,201], UNDONE:[211,59,59],
+  NOTICE_BG:[244,247,253], FOOT:[154,166,184], GRID:[231,237,245], AXIS:[152,165,184],
+  WARN_TX:[180,118,42], BLK:[90,107,132], TCH:[74,90,114], FBTX:[55,69,90]
+};
+/* 대단원 색 — 공통수학1 5개 / 공통수학2 3개 모두 이 순서로 돌려 쓴다 */
+const NV_MAJOR_COLORS = [[47,92,144],[47,125,87],[107,76,158],[29,124,134],[138,90,59],
+                         [180,98,42],[58,110,165],[91,127,58]];
+function nvTint(c, a){
+  return [Math.round(255-(255-c[0])*a), Math.round(255-(255-c[1])*a), Math.round(255-(255-c[2])*a)];
+}
+function nvMajors(units){
+  const list = [], idx = {};
+  (units || []).forEach(u => {
+    const m = u.majorName || '';
+    if (!(m in idx)){
+      const col = NV_MAJOR_COLORS[list.length % NV_MAJOR_COLORS.length];
+      idx[m] = list.length;
+      list.push({name:m, color:col, tint:nvTint(col, 0.10)});
+    }
+  });
+  return {list, idx};
+}
+const nvDate = s => {
+  const t = String(s || '').trim();
+  const m = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? `${m[1]}.${m[2]}.${m[3]}` : t;
+};
+
+/* ── 그래프 (막대 = 학생 점수 · 주황 꺾은선/점/박스 = 반 평균) ─────────
+   ops 에 그리기 동작을 쌓는다 — 도형을 모두 그린 뒤 글자를 얹기 위해서. */
+const NV_CHART_W = 948, NV_CHART_H = 418;
+const NV_PL = 44, NV_PR = 940, NV_PT = 80, NV_PB = 336;
+function drawNavyChart(ops, d, ox, oy){
+  const units = d.chartUnits || (d.test && d.test.units) || [];
+  const n = Math.max(1, units.length);
+  const PL = NV_PL, PR = NV_PR, PT = NV_PT, PB = NV_PB;
+  const PLOT_H = PB - PT, SLOT = (PR - PL) / n;
+  const yOf = v => PB - PLOT_H * Math.max(0, Math.min(100, v)) / 100;
+  const M = nvMajors(units);
+  const cxOf = k => ox + PL + SLOT * (k + 0.5);
+
+  /* 대단원 배경 띠 */
+  let i = 0;
+  while (i < units.length){
+    const mi = M.idx[units[i].majorName || ''];
+    let j = i;
+    while (j + 1 < units.length && M.idx[units[j + 1].majorName || ''] === mi) j++;
+    const bx0 = ox + PL + SLOT * i + 1, bx1 = ox + PL + SLOT * (j + 1) - 1;
+    ops.push(['r', [bx0, oy + 8, bx1, oy + PB - 2, 10, {fill:(M.list[mi] || {}).tint || [244,247,251]}]]);
+    i = j + 1;
+  }
+
+  /* y 눈금 */
+  [0, 25, 50, 75, 100].forEach(v => {
+    const y = oy + yOf(v);
+    if (v === 0) ops.push(['hl', [ox + PL, ox + PR, y, [216,224,235], 1]]);
+    else ops.push(['hl', [ox + PL, ox + PR, y, NV.GRID, 1]]);
+    ops.push(['t', [ox + PL - 12, y, String(v), F('500',12.5), NV.AXIS, 'rm']]);
+  });
+
+  /* 예정 단원 — 세로 점선 + '예정' 캡슐 */
+  units.forEach((u, k) => {
+    if (u.mine !== null && u.mine !== undefined) return;
+    const cx = cxOf(k);
+    ops.push(['dl', [cx, oy + PT - 6, cx, oy + PB, [220,228,239], 1.3, 4, 6]]);
+    ops.push(['r', [cx - 21, oy + PB - 28, cx + 21, oy + PB, 8, {fill:[247,249,252], outline:[217,226,238], width:1.2}]]);
+    ops.push(['t', [cx, oy + PB - 14, '예정', F('700',10.5), [174,185,201], 'mm']]);
+  });
+
+  /* 학생 막대 */
+  units.forEach((u, k) => {
+    if (u.mine === null || u.mine === undefined) return;
+    const cx = cxOf(k);
+    const y = oy + yOf(u.mine);
+    const col = (M.list[M.idx[u.majorName || '']] || {}).color || [47,92,144];
+    ops.push(['r', [cx - 22, y, cx + 22, oy + PB, 7, {fill:col}]]);
+  });
+
+  /* 반 평균 꺾은선 — 값이 있는 회차끼리 이어진다 */
+  let seg = [];
+  const flushSeg = () => {
+    if (seg.length >= 2) ops.push(['pl', [seg.slice(), NV.ORANGE, 3]]);
+    seg = [];
+  };
+  units.forEach((u, k) => {
+    if (u.avg === null || u.avg === undefined){ flushSeg(); return; }
+    seg.push([cxOf(k), oy + yOf(u.avg)]);
+  });
+  flushSeg();
+
+  /* 학생 점수 말풍선 */
+  units.forEach((u, k) => {
+    if (u.mine === null || u.mine === undefined) return;
+    const cx = cxOf(k), y = oy + yOf(u.mine);
+    const bw = 56, bh = 34, by = Math.max(oy + 6, y - 12 - bh);
+    ops.push(['r', [cx - bw/2, by, cx + bw/2, by + bh, 10, {fill:NV.WHITE, outline:[228,233,241], width:1}]]);
+    ops.push(['t', [cx, by + bh/2 + 1, String(u.mine), F('700',17), NV.INK, 'mm']]);
+  });
+
+  /* 반 평균 점 + 점수 박스 */
+  units.forEach((u, k) => {
+    if (u.avg === null || u.avg === undefined) return;
+    const cx = cxOf(k), y = oy + yOf(u.avg);
+    ops.push(['e', [cx - 6.4, y - 6.4, cx + 6.4, y + 6.4, {fill:NV.ORANGE, outline:NV.WHITE, width:2.6}]]);
+    const bw = 46, bh = 25;
+    const by = Math.min(oy + PB - bh - 2, y + 16);
+    ops.push(['r', [cx - bw/2, by, cx + bw/2, by + bh, 7, {fill:NV.WHITE, outline:[241,224,207], width:1}]]);
+    ops.push(['t', [cx, by + bh/2 + 1, String(round1(u.avg)), F('700',12.5), NV.ORG_TX, 'mm']]);
+  });
+
+  /* x축 라벨 */
+  units.forEach((u, k) => {
+    const cx = cxOf(k);
+    const done = !(u.mine === null || u.mine === undefined);
+    ops.push(['t', [cx, oy + PB + 22, `${k + 1}단원`, F('700',13), done ? [27,44,70] : [163,175,192], 'ma']]);
+    const nm = stripUnitNo(u.name || '');
+    const lines = wrap(nm, F('500',11), Math.max(30, SLOT - 8)).slice(0, 2);
+    lines.forEach((ln, li) => {
+      ops.push(['t', [cx, oy + PB + 41 + li * 14, ln, F('500',11), done ? [132,146,166] : [183,193,207], 'ma']]);
+    });
+  });
+  return NV_CHART_H;
+}
+
+/* ── 카드 전체 ─────────────────────────────────────────── */
+const NV_W = 1080, NV_X0 = 46, NV_X1 = 1034, NV_IW = NV_X1 - NV_X0;
+
+function buildDailyNavy(d){
+  const cW = NV_W, x0 = NV_X0, x1 = NV_X1, iw = NV_IW;
+  const BANNER_H = 150;
+  const ops = [];
+  const R = (x0_, y0_, x1_, y1_, rad, o) => ops.push(['r', [x0_, y0_, x1_, y1_, rad, o]]);
+  /* 좌표는 '글자 기준선(baseline)' 으로 준다 — Sheet.flush 의 'a'(윗선) 대신 's'(기준선) */
+  const T = (x, y, txt, fnt, col, anchor) =>
+    ops.push(['t', [x, y, txt, fnt, col, String(anchor || 'la').replace(/a$/, 's')]]);
+  const L = (x0_, y0_, x1_, y1_, col, w) => ops.push(['l', [x0_, y0_, x1_, y1_, col, w]]);
+  const HL = (x0_, x1_, y, col, w) => ops.push(['hl', [x0_, x1_, y, col, w]]);
+  const CIR = (cx, cy, rad, o) => ops.push(['e', [cx - rad, cy - rad, cx + rad, cy + rad, o]]);
+
+  const fBrand = F('800',42), fSub = F('500',19), fDate = F('800',30), fDateLb = F('500',13);
+  const fPill = F('800',20), fTch = F('500',20);
+  const fH2 = F('800',27);
+  const fJinroL = F('600',17);
+  const fBlk = F('700',16), fK = F('600',18), fV = F('700',19), fChip = F('800',18);
+  const fHwN = F('800',13.5), fHw = F('500',19), fHwB = F('800',19);
+  const fPreLb = F('700',17), fPreV = F('800',19);
+  const fLegend = F('600',12.5), fSumK = F('600',14.5), fSumV = F('800',25), fSumU = F('700',16);
+  const fClLb = F('600',18), fClV = F('800',22);
+  const fFb = F('500',18.5), fFoot = F('500',13.5), fNavFoot = F('500',13);
+
+  /* ── 1) 배너 ─────────────────────────────── */
+  R(0, 0, cW, BANNER_H, 0, {fill:NV.NAVY});
+  R(x0, (BANNER_H - 52)/2, x0 + 6, (BANNER_H + 52)/2, 3, {fill:NV.ORANGE});
+  const brandY = 66;
+  let bx = x0 + 26;
+  T(bx, brandY, '반포파인만', fBrand, NV.WHITE, 'la');
+  bx += tw('반포파인만', fBrand) + 26;
+  R(bx, brandY - 30, bx + 1, brandY - 2, 0, {fill:[62,84,114]});
+  bx += 24;
+  T(bx, brandY, '의치대관', fBrand, [240,162,92], 'la');
+  T(x0 + 26, brandY + 34, '파인만 일일 문자', fSub, [168,182,201], 'la');
+  T(x1, 54, '수업일', fDateLb, [178,192,211], 'ra');
+  T(x1, 96, nvDate(d.date), fDate, NV.WHITE, 'ra');
+
+  /* ── 2) 반 배지 · 담당 · 학생 이름 ─────────── */
+  let y = BANNER_H + 30;
+  const pillH = 40;
+  const badgeTxt = String(d.class_badge || '');
+  const pw = tw(badgeTxt, fPill) + 36;
+  R(x0, y, x0 + pw, y + pillH, 999, {fill:NV.PILL_BG});
+  T(x0 + pw/2, y + pillH/2 + 1, badgeTxt, fPill, NV.PILL_TX, 'mm');
+  const tch = String(d.teacher || '').trim();
+  if (tch) T(x0 + pw + 14, y + pillH/2 + 1, `담당 ${tch}`, fTch, NV.TCH, 'lm');
+  y += pillH + 16;
+
+  const nameTxt = String((d.student && d.student.name) || '이름 없음');
+  const fName = fit(nameTxt, '800', 50, iw - 20, 30);
+  T(x0, y + 44, nameTxt, fName, NV.NAVY, 'la');
+  y += 60 + 18;
+  HL(x0, x1, y, NV.LINE, 1);
+
+  /* ── 3) 오늘 수업 ────────────────────────── */
+  y += 30;
+  T(x0, y + 26, '오늘 수업', fH2, NV.NAVY, 'la');
+  y += 34 + 12;
+  const cardTop = y;
+  const padX = 26, padTop = 22;
+  const inX0 = x0 + padX, inX1 = x1 - padX, inW = inX1 - inX0;
+  const cardMark = ops.length;
+
+  /* 진도 한 줄 */
+  const progRest = `${d.progress.major || ''}` +
+    (d.progress.minor ? ` · ${d.progress.minor}` : '') +
+    (d.progress.page ? ` · ${d.progress.page}` : '');
+  const progTag = `[${d.progress.course || ''}]`;
+  const prog = `${progTag} ${progRest}`;
+  const fJinro = fit(prog, '600', 20, inW - 44, 14);
+  const fTag = F('800', 20);
+  const oneLine = tw(progTag, fTag) + 7 + tw(progRest, fJinro) <= inW - 44;
+  const jinroLines = oneLine ? [prog] : wrap(prog, fJinro, inW - 44);
+  T(inX0, cardTop + padTop + 18, '진도', fJinroL, NV.MUTED, 'la');
+  const jy = cardTop + padTop + 20;
+  if (oneLine){
+    T(inX0 + 44, jy, progTag, fTag, NV.NAVY, 'la');
+    T(inX0 + 44 + tw(progTag, fTag) + 7, jy, progRest, fJinro, NV.BODY, 'la');
+  } else {
+    jinroLines.forEach((ln, i) => T(inX0 + 44, jy + i * 26, ln, fJinro, NV.BODY, 'la'));
+  }
+  let ly = jy + jinroLines.length * 26;
+
+  /* 과제 검사 | 오늘의 숙제 */
+  const splitTop = ly + 18;
+  const leftW = 392;
+  const rightX = inX0 + leftW + 30;
+  const rightW = inX1 - rightX;
+  HL(inX0, inX1, splitTop, NV.SOFT_LINE, 1);
+
+  let lY = splitTop + 18;
+  T(inX0, lY + 14, '과제 검사', fBlk, NV.BLK, 'la');
+  lY += 20 + 12;
+
+  /* 과제율 칩 — 80%↑ 초록 · 60%↑ 노랑 · 60% 미만 빨강 */
+  const hwRaw = d.hw;
+  const hwNum = (hwRaw === '' || hwRaw == null || isNaN(Number(hwRaw))) ? null : Number(hwRaw);
+  const hwTxt = hwNum === null ? '—' : `${Math.round(hwNum)}%`;
+  let hwBg = [241,244,248], hwFg = [140,152,170];
+  if (hwNum !== null){
+    if (hwNum >= 80){ hwBg = NV.GOOD_BG; hwFg = NV.GOOD_TX; }
+    else if (hwNum >= 60){ hwBg = NV.MID_BG; hwFg = NV.MID_TX; }
+    else { hwBg = NV.BAD_BG; hwFg = NV.BAD_TX; }
+  }
+  const chipW = Math.max(58, tw(hwTxt, fChip) + 26);
+  T(inX0, lY + 17, '과제율', fK, NV.BODY, 'la');
+  R(inX0 + 76, lY, inX0 + 76 + chipW, lY + 32, 9, {fill:hwBg});
+  T(inX0 + 76 + chipW/2, lY + 17, hwTxt, fChip, hwFg, 'mm');
+  lY += 32 + 12;
+
+  /* 오답완료 — 완료 파랑 · 미완료 빨강 */
+  const wd = String(d.wrongDone || '완료');
+  const wdCol = wd === '완료' ? NV.DONE : (wd === '미완료' ? NV.UNDONE : NV.WARN_TX);
+  T(inX0, lY + 16, '오답완료', fK, NV.BODY, 'la');
+  T(inX0 + 76, lY + 16, wd, fV, wdCol, 'la');
+  lY += 24;
+  const leftBottom = lY;
+
+  /* 오늘의 숙제 — 1, 2, 3 … 번호로 차례로 줄바꿈 */
+  let rY = splitTop + 18;
+  T(rightX, rY + 14, '오늘의 숙제', fBlk, NV.BLK, 'la');
+  rY += 20 + 12;
+  const hwItems = (d.homework || []).filter(h => String(h[0] || '').trim() || String(h[1] || '').trim());
+  if (!hwItems.length){
+    T(rightX, rY + 16, '숙제 없음', fHw, NV.FAINT, 'la');
+    rY += 26;
+  } else {
+    hwItems.slice(0, 6).forEach((h, i) => {
+      const label = String(h[0] || '').trim(), range = String(h[1] || '').trim();
+      const avail = rightW - 34;
+      const lines = wrap([label, range].filter(Boolean).join(' '), fHw, avail);
+      const rowH = Math.max(23, lines.length * 27);
+      const cy = rY + 11;
+      CIR(rightX + 11.5, cy, 11.5, {fill:[238,243,250]});
+      T(rightX + 11.5, cy + 1, String(i + 1), fHwN, [36,68,110], 'mm');
+      lines.forEach((ln, li) => {
+        if (li === 0 && label && ln.indexOf(label) === 0){
+          T(rightX + 34, rY + li * 27 + 21, label, fHwB, NV.NAVY, 'la');
+          const rest = ln.slice(label.length).trimStart();
+          if (rest) T(rightX + 34 + tw(label, fHwB) + 7, rY + 21, rest, fHw, NV.BODY, 'la');
+        } else {
+          T(rightX + 34, rY + li * 27 + 21, ln, fHw, NV.BODY, 'la');
+        }
+      });
+      rY += rowH + 9;
+    });
+  }
+  const rightBottom = rY;
+  const splitBottom = Math.max(leftBottom, rightBottom);
+  L(inX0 + leftW, splitTop + 18, inX0 + leftW, splitBottom - 2, NV.SOFT_LINE, 1);
+
+  /* 단원평가 예고 — 값이 있으면 표시, 비면 깔끔히 숨김 */
+  const preTxt = String(d.next || '').trim();
+  let preH = 0;
+  if (preTxt){
+    const lbl = '단원평가 예고';
+    const lblW = tw(lbl, fPreLb);
+    const avail = inW - 32 - 20 - lblW - 14;
+    const preLines = wrap(preTxt, fPreV, avail);
+    preH = Math.max(44, preLines.length * 26 + 18);
+    const top = splitBottom + 18;
+    R(inX0, top, inX1, top + preH, 11, {fill:NV.NOTICE_BG});
+    R(inX0 + 16, top + (preH - 20)/2, inX0 + 20, top + (preH + 20)/2, 2, {fill:NV.ORANGE});
+    T(inX0 + 32, top + preH/2 + 1, lbl, fPreLb, NV.BLK, 'lm');
+    const tx = inX0 + 32 + lblW + 14;
+    preLines.forEach((ln, i) => {
+      const base = top + preH/2 - (preLines.length - 1) * 13 + i * 26 + 1;
+      T(tx, base, ln, fPreV, NV.NAVY, 'lm');
+    });
+  }
+  const cardBottom = splitBottom + (preTxt ? 18 + preH : 0) + padTop;
+
+  /* 카드 배경은 내용 뒤에 깔리도록 맨 앞에 끼워 넣는다 */
+  ops.splice(cardMark, 0, ['r', [x0, cardTop, x1, cardBottom, 18, {fill:NV.WHITE, outline:NV.LINE, width:1}]]);
+
+  /* ── 4) 단원평가 성적 추이 ─────────────────── */
+  y = cardBottom + 30;
+  T(x0, y + 26, '단원평가 성적 추이', fH2, NV.NAVY, 'la');
+  const units = d.chartUnits || (d.test && d.test.units) || [];
+  const M = nvMajors(units);
+  let legX = x1;
+  [...M.list].reverse().forEach(m => {
+    const w = 10 + 5 + tw(m.name, fLegend);
+    legX -= w;
+    R(legX, y + 16, legX + 10, y + 26, 2.5, {fill:m.color});
+    T(legX + 15, y + 27, m.name, fLegend, [93,108,130], 'la');
+    legX -= 11;
+  });
+  y += 34 + 12;
+
+  /* 요약 4칸 + 그래프 카드 = 한 덩어리 흰 카드 */
+  const sumTop = y, sumH = 87, sumBottom = sumTop + sumH;
+  const chartTop = sumBottom;
+  const chartBottom = chartTop + 10 + NV_CHART_H + 18 + 12;
+  const blockMark = ops.length;
+  R(x0, sumTop, x1, chartBottom, 18, {fill:NV.WHITE, outline:NV.LINE, width:1});
+  const w1 = iw * 1.55 / 4.55, wRest = iw * 1 / 4.55;
+  const cellXs = [x0, x0 + w1, x0 + w1 + wRest, x0 + w1 + wRest * 2];
+  cellXs.slice(1).forEach(cx => L(cx, sumTop + 16, cx, sumBottom - 16, NV.SOFT_LINE, 1));
+  const test = d.test;
+  const vals = [
+    ['단원명', test ? String(test.unit || '') : '—'],
+    ['내 점수', test && test.mine != null ? String(round1(test.mine)) : '—'],
+    ['반 평균', test && test.avg != null && test.avg !== '' ? String(round1(test.avg)) : '—'],
+    ['최고점', test && test.top != null && test.top !== '' ? String(round1(test.top)) : '—']
+  ];
+  vals.forEach(([k, v], i) => {
+    const cx = cellXs[i] + 22;
+    const avail = (i === 0 ? w1 : wRest) - 44;
+    T(cx, sumTop + 33, k, fSumK, NV.MUTED, 'la');
+    if (i === 0){
+      const fUnit = fit(v, '800', 20, avail, 12);
+      T(cx, sumTop + 66, v, fUnit, NV.INK, 'la');
+    } else {
+      T(cx, sumTop + 66, v, fSumV, NV.INK, 'la');
+      if (v !== '—') T(cx + tw(v, fSumV) + 2, sumTop + 66, '점', fSumU, [84,100,124], 'la');
+    }
+  });
+
+  drawNavyChart(ops, d, x0 + 14, chartTop + 10);
+  T(x0 + 20, chartTop + 10 + NV_CHART_H + 18, '· 막대 색은 대단원, 주황 점은 같은 회차 반 평균입니다.', fFoot, NV.MUTED, 'la');
+  ops.splice(blockMark, 0, ['r', [x0, sumTop, x1, chartBottom, 18, {fill:NV.WHITE, outline:NV.LINE, width:1}]]);
+  y = chartBottom;
+
+  /* ── 5) 클리닉 (값이 있을 때만) ─────────────── */
+  const clinicTxt = String(d.clinic || '').trim();
+  if (clinicTxt){
+    y += 30;
+    T(x0, y + 26, '클리닉', fH2, NV.NAVY, 'la');
+    y += 34 + 12;
+    const lbl = '클리닉 일시', lblW = tw(lbl, fClLb);
+    const avail = iw - 32 - 4 - 14 - lblW - 14;
+    const lines = wrap(clinicTxt, fClV, avail);
+    const h = Math.max(58, lines.length * 30 + 28);
+    R(x0, y, x1, y + h, 15, {fill:NV.ORG_BG, outline:NV.ORG_EDGE, width:1});
+    R(x0 + 22, y + (h - 24)/2, x0 + 26, y + (h + 24)/2, 2, {fill:NV.ORANGE});
+    T(x0 + 38, y + h/2 + 1, lbl, fClLb, [138,106,79], 'lm');
+    lines.forEach((ln, i) => {
+      const base = y + h/2 - (lines.length - 1) * 15 + i * 30 + 1;
+      T(x0 + 38 + lblW + 14, base, ln, fClV, NV.ORG_TX, 'lm');
+    });
+    y += h;
+  }
+
+  /* ── 6) 피드백 ─────────────────────────────── */
+  const fbTxt = String(d.comment || '').trim();
+  y += 30;
+  T(x0, y + 26, '피드백', fH2, NV.NAVY, 'la');
+  y += 34 + 12;
+  const fbLines = fbTxt ? wrap(fbTxt, fFb, iw - 60) : [];
+  const fbH = Math.max(72, fbLines.length * 33 + 39);
+  R(x0, y, x1, y + fbH, 16, {fill:NV.WHITE, outline:NV.LINE, width:1});
+  R(x0 + 22, y + 19, x0 + 26, y + fbH - 19, 2, {fill:NV.ORANGE});
+  if (fbLines.length){
+    fbLines.forEach((ln, i) => T(x0 + 44, y + 39 + i * 33, ln, fFb, NV.FBTX, 'la'));
+  } else {
+    T(x0 + 44, y + fbH/2 + 1, '관리 피드백을 입력하면 여기에 나옵니다.', fFb, NV.FAINT, 'lm');
+  }
+  y += fbH;
+
+  /* ── 7) 반 공지사항 (있을 때만 · 기존 기능 유지) ── */
+  const ntf = String(d.notice || '').trim();
+  if (ntf){
+    y += 30;
+    T(x0, y + 26, '반 공지사항', fH2, NV.NAVY, 'la');
+    y += 34 + 12;
+    const lines = wrap(ntf, fPreV, iw - 64);
+    const h = Math.max(52, lines.length * 26 + 24);
+    R(x0, y, x1, y + h, 13, {fill:NV.WHITE, outline:NV.LINE, width:1});
+    R(x0 + 18, y + (h - 20)/2, x0 + 22, y + (h + 20)/2, 2, {fill:NV.ORANGE});
+    lines.forEach((ln, i) => {
+      const base = y + h/2 - (lines.length - 1) * 13 + i * 26 + 1;
+      T(x0 + 32, base, ln, fPreV, NV.TCH, 'lm');
+    });
+    y += h;
+  }
+
+  /* ── 8) 푸터 ─────────────────────────────── */
+  y += 26;
+  HL(x0, x1, y, [232,237,245], 1);
+  T(x0, y + 28, '반포파인만 의치대관', fNavFoot, NV.FOOT, 'la');
+  T(x1, y + 28, String(d.class_badge || ''), fNavFoot, NV.FOOT, 'ra');
+  const H = Math.round(y + 28 + 30);
+
+  /* ── 그리기 ─────────────────────────────── */
+  const sh = new Sheet(cW, H, 2, NV.BG);
+  ops.forEach(op => {
+    const a = op[1];
+    switch (op[0]){
+      case 'r': sh.r(...a); break;
+      case 'l': sh.line(...a); break;
+      case 'hl': sh.hline(...a); break;
+      case 'e': sh.ellipse(...a); break;
+      case 't': sh.t(...a); break;
+      case 'dl': {
+        const c = sh.c; c.save();
+        c.setLineDash([a[6], a[7]]);
+        sh.line(a[0], a[1], a[2], a[3], a[4], a[5]);
+        c.restore();
+        break;
+      }
+      case 'pl': {
+        const c = sh.c; c.save();
+        c.beginPath(); c.moveTo(a[0][0][0], a[0][0][1]);
+        a[0].slice(1).forEach(p => c.lineTo(p[0], p[1]));
+        c.strokeStyle = rgb(a[1]); c.lineWidth = a[2];
+        c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke();
+        c.restore();
+        break;
+      }
+    }
+  });
+  sh.flush();
+  sh.meta = {mode:'navy', H};
+  return sh;
+}
+
+
 function buildDaily(d){
-  return d.test ? buildDailyFull(d) : buildDailyCompactV(d);
+  /* v4.0 — 테스트 유무와 관계없이 남색 세로형(1080×내용 길이) 한 가지 모양 */
+  return buildDailyNavy(d);
 }
 
 /* =========================================================================
@@ -2172,7 +2634,7 @@ function baseClass(tab, teacher){
     badge: CLASS_NAME[tab] || tab, days: info.days || '', date: todayStr(),
     courseId, course: info.course || '공통수학1',
     major: u1.major, minor: u1.minor, page: '',
-    notice: '',
+    notice: '', clinic: '',
     hw: [{n:'',v:''}],
     hasTest: false, testUnit: u1.minor, testIdx: 0, testAvg: '', testTop: '',
     auto: {avg:true, top:true},
@@ -2190,7 +2652,7 @@ function baseClass(tab, teacher){
 
 function sampleStudent(name, o = {}){
   return Object.assign({
-    name, note:'가상 예시', attend:'출석', hw:95, wrongDone:'완료', wrong:'', score:'', comment:'',
+    name, note:'가상 예시', attend:'출석', hw:95, wrongDone:'완료', wrong:'', score:'', comment:'', clinic:'',
     uScores:[], wscores:{}, wcomment:'전반적인 중등 개념 이해도가 양호합니다. 이번 주 오답 단원만 가볍게 복습해 주시면 좋겠습니다.'
   }, o);
 }
@@ -2309,6 +2771,11 @@ function migrateState(saved){
     if (typeof c.nextNote !== 'string') c.nextNote = c.nextNote ? String(c.nextNote) : '';
     /* v3.9 반별 공통 공지사항 — 저장값에 없던 반은 빈 문자열로 둔다(비면 리포트에 안 나온다). */
     if (typeof c.notice !== 'string') c.notice = (c.notice == null) ? '' : String(c.notice);
+    /* v4.0 클리닉 — 반 공통 한 칸 + 학생별 덮어쓰기 한 칸(둘 다 없으면 undefined → '') */
+    if (typeof c.clinic !== 'string') c.clinic = (c.clinic == null) ? '' : String(c.clinic);
+    (c.students || []).forEach(st => {
+      if (st && typeof st.clinic !== 'string') st.clinic = (st.clinic == null) ? '' : String(st.clinic);
+    });
     /* v3.13 — 공통 숙제는 ＋/− 로 늘리고 줄이는 배열. 예전 저장값이 없거나 비었으면 한 줄만 깔아 둔다. */
     if (!Array.isArray(c.hw) || !c.hw.length) c.hw = [{n:'', v:''}];
     if (c.hw.length > HW_MAX) c.hw = c.hw.slice(0, HW_MAX);
@@ -2462,6 +2929,7 @@ function dailyData(c, s){
   /* 과정 단원 목록 전체를 그래프 눈금으로 쓴다 (오늘 이전=지난 회차, 오늘=강조, 이후=예정) */
   const chart = units.map((u, i) => ({
     name: u.minor,
+    majorName: u.major,
     mine: (i === ti) ? sc : numOrNull(uScores[i]),
     avg: round1Or(numOrNull(uAvg[i])),
     state: (ti !== null && i > ti) ? 'future' : (i === ti ? 'today' : 'past')
@@ -2480,7 +2948,11 @@ function dailyData(c, s){
     course:c.course, date:c.date, class_badge:c.badge,
     student:{name:s.name || '이름 없음', suffix:'학생'},
     teacher:(c.teacher || '').trim(),
-    progress:{major:c.major, minor:c.minor, page:c.page},
+    progress:{course:c.course, major:c.major, minor:c.minor, page:c.page},
+    hw: (s.hw === '' || s.hw == null) ? '' : s.hw,
+    wrongDone: s.wrongDone || '완료',
+    /* 클리닉 — 이 학생 칸이 있으면 그 값, 없으면 반 공통 값. 둘 다 비면 카드에서 섹션을 숨긴다. */
+    clinic: String((s.clinic || '') || (c.clinic || '')).trim(),
     metrics:[['출결', s.attend || '출석', null],
              ['과제율', (s.hw === '' || s.hw == null) ? '—' : `${s.hw}%`, null],
              ['오답완료여부', s.wrongDone || '완료', (s.wrongDone || '완료') === '완료' ? 'check' : null]],
@@ -2488,6 +2960,7 @@ function dailyData(c, s){
     wrong_answers: '',            // v3.13 — 개별 오답번호 입력칸을 없앴다. 옛 저장값(s.wrong)이 이미지에 뜨지 않게 항상 비운다.
     notice: c.notice || '',
     test,
+    chartUnits: chart,
     next: nextLine(c),
     comment: s.comment || '',
     footer:'fineman · 겨울학기 일일문자'
@@ -2559,8 +3032,7 @@ function renderPreview(){
   const mode = document.getElementById('pillMode');
   const who = document.getElementById('pillWho');
   if (state.tab === 'daily'){
-    const isFull = sheet.meta.mode === 'full';
-    mode.textContent = isFull ? '테스트 있는 날 · 2단' : '테스트 없는 날 · 세로 1단';
+    mode.textContent = '일일문자 · 남색 세로형';
     mode.className = 'pill burg';
     size.textContent = `${sheet.W} × ${sheet.meta.H}`;
   } else {
@@ -2622,7 +3094,7 @@ function renderPanel(){
 
 function jumpBar(kind){
   const items = kind === 'daily'
-    ? [['sec1','① 진도·숙제'],['sec2','② 테스트·예고'],['sec2b','📢 반 공지'],['sec3','③ 학생별 기록', 1],['sec4','④ 누적 성취도']]
+    ? [['sec1','① 진도·숙제·클리닉'],['sec2','② 단원평가·예고'],['sec2b','📢 반 공지'],['sec3','③ 학생별 기록', 1],['sec4','④ 누적 성취도']]
     : [['sec1','① 이번 주 시험'],['sec2','② 주차별 점수'],['sec3','③ 학생별 기록', 1]];
   return `<div class="jump">${items.map(([id, label, key]) =>
     `<button data-jump="${id}"${key ? ' class="key"' : ''}>${label}</button>`).join('')}</div>`;
@@ -2682,7 +3154,10 @@ function dailyPanelHTML(){
   /* 표 바로 아래 — 선택한 학생의 관리 코멘트 (v3.13: 개별 오답번호 칸 삭제) */
   const stuPane = s ? `
     <div class="sub">선택한 학생 · <b id="stuPaneName">${esc(s.name || '이름 없음')}</b><span id="stuPaneSchool" style="color:var(--faint)">${s.school ? ` · ${esc(s.school)}` : ''}</span></div>
-    <label class="f"><span>관리 코멘트</span>
+    <label class="f"><span>클리닉 일시 / 내용 (이 학생만 다르면 · 비우면 반 공통)</span>
+      <input type="text" data-k="s:clinic" value="${esc(s.clinic || '')}" placeholder="예: 12/20(토) 14:00">
+    </label>
+    <label class="f"><span>관리 피드백 (관리 코멘트)</span>
       <textarea id="stuComment" data-k="s:comment" rows="3" placeholder="예: 계산 실수 1문항만 보완하면 좋아요">${esc(s.comment)}</textarea>
     </label>
     ${polishBar('comment', '관리 코멘트')}
@@ -2723,7 +3198,7 @@ function dailyPanelHTML(){
   <div class="grp first"><span>📌</span>반 공통<em>수업마다 1번만 입력</em></div>
 
   <section class="card" id="sec1">
-    <h3><span class="n">1</span>오늘의 진도 · 공통 숙제</h3>
+    <h3><span class="n">1</span>오늘의 진도 · 공통 숙제 · 클리닉</h3>
     <div class="row2">
       <label class="f"><span>과정 (단원 목록 · 그래프 눈금)</span>${courseSel}</label>
       ${field('date', '날짜', c.date, {type:'date'})}
@@ -2755,6 +3230,7 @@ function dailyPanelHTML(){
       ${field('minor', '소단원 (직접 수정)', c.minor)}
     </div>
     ${field('page', '문제 번호 / 페이지', c.page)}
+    ${field('clinic', '클리닉 일시 / 내용 (이 반 공통)', c.clinic, {ph:'예: 12/20(토) 14:00 · 비우면 리포트에서 빠져요'})}
     <p class="hint">왼쪽 드롭다운에서 고르면 오른쪽 칸에 바로 들어가고, 거기서 더 고쳐 쓸 수 있어요. 과정을 바꾸면 그래프 가로 눈금도 그 과정의 단원 수에 맞춰요. <b>반명</b>은 시트 <b>B4</b>와 주간 리포트에 들어가요.</p>
     <div class="sub hwsub"><span>공통 숙제</span><i class="sline"></i>
       <button type="button" class="hwbtn add" id="addHw" title="공통 숙제 줄 추가 (최대 ${HW_MAX}줄)" aria-label="공통 숙제 줄 추가"${c.hw.length >= HW_MAX ? ' disabled' : ''}>＋ 추가</button>
@@ -2769,8 +3245,8 @@ function dailyPanelHTML(){
   </section>
 
   <section class="card" id="sec2">
-    <h3><span class="n">2</span>오늘 단원테스트 · 다음 시험 예고</h3>
-    <label class="switch"><input type="checkbox" data-k="hasTest"${c.hasTest ? ' checked' : ''}> 오늘 단원테스트를 봤어요</label>
+    <h3><span class="n">2</span>오늘 단원평가 · 단원평가 예고</h3>
+    <label class="switch"><input type="checkbox" data-k="hasTest"${c.hasTest ? ' checked' : ''}> 오늘 단원평가를 봤어요</label>
     <div id="testFields" style="${c.hasTest ? '' : 'display:none'}">
       <div class="row2">
         <label class="f"><span>단원명 (드롭다운)</span>${testSel}</label>
@@ -2783,15 +3259,15 @@ function dailyPanelHTML(){
       <p class="hint">지금 이 반 점수 있는 학생 <b class="autocnt" data-autocnt>${autoR.n ? `${autoR.n}명` : '아직 없음'}</b> 기준으로 계산해요 — 결석·미응시·빈칸은 빼고, 0점은 넣어요. [직접 수정]을 누르면 그 칸만 손으로 고칠 수 있어요.</p>
       <div class="go3">👉 학생별 점수는 아래 <b>③ 학생별 기록</b> 표에서 입력하세요. 표에 넣으면 이 <b>AUTO 반평균·최고점</b>이 바로 바뀌어요.</div>
     </div>
-    <p class="hint">끄면 <b>세로 1단 컴팩트(폭 960px, 내용 길이에 맞춤)</b>로 바뀌어 카톡에서도 글씨가 크게 보여요.</p>
+    <p class="hint">끄면 요약 4칸이 <b>—</b>로 나오고 그래프는 모두 <b>예정</b>으로 그려져요. 카드 모양은 남색 세로형 그대로예요.</p>
     <div class="divider"></div>
-    <label class="switch"><input type="checkbox" data-k="nextOn"${c.nextOn ? ' checked' : ''}> 다음 시간 단원테스트 예고</label>
+    <label class="switch"><input type="checkbox" data-k="nextOn"${c.nextOn ? ' checked' : ''}> 단원평가 예고 (오늘 수업 카드 맨 아래)</label>
     <div id="nextFields" style="${c.nextOn ? '' : 'display:none'}">
       <label class="f"><span>단원 (드롭다운)</span>${nextSel}</label>
       ${field('nextNote', '예고 문구 (직접 수정)', c.nextNote, {ph:'예: 2. 나머지 정리와 인수분해 단원테스트 예정'})}
-      <p class="hint">문구를 비우면 고른 단원으로 <b>“2. 나머지 정리와 인수분해 단원테스트 예정”</b>처럼 자동으로 만들어요. 오늘 시험을 안 본 날에도 따로 켤 수 있어요.</p>
-      <p class="hint">리포트에서는 <b>② 다음 시간 숙제 카드 맨 아래</b>에 <b>📌 다음 시간 예고</b> 한 줄로 나와요.</p>
-      ${nextText(c) ? `<div class="nextbadge" data-nextchip><b>📌 다음 시간 예고</b><span>· ${esc(nextText(c))}</span></div>` : '<div class="nextbadge" data-nextchip style="display:none"><b>📌 다음 시간 예고</b><span></span></div>'}
+      <p class="hint">문구를 비우면 고른 단원으로 <b>“2. 나머지 정리와 인수분해 단원평가 예정”</b>처럼 자동으로 만들어요. 오늘 평가를 안 본 날에도 따로 켤 수 있어요.</p>
+      <p class="hint">리포트에서는 <b>오늘 수업 카드 맨 아래 ‘단원평가 예고’</b> 한 줄로 나오고, 끄면 그 줄이 깔끔히 사라져요.</p>
+      ${nextText(c) ? `<div class="nextbadge" data-nextchip><b>단원평가 예고</b><span>· ${esc(nextText(c))}</span></div>` : '<div class="nextbadge" data-nextchip style="display:none"><b>단원평가 예고</b><span></span></div>'}
     </div>
   </section>
 
@@ -2813,7 +3289,7 @@ function dailyPanelHTML(){
       <div class="shead"><span>학생</span><span>출결</span><span>과제율</span><span>오답</span><span class="scol">오늘 점수</span></div>
       ${stuRows}
     </div>
-    <p class="hint">행을 누르거나 위 칩을 누르면 그 학생으로 바뀌고, 표 아래 칸에서 <b>관리 코멘트</b>를 써요. 점수를 넣으면 <b>② AUTO</b>와 <b>④ 누적</b>이 같이 바뀌고, 테스트를 끄면 <b>오늘 점수</b> 열이 잠겨요.</p>` : '<p class="hint">아래 <b>＋ 학생 추가</b>로 명단을 만들면 표와 미리보기가 나타나요.</p>'}
+    <p class="hint">행을 누르거나 위 칩을 누르면 그 학생으로 바뀌고, 표 아래 칸에서 <b>클리닉</b>과 <b>관리 피드백</b>을 써요. 점수를 넣으면 <b>② AUTO</b>와 <b>④ 누적</b>이 같이 바뀌고, 평가를 끄면 <b>오늘 점수</b> 열이 잠겨요.</p>` : '<p class="hint">아래 <b>＋ 학생 추가</b>로 명단을 만들면 표와 미리보기가 나타나요.</p>'}
     <div class="row2" style="margin:6px 0 2px">
       <button class="btn sm" id="addStudent">＋ 학생 추가</button>
       <button class="btn sm" id="delStudent" ${s ? '' : 'disabled'}>선택 학생 삭제</button>
@@ -3010,6 +3486,9 @@ function selectStudent(i, opts = {}){
   if (sch) sch.textContent = s.school ? ` · ${s.school}` : '';
   const cm = document.getElementById('stuComment');
   if (cm && document.activeElement !== cm) cm.value = s.comment || '';
+  /* v4.0 — 선택한 학생의 클리닉 칸도 함께 바꾼다(학생별 덮어쓰기) */
+  const cl = document.querySelector('[data-k="s:clinic"]');
+  if (cl && document.activeElement !== cl) cl.value = s.clinic || '';
   const del = document.getElementById('delStudent');
   if (del) del.disabled = false;
   refreshStudentSelect();
@@ -3536,7 +4015,7 @@ function undoPolish(field){
 }
 
 /* ── PNG · ZIP ──────────────────────────────── */
-const EXPORT_W = 1600;
+const EXPORT_W = 1080;   /* v4.0 — 일일문자도 1080 세로형 */
 const safe = s => String(s || '').replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, '');
 
 function fileBase(kind, c, s){
@@ -3567,7 +4046,7 @@ document.getElementById('btnPng').addEventListener('click', async () => {
   toast('PNG 만드는 중…');
   const blob = await pngBlobOf(c, s);
   downloadBlob(blob, fileBase(state.tab, c, s) + '.png');
-  toast(`${s.name || '학생'} PNG 저장 완료 · ${state.tab === 'daily' ? '1600px' : '1080px'}`, 'ok');
+  toast(`${s.name || '학생'} PNG 저장 완료 · ${state.tab === 'daily' ? '1080px 세로형' : '1080px'}`, 'ok');
 });
 
 /* ZIP (store) */
