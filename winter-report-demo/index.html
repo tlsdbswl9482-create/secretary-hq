@@ -2553,7 +2553,7 @@ function nextText(c){
   const note = (c.nextNote || '').trim();
   if (note) return note;
   const u = (c.nextUnit || '').trim();
-  return u ? `${u} 단원테스트 예정` : '';
+  return u ? `${u} 단원평가 예정` : '';
 }
 function nextLine(c){
   ensureNext(c);
@@ -2961,7 +2961,13 @@ function dailyData(c, s){
     notice: c.notice || '',
     test,
     chartUnits: chart,
-    next: nextLine(c),
+    /* v4.0 — 카드의 '단원평가 예고' 줄은 제목이 이미 역할을 하므로 단원명만(직접 쓴 문구가 있으면 그 문구). */
+    next: (() => {
+      ensureNext(c);
+      if (!c.nextOn) return '';
+      const note = (c.nextNote || '').trim();
+      return note || (c.nextUnit || '').trim();
+    })(),
     comment: s.comment || '',
     footer:'fineman · 겨울학기 일일문자'
   };
