@@ -2865,10 +2865,8 @@ function migrateState(saved){
     if (typeof c.nextNote !== 'string') c.nextNote = c.nextNote ? String(c.nextNote) : '';
     /* v3.9 반별 공통 공지사항 — 저장값에 없던 반은 빈 문자열로 둔다(비면 리포트에 안 나온다). */
     if (typeof c.notice !== 'string') c.notice = (c.notice == null) ? '' : String(c.notice);
-    /* v4.0 클리닉 — 반 공통 한 칸 + 학생별 덮어쓰기 한 칸(둘 다 없으면 undefined → '') */
-    if (typeof c.clinic !== 'string') c.clinic = (c.clinic == null) ? '' : String(c.clinic);
-    /* v4.2 — 그 한 칸을 날짜·시간·강의실 세 칸으로 옮긴다 */
-    migrateClinic3(c);
+    /* v4.7 — 클리닉은 ③ 학생별 기록에만 있다. 반 공통(c.clinic)은 더 읽지 않는다.
+       예전 localStorage 에 남은 c.clinic 문자열은 지우지 않고 그대로 두되, 카드·payload 어디에도 쓰지 않는다. */
     (c.students || []).forEach(st => {
       if (st && typeof st.clinic !== 'string') st.clinic = (st.clinic == null) ? '' : String(st.clinic);
       if (st) migrateClinic3(st);
@@ -3091,9 +3089,9 @@ function migrateClinic3(h){
   return h;
 }
 
-/* 입력 패널용 — 반 공통(prefix '')·학생별(prefix 's:') 같은 모양 */
-function clinicFields(prefix, hint, h){
-  const p = prefix || '';
+/* v4.7 — ③ 학생별 기록에만 있는 클리닉 3칸. prefix 는 늘 's:' 하나뿐이다. */
+function clinicFields(hint, h){
+  const p = 's:';
   const prev = clinicCompose(h);
   const ap = h.clinicTimeAP === 'am' ? 'am' : 'pm';
   return `<div class="clinicwrap" data-clinicbox="${p}">
@@ -3186,11 +3184,9 @@ function dailyData(c, s){
     top: round1Or(numOrNull(c.testTop)),
     units: chart
   } : null;
-  /* v4.2 — 카드 클리닉 문구와 라벨. 이 학생 값이 있으면 그 학생, 없으면 반 공통을 쓴다. */
-  const clinicSrc = (s.clinic || '').trim() ? s : c;
-  const clinicTxt = String((s.clinic || '') || (c.clinic || '')).trim();
-  const clinicLabel = (clinicSrc.clinicDate || clinicSrc.clinicTimeH || clinicSrc.clinicTimeM)
-    ? '클리닉 일시' : '클리닉';
+  /* v4.7 — 카드 클리닉은 이 학생 값(s.clinic)만 쓴다. 반 공통 fallback 은 없다. */
+  const clinicTxt = String(s.clinic || '').trim();
+  const clinicLabel = (s.clinicDate || s.clinicTimeH || s.clinicTimeM) ? '클리닉 일시' : '클리닉';
   return {
     eyebrow:'겨울학기 일일문자', title:'겨울학기 수업 리포트',
     course:c.course, date:c.date, class_badge:c.badge,
@@ -3199,8 +3195,8 @@ function dailyData(c, s){
     progress:{course:c.course, major:c.major, minor:c.minor, page:c.page},
     hw: (s.hw === '' || s.hw == null) ? '' : s.hw,
     wrongDone: s.wrongDone || '완료',
-    /* 클리닉 — 이 학생 칸이 있으면 그 값, 없으면 반 공통 값. 둘 다 비면 카드에서 섹션을 숨긴다.
-       v4.2 — 날짜·시간 없이 강의실만 적었으면 라벨을 '클리닉 일시' 대신 '클리닉'으로. */
+    /* 클리닉 — 이 학생 칸(s.clinic)만. 비면 카드에서 섹션을 숨긴다.
+       날짜·시간 없이 강의실만 적었으면 라벨을 '클리닉 일시' 대신 '클리닉'으로. */
     clinic: clinicTxt,
     clinicLabel,
     metrics:[['출결', s.attend || '출석', null],
@@ -3346,7 +3342,7 @@ function renderPanel(){
 
 function jumpBar(kind){
   const items = kind === 'daily'
-    ? [['sec1','① 진도·숙제·클리닉'],['sec2','② 단원평가·예고'],['sec2b','📢 반 공지'],['sec3','③ 학생별 기록', 1],['sec4','④ 누적 성취도']]
+    ? [['sec1','① 진도·숙제'],['sec2','② 단원평가·예고'],['sec2b','📢 반 공지'],['sec3','③ 학생별 기록', 1],['sec4','④ 누적 성취도']]
     : [['sec1','① 이번 주 시험'],['sec2','② 주차별 점수'],['sec3','③ 학생별 기록', 1]];
   return `<div class="jump">${items.map(([id, label, key]) =>
     `<button data-jump="${id}"${key ? ' class="key"' : ''}>${label}</button>`).join('')}</div>`;
@@ -3406,7 +3402,7 @@ function dailyPanelHTML(){
   /* 표 바로 아래 — 선택한 학생의 관리 코멘트 (v3.13: 개별 오답번호 칸 삭제) */
   const stuPane = s ? `
     <div class="sub">선택한 학생 · <b id="stuPaneName">${esc(s.name || '이름 없음')}</b><span id="stuPaneSchool" style="color:var(--faint)">${s.school ? ` · ${esc(s.school)}` : ''}</span></div>
-    ${clinicFields('s:', '이 학생만 다르면 · 비우면 반 공통', s)}
+    ${clinicFields('이 학생에게만 나가요 · 비우면 리포트에서 빠져요', s)}
     <label class="f"><span>관리 피드백 (관리 코멘트)</span>
       <textarea id="stuComment" data-k="s:comment" rows="3" placeholder="예: 계산 실수 1문항만 보완하면 좋아요">${esc(s.comment)}</textarea>
     </label>
@@ -3448,7 +3444,7 @@ function dailyPanelHTML(){
   <div class="grp first"><span>📌</span>반 공통<em>수업마다 1번만 입력</em></div>
 
   <section class="card" id="sec1">
-    <h3><span class="n">1</span>오늘의 진도 · 공통 숙제 · 클리닉</h3>
+    <h3><span class="n">1</span>오늘의 진도 · 공통 숙제</h3>
     <div class="row2">
       <label class="f"><span>과정 (단원 목록 · 그래프 눈금)</span>${courseSel}</label>
       ${field('date', '날짜', c.date, {type:'date'})}
@@ -3480,7 +3476,6 @@ function dailyPanelHTML(){
       ${field('minor', '소단원 (직접 수정)', c.minor)}
     </div>
     ${field('page', '문제 번호 / 페이지', c.page)}
-    ${clinicFields('', '이 반 공통 · 비우면 리포트에서 빠져요', c)}
     <p class="hint">왼쪽 드롭다운에서 고르면 오른쪽 칸에 바로 들어가고, 거기서 더 고쳐 쓸 수 있어요. 과정을 바꾸면 그래프 가로 눈금도 그 과정의 단원 수에 맞춰요. <b>반명</b>은 시트 <b>B4</b>와 주간 리포트에 들어가요.</p>
     <div class="sub hwsub"><span>공통 숙제</span><i class="sline"></i>
       <button type="button" class="hwbtn add" id="addHw" title="공통 숙제 줄 추가 (최대 ${HW_MAX}줄)" aria-label="공통 숙제 줄 추가"${c.hw.length >= HW_MAX ? ' disabled' : ''}>＋ 추가</button>
@@ -3737,7 +3732,7 @@ function selectStudent(i, opts = {}){
   const cm = document.getElementById('stuComment');
   if (cm && document.activeElement !== cm) cm.value = s.comment || '';
   /* v4.2 — 선택한 학생의 클리닉 3칸(달력·00:00·강의실)도 함께 바꾼다(학생별 덮어쓰기) */
-  fillClinicBox('s', s);
+  fillClinicBox(s);
   const del = document.getElementById('delStudent');
   if (del) del.disabled = false;
   refreshStudentSelect();
@@ -3815,23 +3810,22 @@ function applyTestToggle(on){
   });
 }
 
-/* ── v4.2 클리닉 3칸 조작 ─────────────────────── */
-function clinicHolder(scope){ return scope === 's' ? curStu() : cls(); }
-function clinicBoxEl(scope){
-  return document.querySelector(`[data-clinicbox="${scope === 's' ? 's:' : ''}"]`);
-}
-function updateClinicPrev(scope){
-  const h = clinicHolder(scope);
-  const el = document.querySelector(`[data-clinicprev="${scope === 's' ? 's:' : ''}"]`);
-  if (!el) return;
+/* ── v4.7 클리닉 3칸 조작 — ③ 학생별 기록에만 ───────────────
+   반 공통 클리닉 입력칸은 없앴다. 값은 늘 지금 선택한 학생(s.clinic*)에 쓴다. */
+function clinicHolder(){ return curStu(); }
+function clinicBoxEl(){ return document.querySelector('[data-clinicbox="s:"]'); }
+function updateClinicPrev(){
+  const h = clinicHolder();
+  const el = document.querySelector('[data-clinicprev="s:"]');
+  if (!el || !h) return;
   const v = clinicCompose(h);
   el.classList.toggle('on', !!v);
   el.innerHTML = v ? `카드에 <b>${esc(v)}</b> 나가요` : '비우면 리포트에서 클리닉 칸이 빠져요';
 }
 /* 오전/오후 세그먼트의 켜짐 표시를 지금 값에 맞춘다 */
-function syncClinicAPUI(scope){
-  const h = clinicHolder(scope);
-  const box = clinicBoxEl(scope);
+function syncClinicAPUI(){
+  const h = clinicHolder();
+  const box = clinicBoxEl();
   if (!h || !box) return;
   const ap = h.clinicTimeAP === 'am' ? 'am' : 'pm';
   box.querySelectorAll('[data-clinicap]').forEach(b => {
@@ -3841,36 +3835,35 @@ function syncClinicAPUI(scope){
   });
 }
 /* 오전/오후를 누르면 시는 그대로 두고(2 → 오후 2:00 ↔ 오전 2:00) 뜻만 바뀘다 */
-function setClinicAP(scope, ap){
-  const h = clinicHolder(scope);
+function setClinicAP(ap){
+  const h = clinicHolder();
   if (!h || (ap !== 'am' && ap !== 'pm')) return;
   h.clinicTimeAP = ap;
   const n = parseInt(String(h.clinicTimeH || '').replace(/\D/g, ''), 10);
   if (!isNaN(n) && (n > 12 || n === 0)){          /* 혹시 남은 24시간제 값이면 12시간제로 */
     const c = clinicH12(n);
     if (c.h) h.clinicTimeH = c.h;
-    const eh = document.querySelector(`[data-k="${scope === 's' ? 's:' : ''}clinicTimeH"]`);
+    const eh = document.querySelector('[data-k="s:clinicTimeH"]');
     if (eh) eh.value = h.clinicTimeH;
   }
   h.clinic = clinicCompose(h);
-  syncClinicAPUI(scope);
-  persist(); updateClinicPrev(scope); schedulePreview();
+  syncClinicAPUI();
+  persist(); updateClinicPrev(); schedulePreview();
 }
 /* 선택한 학생으로 바뀔 때 세 칸 값을 갱신(입력 중인 칸은 건드리지 않는다) */
-function fillClinicBox(scope, h){
-  const box = clinicBoxEl(scope);
+function fillClinicBox(h){
+  const box = clinicBoxEl();
   if (!box || !h) return;
-  const p = scope === 's' ? 's:' : '';
   [['clinicDate', h.clinicDate], ['clinicTimeH', h.clinicTimeH],
    ['clinicTimeM', h.clinicTimeM], ['clinicRoom', h.clinicRoom]].forEach(([prop, v]) => {
-    const el = box.querySelector(`[data-k="${p}${prop}"]`);
+    const el = box.querySelector(`[data-k="s:${prop}"]`);
     if (el && document.activeElement !== el) el.value = v || '';
   });
-  syncClinicAPUI(scope);
-  updateClinicPrev(scope);
+  syncClinicAPUI();
+  updateClinicPrev();
 }
-function applyClinicInput(key, scope, prop, el, ev){
-  const h = clinicHolder(scope);
+function applyClinicInput(prop, el, ev){
+  const h = clinicHolder();
   if (!h) return;
   let v = String(el.value == null ? '' : el.value);
   if (prop === 'clinicTimeH' || prop === 'clinicTimeM'){
@@ -3887,7 +3880,7 @@ function applyClinicInput(key, scope, prop, el, ev){
     if (h.clinicTimeAP !== 'am' && h.clinicTimeAP !== 'pm') h.clinicTimeAP = 'pm';
     if (el.value !== digits) el.value = digits;
     h[prop] = digits;
-    syncClinicAPUI(scope);
+    syncClinicAPUI();
     /* 시 2자리를 채우면 자동으로 분 칸으로 (지우는 중에는 옮기지 않는다) */
     if (prop === 'clinicTimeH' && digits.length === 2 && document.activeElement === el
         && !(ev && ev.inputType && ev.inputType.indexOf('delete') === 0)){
@@ -3903,16 +3896,15 @@ function applyClinicInput(key, scope, prop, el, ev){
   }
   h.clinic = clinicCompose(h);
   persist();
-  updateClinicPrev(scope);
+  updateClinicPrev();
   schedulePreview();
 }
 /* 시·분 칸을 벗어나면 2자리로 맞춤(9 → 09, 시만 있으면 분 00) */
 function normalizeClinicTime(t){
   const k = t && t.dataset && t.dataset.k;
-  const ck = k && /^(s?:)?clinic(TimeH|TimeM)$/.exec(k);
+  const ck = k && /^s:clinic(TimeH|TimeM)$/.exec(k);
   if (!ck) return;
-  const scope = ck[1] ? 's' : 'c';
-  const h = clinicHolder(scope);
+  const h = clinicHolder();
   if (!h) return;
   let hv = String(h.clinicTimeH || '').replace(/\D/g, '');
   let mv = String(h.clinicTimeM || '').replace(/\D/g, '');
@@ -3932,9 +3924,9 @@ function normalizeClinicTime(t){
     if (eh) eh.value = hv;
     if (em) em.value = mv;
   }
-  syncClinicAPUI(scope);
+  syncClinicAPUI();
   h.clinic = clinicCompose(h);
-  persist(); updateClinicPrev(scope); schedulePreview();
+  persist(); updateClinicPrev(); schedulePreview();
 }
 
 /* ── 패널 이벤트 ─────────────────────────────── */
@@ -3943,9 +3935,9 @@ document.getElementById('panel').addEventListener('input', e => {
   const k = t.dataset.k;
   if (!k) return;
   if (k.startsWith('pick:')) return;         // select 는 change 에서 처리
-  /* v4.2 클리닉 3칸 (반 공통 · 학생별) */
-  const ck = /^(s?:)?clinic(Date|TimeH|TimeM|Room)$/.exec(k);
-  if (ck){ applyClinicInput(k, ck[1] ? 's' : 'c', 'clinic' + ck[2], t, e); return; }
+  /* v4.7 클리닉 3칸 (③ 학생별 기록에만) */
+  const ck = /^s:clinic(Date|TimeH|TimeM|Room)$/.exec(k);
+  if (ck){ applyClinicInput('clinic' + ck[1], t, e); return; }
   const val = t.type === 'checkbox' ? t.checked : t.value;
   if (k.startsWith('stu:')){                  // ③ 표의 행 칸 — 그 행의 학생에 바로 쓴다
     const [idxS, prop] = k.slice(4).split('.');
@@ -4051,7 +4043,7 @@ document.getElementById('panel').addEventListener('focusin', e => {
 /* v4.2 — 시·분 칸을 벗어나면 2자리로 맞춘다 */
 document.getElementById('panel').addEventListener('focusout', e => {
   const k = e.target.dataset && e.target.dataset.k;
-  if (!k || !/^(s?:)?clinic(TimeH|TimeM)$/.test(k)) return;
+  if (!k || !/^s:clinic(TimeH|TimeM)$/.test(k)) return;
   const nt = e.relatedTarget;
   const same = nt && nt.closest && e.target.closest('.timebox') && e.target.closest('.timebox') === nt.closest('.timebox');
   if (same) return;                       // 시 ↔ 분 이동 중이면 그대로(자동 이동 직후 덮어쓰지 않음)
@@ -4063,21 +4055,20 @@ document.getElementById('panel').addEventListener('click', e => {
   const apb = e.target.closest('[data-clinicap]');
   if (apb){
     e.preventDefault();
-    setClinicAP(apb.dataset.clinicap === 's:' ? 's' : 'c', apb.dataset.ap);
+    setClinicAP(apb.dataset.ap);
     return;
   }
   const cc = e.target.closest('[data-clinicclear]');
   if (cc){
     e.preventDefault();
-    const scope = cc.dataset.clinicclear === 's:' ? 's' : 'c';
-    const h = clinicHolder(scope);
+    const h = clinicHolder();
     if (!h) return;
     h.clinicDate = ''; h.clinicTimeH = ''; h.clinicTimeM = ''; h.clinicTimeAP = 'pm'; h.clinicRoom = ''; h.clinic = '';
     const box = cc.closest('.clinicwrap');
     if (box) box.querySelectorAll('input').forEach(i => { i.value = ''; });
-    syncClinicAPUI(scope);
-    persist(); updateClinicPrev(scope); schedulePreview();
-    toast(scope === 's' ? '이 학생 클리닉을 비웠어요' : '클리닉 칸을 비웠어요');
+    syncClinicAPUI();
+    persist(); updateClinicPrev(); schedulePreview();
+    toast('이 학생 클리닉을 비웠어요');
     return;
   }
   if (e.target.closest('#resetLesson')){ e.preventDefault(); resetLesson(); return; }
