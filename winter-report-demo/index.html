@@ -2957,7 +2957,7 @@ function clinicCompose(h){
     .filter(Boolean).join(' ');
   const room = String(h.clinicRoom || '').trim();
   if (base) return room ? `${base} · ${room}` : base;
-  return room ? `강의실 ${room}` : '';
+  return room;          /* 날짜·시간 없이 강의실만(또는 옛 문구)이면 적은 그대로 — 내용을 바꾸지 않는다 */
 }
 /* '12/20(토) 14:00 · 503호' → {date:'2026-12-20', timeH:'14', timeM:'00', room:'503호'}
    날짜·시간을 못 알아보면 남은 글자는 강의실 칸으로 옮긴다(적어 둔 내용을 잃지 않는다). */
