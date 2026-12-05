@@ -69,6 +69,10 @@
 
   /* ── 반 선택 묶음 · 👤 선생님 필터 · ⭐ 즐겨찾기 (v3.11) ── */
   .pickgrp{display:flex; align-items:center; gap:5px; min-width:0}
+  /* v4.8 — 상단 툴바의 네모(select · 버튼) 높이를 한 값으로 (37·39·34px 로 섞여 있던 것) */
+  header.top select{height:38px; padding-top:0; padding-bottom:0}
+  header.top .btn{height:38px; display:inline-flex; align-items:center; justify-content:center}
+  header.top .btn.star{height:38px}
   .pickgrp select{width:auto}
   #tchSel{
     width:118px; padding:8px 6px 8px 8px; font-size:12px; font-weight:700;
@@ -144,11 +148,28 @@
   input[type=text],input[type=date],input[type=number],select,textarea{
     width:100%; padding:7px 9px; border:1px solid var(--edge); border-radius:8px;
     font-size:12.5px; color:var(--ink); background:#FCFDFF; outline:none; transition:.12s;
+    box-sizing:border-box; min-width:0; max-width:100%;
   }
+  /* v4.8 — iOS Safari 의 <input type="date"> 는 네이티브 모양 때문에 최소 너비가 커서
+     ① 과정·날짜 2열에서 카드 밖으로 삐져나오고, ③ 클리닉에서는 시간 박스를 덮었다.
+     모양을 끄고 다른 칸과 똑같은 폭·높이로 맞춘다. */
+  input[type=date]{
+    -webkit-appearance:none; appearance:none; display:block;
+    width:100%; max-width:100%; min-width:0; box-sizing:border-box;
+    height:36px; line-height:1.2; text-align:left;
+  }
+  input[type=date]::-webkit-date-and-time-value{text-align:left; margin:0; min-width:0}
+  input[type=date]::-webkit-calendar-picker-indicator{opacity:.5; margin-left:auto}
   input:focus,select:focus,textarea:focus{border-color:#8FA9C8; background:#fff; box-shadow:0 0 0 3px rgba(16,42,75,.08)}
   textarea{resize:vertical; min-height:54px; line-height:1.5}
-  .row2{display:grid; grid-template-columns:1fr 1fr; gap:8px}
-  .row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px}
+  /* v4.8 — 2·3열 칸은 어떤 내용(날짜 칸 포함)이 와도 칸 밖으로 넘치지 않게 minmax(0,1fr),
+     라벨이 두 줄로 접혀도 입력 박스 아랫선은 같은 줄에 맞춘다(align-items:end). */
+  .row2{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; align-items:end}
+  .row3{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; align-items:end}
+  .row2 > *,.row3 > *{min-width:0}
+  /* v4.8 — 한 줄에 나란히 놓인 칸은 높이를 한 값으로 (select 37px / input 35px 로 2px씩 어긋나던 것) */
+  .row2 .f > input,.row2 .f > select,.row3 .f > input,.row3 .f > select,
+  .row2 .autobox input{height:36px}
   /* v3.13 — 공통 숙제 줄 늘리기/줄이기: 소제목 오른쪽 '＋ 추가' · 줄 오른쪽 '−' */
   .sub.hwsub::after{display:none}
   .sub .sline{flex:1 1 auto; height:1px; background:var(--line)}
@@ -214,6 +235,7 @@
   .togauto.on{color:var(--burg); border-color:#D3E0F0; background:#EEF4FC}
   .autocnt{color:var(--body); font-weight:700}
   .mini{display:grid; grid-template-columns:1fr 58px 46px; gap:6px; align-items:center; margin-bottom:5px; font-size:11px}
+  .mini input, .mini select{height:28px}
   .mini span{color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .mini input{padding:5px 7px; font-size:11.5px}
   details.card > summary{
@@ -263,7 +285,7 @@
   }
   .stutable .srow:hover{background:#F4F8FD}
   .stutable .srow.sel{background:#EEF4FC; border-color:#D6E2F0}
-  .stutable input, .stutable select{padding:4px 4px; font-size:11px}
+  .stutable input, .stutable select{padding:4px 4px; font-size:11px; height:26px}
   .stutable .sname{font-weight:700}
   .stutable select{padding:4px 1px 4px 3px; font-size:10.5px}
   .stutable input[type=number]{-moz-appearance:textfield; appearance:textfield}
@@ -417,16 +439,19 @@
   .clinicclear:hover{color:var(--burg); border-color:#D3E0F0; background:#EEF4FC}
   .clinicclear:active{transform:translateY(1px)}
   /* v4.4 — 시간 칸이 오전/오후 + 시:분 을 한 줄에 담도록 조금 넓힘 */
-  .clinicgrid{display:grid; grid-template-columns:minmax(0,1fr) 138px; gap:6px 8px}
-  .clinicgrid .cf{display:block; min-width:0; margin:0}
+  .clinicgrid{display:grid; grid-template-columns:minmax(0,1fr) 138px; gap:6px 8px; align-items:end}
+  .clinicgrid .cf{display:block; min-width:0; margin:0; overflow:visible}
+  .clinicgrid > *{min-width:0}
   .clinicgrid .cf > span{display:block; font-size:9.5px; color:var(--muted); margin-bottom:3px}
   .clinicgrid .cf.croom{grid-column:1 / -1}
   .clinicgrid input[type=date],.clinicgrid input[type=text]{
-    padding:6px 7px; font-size:11.5px; min-width:0; width:100%;
+    padding:6px 7px; font-size:11.5px; min-width:0; width:100%; max-width:100%;
+    box-sizing:border-box; height:36px;
   }
   .timebox{
-    display:flex; align-items:center; gap:3px;
+    display:flex; align-items:center; gap:3px; min-width:0; box-sizing:border-box;
     border:1px solid var(--edge); border-radius:8px; background:#FCFDFF; padding:0 4px; transition:.12s;
+    height:36px;
   }
   .timebox:focus-within{border-color:#8FA9C8; background:#fff; box-shadow:0 0 0 3px rgba(16,42,75,.08)}
   .timebox input[type=text]{
@@ -452,6 +477,9 @@
   .clinicprev.on{color:#2F5D45}
   .clinicprev b{color:var(--burg); font-weight:700}
   .clinicprev.on b{color:#2F5D45}
+  /* v4.8 — 격자·표 안의 모든 칸이 제 칸 폭을 지키게 (넘침 0) */
+  .clinichead > *,.stutable .shead > *,.stutable .srow > *,
+  .utable .uhead > *,.utable .urow > *,.hwrow > *,.mini > *{min-width:0}
 
   @media (max-width:1180px){
     main{grid-template-columns:360px minmax(0,1fr)}
@@ -469,10 +497,23 @@
     aside.panel{border-right:0; border-top:1px solid var(--edge); height:auto; overflow:visible}
     .actions .btn{padding:8px 11px; font-size:11.5px}
     /* v3.11 — 390px 에서는 선생님 · 반 · ⭐ 를 한 줄 그리드로: 반 이름이 잘리지 않게 폭을 나눠 쓴다 */
-    .pickgrp{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 34px; gap:5px; width:100%}
+    .pickgrp{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 38px; gap:5px; width:100%}
     #tchSel{width:100%; padding:8px 3px 8px 6px; font-size:11.5px}
     #clsSel{width:100%; padding:8px 2px 8px 6px; font-size:11.5px}
-    .btn.star{width:34px; height:34px; padding:0; font-size:15px}
+    .btn.star{width:38px; height:38px; padding:0; font-size:15px}
+  }
+  /* v4.8 — 폰(≤640px)에서는 클리닉 '날짜'·'시간'을 한 줄에 우겨넣지 않고 위아래 1열로.
+     390px 아이폰에서 날짜 칸 위로 시간 칸이 겹쳐 보이던 문제 · 손가락으로 누르기 쉽게 높이도 38px. */
+  @media (max-width:640px){
+    input[type=date],
+    .row2 .f > input,.row2 .f > select,.row3 .f > input,.row3 .f > select,
+    .row2 .autobox input{height:38px}
+    .clinicgrid{grid-template-columns:minmax(0,1fr); gap:7px}
+    .clinicgrid .cf,.clinicgrid .cf.croom{grid-column:1 / -1}
+    .clinicgrid input[type=date],.clinicgrid input[type=text],.timebox{height:38px}
+    .timebox{width:100%; padding:0 6px}
+    .timebox .appm{height:26px}
+    .clinicgrid .cf > span{margin-bottom:4px}
   }
 </style>
 </head>
