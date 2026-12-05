@@ -2107,7 +2107,8 @@ function buildDailyNavy(d){
   R(x0, y, x1, y + fbH, 16, {fill:NV.WHITE, outline:NV.LINE, width:1});
   R(x0 + 22, y + 10, x0 + 26, y + fbH - 10, 2, {fill:NV.ORANGE});   /* v4.9 19 → 10 */
   if (fbLines.length){
-    fbLines.forEach((ln, i) => T(x0 + 44, y + 20 + i * 33, ln, fFb, NV.FBTX, 'la'));   /* v4.9 39 → 20 */
+    /* v4.9 — 박스 안에서 글자 덩어리가 위아래 같은 여백을 갖도록 가운데 맞춤(글자 기준선) */
+    fbLines.forEach((ln, i) => T(x0 + 44, y + fbH/2 - (fbLines.length - 1) * 16.5 + i * 33 + 3, ln, fFb, NV.FBTX, 'la'));
   } else {
     T(x0 + 44, y + fbH/2 + 1, '관리 피드백을 입력하면 여기에 나옵니다.', fFb, NV.FAINT, 'lm');
   }
