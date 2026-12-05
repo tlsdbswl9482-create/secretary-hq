@@ -4608,8 +4608,9 @@ function openPayload(payload, title, lead){
 }
 
 /* Apps Script 로 payload 전송. 성공하면 응답 글자, 실패하면 err.message 에 이유를 담아 던진다.
-   Apps Script 는 오류도 HTTP 200 + {ok:false,error:…} 로 돌려주기 때문에 본문까지 본다. */
-async function postToSheet(payload){
+   Apps Script 는 오류도 HTTP 200 + {ok:false,error:…} 로 돌려주기 때문에 본문까지 본다.
+   opts.judge === false 이면 본문 판정을 하지 않고 글자를 그대로 돌려준다 — 호출부가 ok:false 를 직접 다룰 때. */
+async function postToSheet(payload, opts){
   const res = await fetch(cfg.url, {
     method:'POST', redirect:'follow',
     headers:{'Content-Type':'text/plain;charset=utf-8'},
@@ -4617,9 +4618,10 @@ async function postToSheet(payload){
   });
   const text = await res.text();
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (opts && opts.judge === false) return text;
   let body = null;
   try{ body = JSON.parse(text); }catch(e){ /* JSON 이 아니면 그대로 성공으로 본다 */ }
-  if (body && body.ok === false) throw new Error(body.error || '시트가 저장을 거절했어요');
+  if (body && body.ok === false) throw new Error(body.message || body.error || '시트가 저장을 거절했어요');
   return text;
 }
 
@@ -4845,12 +4847,33 @@ document.getElementById('btnSheet').addEventListener('click', async () => {
   }
   toast('시트로 보내는 중…');
   try{
-    const text = await postToSheet(payload);
-    toast('시트에 저장 요청을 보냈어요', 'ok');
-    openPayload({request: payload, response: text.slice(0, 800)}, '시트 응답', 'Apps Script 가 돌려준 응답이에요.');
+    const text = await postToSheet(payload, {judge:false});
+    let body = null;
+    try{ body = JSON.parse(text); }catch(e){ body = null; }
+    if (body && body.ok === true){
+      /* 저장 성공 — 개발용 응답 모달 없이 토스트만. saved·message 가 있으면 함께 보여 준다. */
+      let extra = [body.saved, body.message].map(v => {
+        if (v === undefined || v === null) return '';
+        if (typeof v === 'object') return Object.values(v).filter(x => x !== undefined && x !== null && x !== '').join(' · ');
+        return String(v).trim();
+      }).filter(Boolean).join(' · ');
+      if (extra.length > 120) extra = extra.slice(0, 119) + '…';
+      toast(extra ? '시트에 저장했어요! · ' + extra : '시트에 저장했어요!', 'ok');
+      return;
+    }
+    /* HTTP 200 이지만 본문이 ok:false 이거나 JSON 이 아닌 경우(구버전 Apps Script·HTML 응답) */
+    const refused = !!(body && body.ok === false);
+    const reason = refused ? (body.message || body.error || '시트 저장에 실패했어요') : '시트 응답을 확인해 주세요';
+    toast(reason, 'err');
+    openPayload({request: payload, response: text.slice(0, 800)},
+      refused ? '시트 저장 실패 · 응답' : '시트 응답을 확인해 주세요',
+      'Apps Script 가 돌려준 응답이에요. 아래 요청 내용은 그대로 복사해 붙여넣을 수 있어요.');
   }catch(err){
-    openPayload(payload, '전송 실패 · 보낼 내용', `${err.message} — 주소·배포 권한(CORS)을 확인해 주세요. 아래 내용은 그대로 복사해 붙여넣을 수 있어요.`);
-    toast('전송에 실패했어요. 보낼 내용을 열었어요', 'err');
+    let reason = err && err.message ? err.message : String(err);
+    if (/Failed to fetch|NetworkError|Load failed/i.test(reason)) reason = '네트워크에 연결하지 못했어요';
+    openPayload(payload, '전송 실패 · 보낼 내용',
+      `${reason} — 주소·배포 권한(CORS)을 확인해 주세요. 아래 내용은 그대로 복사해 붙여넣을 수 있어요.`);
+    toast('전송에 실패했어요. 보낼 내용을 열었어요 · ' + reason, 'err');
   }
 });
 
