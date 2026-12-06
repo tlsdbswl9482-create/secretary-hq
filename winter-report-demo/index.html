@@ -3452,7 +3452,9 @@ function confirmMakeups(c){
     if (r.type === 'retest' && orig !== null && orig >= RETEST_CUT) lines.push(`· ${s.name}: ${nm} 원점수 ${orig}점 — ${RETEST_CUT}점 이상이지만 재시험 ${r.score}점을 기록해요`);
   });
   if (!lines.length) return true;
-  return confirm(`📝 지난 시험 입력을 확인해 주세요\n\n${lines.join('\n')}\n\n이대로 저장할까요?`);
+  return confirm(`📝 지난 시험 입력을 확인해 주세요\n\n${lines.join('\n')}\n\n`
+    + `[확인] 이대로 저장 · [취소] 저장 안 함\n`
+    + `(고치려면 [취소] → 이름 옆에 📝 표시가 있는 학생을 눌러 맨 아래 '📝 지난 시험 입력'에서 고치거나 ✕ 지우기)`);
 }
 /* 시트 저장이 끝나면 웹에도 바로 반영(다시 불러오지 않아도 '아직 안 본 시험' 목록이 맞게) */
 function applyMakeupsLocal(c){
@@ -3466,8 +3468,20 @@ function applyMakeupsLocal(c){
       if (!Array.isArray(s.retests[r.i])) s.retests[r.i] = [];
       if (!s.retests[r.i].includes(r.score)) s.retests[r.i].push(r.score);
     }
+    /* v4.13 — 저장된 입력은 바로 비운다(다음 수업에 같은 재시험이 날짜만 바뀌어 또 저장되지 않게) */
+    s.mk = blankMk();
   });
+  const cur = curStu();
+  const box = document.querySelector('#panel [data-mkbox]');
+  if (cur && box) box.outerHTML = mkFields(c, cur);
+  syncChipNames();
 }
+/* 지난 시험 입력이 남아 있는 학생인지(단원이나 점수를 하나라도 넣었으면) — 이름 칩에 📝 표시 */
+function hasMkInput(s){
+  const mk = s && s.mk;
+  return !!(mk && (Number.isInteger(mk.unitIdx) || String(mk.score ?? '').trim() !== ''));
+}
+const chipLabel = (x, i) => `${(x && x.name) || `학생 ${i+1}`}${hasMkInput(x) ? ' 📝' : ''}`;
 /* v4.13 — 단원평가 단원을 고르면 그 단원에 저장돼 있던 점수를 ③ 표 '오늘 점수'로 불러온다.
    (예전에는 고르는 순간 빈 '오늘 점수'로 그 단원 점수를 덮어써서, 리셋 뒤 실수로 지난 단원을 고르면 웹에서 점수가 사라졌다)
    돌려주는 값: 이미 점수가 있던 학생 수 */
@@ -3569,6 +3583,7 @@ function updateMkUI(){
     if (ex) sc.value = ''; else if (sc.value === '' && s.mk.score !== '') sc.value = s.mk.score;
   }
   refreshPendBox();
+  syncChipNames();
 }
 
 /* ── 렌더 데이터 ─────────────────────────────── */
@@ -3792,7 +3807,7 @@ function dailyPanelHTML(){
   const units = (course && course.units) || [];
   const ti = unitIdxOf(c);
   const chips = c.students.map((x, i) =>
-    `<button class="chip ${i === state.stuIdx ? 'on' : ''}" data-stu="${i}">${esc(x.name || `학생 ${i+1}`)}</button>`).join('');
+    `<button class="chip ${i === state.stuIdx ? 'on' : ''}" data-stu="${i}"${hasMkInput(x) ? ' title="📝 지난 시험 입력이 남아 있어요 — 눌러서 맨 아래에서 확인"' : ''}>${esc(chipLabel(x, i))}</button>`).join('');
 
   /* 과정 단원 목록 → 드롭다운 */
   const majors = [...new Set(units.map(u => u.major))];
@@ -4187,7 +4202,7 @@ function selectStudent(i, opts = {}){
 function syncChipNames(){
   const c = cls();
   document.querySelectorAll('#sec3 .chip').forEach((el, i) => {
-    el.textContent = (c.students[i] && c.students[i].name) || `학생 ${i+1}`;
+    el.textContent = state.tab === 'daily' ? chipLabel(c.students[i], i) : ((c.students[i] && c.students[i].name) || `학생 ${i+1}`);
   });
 }
 
@@ -4541,6 +4556,7 @@ document.getElementById('panel').addEventListener('click', e => {
     s.mk = blankMk();
     const box = document.querySelector('#panel [data-mkbox]');
     if (box) box.outerHTML = mkFields(cls(), s);
+    syncChipNames(); refreshPendBox();
     persist(); schedulePreview();
     toast('지난 시험 입력을 비웠어요');
     return;
