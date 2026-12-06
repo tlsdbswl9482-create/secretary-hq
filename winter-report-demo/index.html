@@ -670,7 +670,7 @@
       <h3>🔗 구글 시트 연결 <em>Apps Script 웹앱 · 양방향</em></h3>
       <p class="tip">지금 <b id="cfgState">시트 미연결</b> 상태예요. 아래에 Google Apps Script 웹앱 주소와 선생님 비밀번호를 넣으면 <b>[📥 시트 불러오기]</b>로 시트의 명단·점수를 가져오고, <b>[시트에도 저장]</b>이 반대로 시트에 저장해요. (비밀번호는 이 브라우저에만 저장되고 코드에는 들어가지 않아요.)</p>
       <label class="f"><span>Apps Script 웹앱 URL</span><input type="text" id="cfgUrl" placeholder="https://script.google.com/macros/s/AKfy.../exec"></label>
-      <label class="f"><span>선생님 비밀번호</span><input type="text" id="cfgPw" placeholder="시트에 저장·불러오기할 때 함께 보낼 비밀번호" autocomplete="off"></label>
+      <label class="f"><span>선생님 비밀번호</span><input type="password" id="cfgPw" placeholder="관리자에게 받은 비밀번호" autocomplete="off"></label>
       <label class="f"><span>스프레드시트 ID (또는 주소)</span><input type="text" id="cfgSheet" placeholder="스프레드시트 ID 붙여넣기"></label>
       <label class="f"><span>시트 이름 (탭)</span>
         <select id="cfgTab">
@@ -1736,6 +1736,8 @@ function buildDailyCompactV(d){
    - 단원평가 예고 · 4칸 요약 · 10단원 막대(학생)+주황선(반 평균) · 클리닉 · 피드백
    - v4.12 — 학생 이름 오른쪽에 출결 특이사항(지각·조퇴·결석·보강·인정결석) 알약 배지.
      '출석'이면 그리지 않아 v4.11 카드와 픽셀까지 같다(카드 높이도 그대로).
+   - v4.13 — 오늘 단원평가 응시 5명 미만이면 요약에서 '최고점' 칸을 빼고 3칸(단원명·내 점수·반 평균).
+     오늘 평가를 봤는데 점수가 없거나 출결이 결석이면 '내 점수'와 그래프 오늘 칸에 '결석'.
    ========================================================================= */
 const NV = {
   NAVY:[16,42,75], INK:[22,35,58], BODY:[60,75,97], MUTED:[122,135,155], FAINT:[166,178,196],
@@ -1812,13 +1814,17 @@ function drawNavyChart(ops, d, ox, oy){
     ops.push(['t', [ox + PL - 12, y, String(v), F('500',12.5), NV.AXIS, 'rm']]);
   });
 
-  /* 예정 단원 — 세로 점선 + '예정' 캡슐 */
+  /* 예정 단원 — 세로 점선 + '예정' 캡슐
+     v4.13 — 오늘 평가를 봤는데 이 학생 점수가 없으면(결석·미입력) 오늘 칸은 '결석' 캡슐 */
   units.forEach((u, k) => {
     if (u.mine !== null && u.mine !== undefined) return;
     const cx = cxOf(k);
+    const absentToday = !!d.test && u.state === 'today';
+    const ab = NV_ATTEND['결석'];
     ops.push(['dl', [cx, oy + PT - 6, cx, oy + PB, [220,228,239], 1.3, 4, 6]]);
-    ops.push(['r', [cx - 21, oy + PB - 28, cx + 21, oy + PB, 8, {fill:[247,249,252], outline:[217,226,238], width:1.2}]]);
-    ops.push(['t', [cx, oy + PB - 14, '예정', F('700',10.5), [174,185,201], 'mm']]);
+    ops.push(['r', [cx - 21, oy + PB - 28, cx + 21, oy + PB, 8,
+      absentToday ? {fill:ab.bg, outline:ab.edge, width:1.2} : {fill:[247,249,252], outline:[217,226,238], width:1.2}]]);
+    ops.push(['t', [cx, oy + PB - 14, absentToday ? '결석' : '예정', F('700',10.5), absentToday ? ab.tx : [174,185,201], 'mm']]);
   });
 
   /* 학생 막대 */
@@ -2145,16 +2151,20 @@ function buildDailyNavy(d){
   const chartTop = sumBottom;
   const chartBottom = chartTop + 6 + NV_CHART_H + 9 + 6;   /* v4.9 (10·18·12) → (6·9·6) */
   R(x0, sumTop, x1, chartBottom, 18, {fill:NV.WHITE, outline:NV.LINE, width:1});
-  const w1 = iw * 1.55 / 4.55, wRest = iw * 1 / 4.55;
-  const cellXs = [x0, x0 + w1, x0 + w1 + wRest, x0 + w1 + wRest * 2];
-  cellXs.slice(1).forEach(cx => L(cx, sumTop + 8, cx, sumBottom - 8, NV.SOFT_LINE, 1));   /* v4.9 16 → 8 */
   const test = d.test;
+  /* v4.13 — 내 점수: 점수가 있으면 그 값, 없거나 출결이 결석이면 '결석'.
+     응시 인원(점수 있는 학생, 결석 제외) 5명 미만이면 '최고점' 칸을 빼고 3칸으로 그린다. */
   const vals = [
     ['단원명', test ? String(test.unit || '') : '—'],
-    ['내 점수', test && test.mine != null ? String(round1(test.mine)) : '—'],
-    ['반 평균', test && test.avg != null && test.avg !== '' ? String(round1(test.avg)) : '—'],
-    ['최고점', test && test.top != null && test.top !== '' ? String(round1(test.top)) : '—']
+    ['내 점수', test && test.mine != null ? String(round1(test.mine)) : (test ? '결석' : '—')],
+    ['반 평균', test && test.avg != null && test.avg !== '' ? String(round1(test.avg)) : '—']
   ];
+  if (test && Number(test.n) >= 5)
+    vals.push(['최고점', test.top != null && test.top !== '' ? String(round1(test.top)) : '—']);
+  const restN = vals.length - 1;
+  const w1 = iw * 1.55 / (1.55 + restN), wRest = iw * 1 / (1.55 + restN);
+  const cellXs = vals.map((_, i) => i === 0 ? x0 : x0 + w1 + wRest * (i - 1));
+  cellXs.slice(1).forEach(cx => L(cx, sumTop + 8, cx, sumBottom - 8, NV.SOFT_LINE, 1));   /* v4.9 16 → 8 */
   vals.forEach(([k, v], i) => {
     const cx = cellXs[i] + 22;
     const avail = (i === 0 ? w1 : wRest) - 44;
@@ -2163,8 +2173,9 @@ function buildDailyNavy(d){
       const fUnit = fit(v, '800', 20, avail, 12);
       T(cx, sumTop + 50, v, fUnit, NV.INK, 'la');          /* v4.9 66 → 50 */
     } else {
-      T(cx, sumTop + 50, v, fSumV, NV.INK, 'la');          /* v4.9 66 → 50 */
-      if (v !== '—') T(cx + tw(v, fSumV) + 2, sumTop + 50, '점', fSumU, [84,100,124], 'la');
+      const isNum = /^-?\d/.test(v);
+      T(cx, sumTop + 50, v, fSumV, v === '결석' ? NV_ATTEND['결석'].tx : NV.INK, 'la');   /* v4.9 66 → 50 */
+      if (isNum) T(cx + tw(v, fSumV) + 2, sumTop + 50, '점', fSumU, [84,100,124], 'la');
     }
   });
 
@@ -2307,14 +2318,20 @@ function buildWeekly(d){
 
   const tch = (d.teacher || '').trim();
 
-  const score = Math.round(100*d.correct/d.items);
+  /* v4.13 — 내 점수는 입력값 그대로. (맞은 개수/문항 수)는 점수가 문항 수로 딱 나눠떨어질 때만 붙인다
+     (예: 10문항 80점 → (8/10) · 85점 → (10문항)). 점수가 없거나 결석이면 '결석'. */
+  const hasMine = d.mine != null && Number.isFinite(Number(d.mine));
+  const score = hasMine ? Number(d.mine) : null;
+  const exact = hasMine ? score * d.items / 100 : null;
+  const mineSub = !hasMine ? '' :
+    (Math.abs(exact - Math.round(exact)) < 1e-9 ? `(${Math.round(exact)}/${d.items})` : `(${d.items}문항)`);
   const subtitle = `${d.week_no}주차 · ${d.items}문항 / ${d.minutes}분 · 범위: ${d.range_now}`;
   const badge_txt = `이번 주 과정 · ${d.range_now}`;
   const badge_chip = d.range_track;
 
   const hasPop = d.respondents != null && d.respondents > 0;
   const cards = [
-    ['내 점수', String(score), '점', `(${d.correct}/${d.items})`, COL.NAVY],
+    ['내 점수', hasMine ? fmtNum(score) : '결석', hasMine ? '점' : '', mineSub, hasMine ? COL.NAVY : [184,44,44]],
     ['학년 평균', hasPop && d.avg != null ? fmtNum(d.avg) : '—', hasPop ? '점' : '',
       hasPop ? `(${d.respondents}명 응시)` : '(응시 0명)', COL.N_INK],
     [`상위 ${d.top_pct}%`, hasPop && d.top_cut != null ? fmtNum(d.top_cut) : '—', hasPop ? '점' : '',
@@ -2753,19 +2770,45 @@ function weeklyScoreOf(s, no){
   const n = Number(t);
   return Number.isFinite(n) ? n : null;                     // '미응시' 같은 글자 제외, 0점은 포함
 }
+/* v4.13 — 주간 누적테스트는 1학년 전체(7개 반)를 모아 진짜 학년 수치를 낸다.
+   · 지금 고른 반  : 화면에 입력 중인 값(저장 전이어도) · 출결 결석은 빼고
+   · 다른 6개 반   : 마지막 [📥 시트 불러오기] 때 받은 주간 점수
+   → 다른 선생님이 저장한 뒤 [📥 시트 불러오기]를 하면 그 반까지 들어간다. */
+function weeklyNumOf(s, no){
+  const v = ((s && s.wscores) || {})[no];
+  if (v === '' || v == null) return null;
+  const n = Number(String(v).trim().replace(/,/g, ''));
+  return Number.isFinite(n) ? n : null;
+}
+function gradeWeekScores(no, cur){
+  const vals = []; let classes = 0;
+  CLASS_TABS.forEach(tab => {
+    const k = (state.classes || {})[tab];
+    if (!k) return;
+    const list = (k.students || [])
+      .map(s => k === cur ? weeklyScoreOf(s, no) : weeklyNumOf(s, no))
+      .filter(v => v !== null);
+    if (list.length){ classes++; vals.push(...list); }
+  });
+  return {vals, classes};
+}
+function gradeWeekAvg(no, cur){
+  const {vals} = gradeWeekScores(no, cur);
+  return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length * 10) / 10 : null;
+}
 function weeklyStats(c){
   ensureWeeklyAuto(c);
   const w = c.weekly;
   const no = Number(w.weekNo) || 1;
   const pctRaw = Number(w.topPct);
   const pct = Number.isFinite(pctRaw) && pctRaw > 0 ? Math.min(100, pctRaw) : 20;
-  const vals = (c.students || []).map(s => weeklyScoreOf(s, no)).filter(v => v !== null);
+  const {vals, classes} = gradeWeekScores(no, c);
   const n = vals.length;
-  if (!n) return {respondents:'', avg:'', topCut:'', n:0, pct, rank:0};
+  if (!n) return {respondents:'', avg:'', topCut:'', n:0, pct, rank:0, classes:0};
   const avg = Math.round(vals.reduce((a, b) => a + b, 0) / n * 10) / 10;
   const rank = Math.max(1, Math.ceil(n * pct / 100));
   const sorted = vals.slice().sort((a, b) => b - a);
-  return {respondents:n, avg, topCut: sorted[Math.min(rank, n) - 1], n, pct, rank};
+  return {respondents:n, avg, topCut: sorted[Math.min(rank, n) - 1], n, pct, rank, classes};
 }
 /* AUTO 인 칸만 다시 계산해 값·화면 입력칸을 함께 맞춘다. */
 function syncWeeklyAuto(c){
@@ -2778,7 +2821,7 @@ function syncWeeklyAuto(c){
     if (el && el.value !== String(r[k])) el.value = r[k];
   });
   const cnt = document.querySelector('[data-wautocnt]');
-  if (cnt) cnt.textContent = r.n ? `${r.n}명` : '아직 없음';
+  if (cnt) cnt.textContent = r.n ? `${CLASS_TABS.length}개 반 중 ${r.classes}개 반 · ${r.n}명` : '아직 없음';
   const rk = document.querySelector('[data-wrank]');
   if (rk) rk.textContent = r.n ? String(r.rank) : '—';
   return r;
@@ -3062,8 +3105,6 @@ function migrateTabs(saved){
     CLASS_TABS.forEach(t => { if (!saved.classes[t]) saved.classes[t] = baseClass(t, ''); });
     keys.filter(k => !CLASS_TABS.includes(k)).forEach(k => { delete saved.classes[k]; });
   }
-  if (Array.isArray(saved.teachers)) saved.teachers = saved.teachers.filter(t => t !== '이전담당T');
-  Object.values(saved.classes).forEach(c => { if (c && c.teacher === '이전담당T') c.teacher = ''; });
   return saved;
 }
 
@@ -3318,7 +3359,9 @@ function dailyData(c, s){
   const units = courseUnits(c);
   const hasTest = !!c.hasTest && ti !== null && (c.testUnit || '').trim() !== '';
   const scRaw = (s.score === '' || s.score == null) ? null : Number(s.score);
-  const sc = (scRaw !== null && Number.isFinite(scRaw)) ? scRaw : null;   // '결석'·'미응시' 같은 글자는 점수 없음
+  /* '결석'·'미응시' 같은 글자는 점수 없음. v4.13 — 출결이 결석이면 점수 칸이 남아 있어도 카드에는 '결석'. */
+  const sc = ((s.attend || '') !== '결석' && scRaw !== null && Number.isFinite(scRaw)) ? scRaw : null;
+  const stat = autoStats(c);                 // 응시 인원(점수 있는 학생 · 결석 제외)
   const uScores = Array.isArray(s.uScores) ? s.uScores : [];
   const uAvg = Array.isArray(c.unitAvg) ? c.unitAvg : [];
   /* 과정 단원 목록 전체를 그래프 눈금으로 쓴다 (오늘 이전=지난 회차, 오늘=강조, 이후=예정) */
@@ -3336,6 +3379,7 @@ function dailyData(c, s){
     unit: c.testUnit, mine: sc,
     avg: round1Or(numOrNull(c.testAvg)),
     top: round1Or(numOrNull(c.testTop)),
+    n: stat.n,                               // v4.13 — 5명 미만이면 카드에서 최고점 칸을 뺀다
     units: chart
   } : null;
   /* v4.7 — 카드 클리닉은 이 학생 값(s.clinic)만 쓴다. 반 공통 fallback 은 없다. */
@@ -3375,9 +3419,11 @@ function weeklyData(c, s){
   syncWeeklyAuto(c);
   const w = c.weekly;
   const cur = Number(w.weekNo) || 1;
-  const sc = (s.wscores && s.wscores[cur] !== '' && s.wscores[cur] != null) ? Number(s.wscores[cur]) : null;
+  /* v4.13 — 카드에는 입력한 점수를 그대로 쓴다(문항 수로 환산·반올림하지 않음).
+     점수가 비었거나 출결이 결석이면 sc = null → 카드에 '결석', 이번 주 막대도 그리지 않는다. */
+  const rawW = (s.wscores && s.wscores[cur] !== '' && s.wscores[cur] != null) ? Number(s.wscores[cur]) : null;
+  const sc = ((s.attend || '') !== '결석' && rawW !== null && Number.isFinite(rawW)) ? rawW : null;
   const items = Number(w.items) || 10;
-  const correct = sc == null ? 0 : Math.round(sc * items / 100);
   const tracks = ['대수','기하'].map(name => {
     const rows = w.weeks.filter(x => x.track === name).map(x => {
       const no = Number(x.no);
@@ -3386,7 +3432,10 @@ function weeklyData(c, s){
       /* 이번 주 막대의 학년 평균은 ① 카드 값과 같은 숫자로 맞춘다(카드가 AUTO면 계산값).
          지난 주는 그 주에 적어 둔 ② 표의 학년 평균을 그대로 쓴다. */
       const cardAvg = round1Or(numOrNull(w.avg));
-      const avgV = (no === cur && cardAvg != null) ? cardAvg : round1Or(Number(x.avg) || 0);
+      /* v4.13 — 지난 주는 7개 반을 모은 학년 평균(없을 때만 ② 표에 적어 둔 값) */
+      const gAvg = no === cur ? null : gradeWeekAvg(no, c);
+      const avgV = (no === cur && cardAvg != null) ? cardAvg
+        : (gAvg != null ? gAvg : round1Or(Number(x.avg) || 0));
       return [no, x.course, mine, avgV];
     }).filter(r => r[2] != null).sort((a, b) => a[0] - b[0]);
     return {name, courses: w.weeks.filter(x => x.track === name).map(x => x.course).join(' · '), slots:5, weeks:rows};
@@ -3395,7 +3444,7 @@ function weeklyData(c, s){
     date:c.date, brand:'fineman', title:'중1 주간 누적테스트', week_no:cur,
     teacher:(c.teacher || '').trim(),
     items, minutes:Number(w.minutes) || 20, range_now:w.rangeNow, range_track:w.rangeTrack,
-    name:s.name || '이름 없음', class_name:c.name, correct,
+    name:s.name || '이름 없음', class_name:c.name, mine: sc,
     avg:round1Or(numOrNull(w.avg)), respondents:numOrNull(w.respondents),
     top_pct:Number(w.topPct) || 20, top_cut:numOrNull(w.topCut),
     tracks, chips: String(w.chips || '').split(',').map(x => x.trim()).filter(Boolean),
@@ -3657,7 +3706,7 @@ function dailyPanelHTML(){
         ${autoField('testAvg', '반평균', c.testAvg, auto.avg)}
         ${autoField('testTop', '최고점', c.testTop, auto.top)}
       </div>
-      <p class="hint">지금 이 반 점수 있는 학생 <b class="autocnt" data-autocnt>${autoR.n ? `${autoR.n}명` : '아직 없음'}</b> 기준으로 계산해요 — 결석·미응시·빈칸은 빼고, 0점은 넣어요. [직접 수정]을 누르면 그 칸만 손으로 고칠 수 있어요.</p>
+      <p class="hint">지금 이 반 점수 있는 학생 <b class="autocnt" data-autocnt>${autoR.n ? `${autoR.n}명` : '아직 없음'}</b> 기준으로 계산해요 — 결석·미응시·빈칸은 빼고, 0점은 넣어요. [직접 수정]을 누르면 그 칸만 손으로 고칠 수 있어요. 응시 <b>5명 미만</b>이면 카드에는 <b>최고점이 안 나가고 반 평균만</b> 나가요. 점수가 비었거나 결석인 학생은 카드에 <b>결석</b>으로 나가요.</p>
       <div class="go3">👉 학생별 점수는 아래 <b>③ 학생별 기록</b> 표에서 입력하세요. 표에 넣으면 이 <b>AUTO 반평균·최고점</b>이 바로 바뀌어요.</div>
     </div>
     <p class="hint">끄면 요약 4칸이 <b>—</b>로 나오고 그래프는 모두 <b>예정</b>으로 그려져요. 카드 모양은 남색 세로형 그대로예요.</p>
@@ -3767,8 +3816,8 @@ function weeklyPanelHTML(){
     ${weeklyAutoRow(c, 'respondents', '응시 인원')}
     ${weeklyAutoRow(c, 'avg', '학년 평균')}
     ${weeklyAutoRow(c, 'topCut', `상위 ${wr.pct}% 컷`)}
-    <p class="hint">이 반 <b class="autocnt" data-wautocnt>${wr.n ? `${wr.n}명` : '아직 없음'}</b>의 이번 주 점수로 계산해요 — <b>결석·빈칸·글자는 빼고 0점은 넣어요</b>. 상위 ${wr.pct}% 컷은 내림차순 <b data-wrank>${wr.n ? wr.rank : '—'}</b>번째 학생 점수예요. 점수가 없으면 <b>—</b>로 비워 둬요.</p>
-    <div class="go3">👉 학년 전체 45명처럼 <b>이 반 밖 인원까지 넣은 수치</b>는 <b>[직접 수정]</b>으로 덮어쓰면 돼요. [AUTO 복귀]를 누르면 이 반 점수로 다시 계산해요.</div>
+    <p class="hint"><b>1학년 전체</b>(<b class="autocnt" data-wautocnt>${wr.n ? `${CLASS_TABS.length}개 반 중 ${wr.classes}개 반 · ${wr.n}명` : '아직 없음'}</b>)의 이번 주 점수로 계산해요 — <b>결석·빈칸·글자는 빼고 0점은 넣어요</b>. 상위 ${wr.pct}% 컷은 내림차순 <b data-wrank>${wr.n ? wr.rank : '—'}</b>번째 학생 점수예요. 점수가 없으면 <b>—</b>로 비워 둬요.</p>
+    <div class="go3">👉 이 반은 지금 입력한 점수, <b>다른 반은 마지막 📥 시트 불러오기</b> 때 점수로 모아요. 다른 선생님들이 저장을 마친 뒤 <b>📥 시트 불러오기</b>를 누르고 리포트를 뽑으면 정확해요.</div>
     ${field('weekly.topPct', '상위 % 기준 (기본 20)', w.topPct, {type:'number'})}
     ${field('weekly.chips', '이번 주 복습 단원 (쉼표로 구분)', w.chips)}
   </section>
@@ -3914,10 +3963,17 @@ function resetLesson(){
   if (!c.students.length) return toast('이 반에는 아직 학생이 없어요', 'err');
   const n = c.students.length;
   const msg = `${c.name} 반 ${n}명의 '③ 학생별 기록'을 새 수업 기본값으로 바꿀까요?\n\n`
-    + `출결 → 출석 · 과제율 → 100% · 오답 → 완료 · 오늘 점수 → 빈칸 · 관리 코멘트 → 빈칸\n\n`
-    + `이름 · ① 수업 정보 · 📢 반 공지사항은 그대로 남아요.`;
+    + `출결 → 출석 · 과제율 → 100% · 오답 → 완료 · 오늘 점수 → 빈칸 · 관리 코멘트 → 빈칸\n`
+    + `날짜 → 오늘 · '오늘 단원평가를 봤어요' → 끔 · 단원평가 단원 → 비움\n\n`
+    + `이름 · 진도·숙제 · 📢 반 공지사항은 그대로 남아요.`;
   if (!confirm(msg)){ toast('그대로 뒀어요'); return false; }
   c.students.forEach(s => Object.assign(s, NEW_LESSON_DEFAULTS));
+  /* v4.13 — 새 수업은 오늘 날짜로, 단원평가 스위치는 끄고 단원 선택도 비운다.
+     (단원이 남아 있으면 시트를 다시 불러올 때 지난 시험 점수가 '오늘 점수'로 되살아났다) */
+  c.date = todayStr();
+  c.hasTest = false;
+  c.testUnit = '';
+  c.testIdx = null;
   syncAuto(c); syncUnitAuto(c);          // ② AUTO 반평균·최고점 · ④ 오늘 단원 칸도 새 점수에 맞춘다
   persist();
   renderPanel();                         // ③ 표를 새 값으로 다시 그린다
@@ -4124,6 +4180,8 @@ document.getElementById('panel').addEventListener('input', e => {
   }
   if (k === 'hasTest'){
     cls().hasTest = val;
+    /* v4.13 — 리셋하면 단원이 비어 있으니, 스위치만 켜면 단원을 고르라고 알려 준다 */
+    if (val && !String(cls().testUnit || '').trim()) toast('오늘 본 단원평가 단원을 드롭다운에서 골라 주세요', 'err');
     const box = document.getElementById('testFields');
     if (box) box.style.display = val ? '' : 'none';
     applyTestToggle(val);                    // ③ 표의 '오늘 점수' 열 잠금/해제
@@ -4625,9 +4683,47 @@ function downloadBlob(blob, name){
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1200);
 }
 
+/* ── v4.13 날짜 확인 ─────────────────────────────
+   PNG · ZIP · 시트 저장 전에 ① 수업일이 오늘과 다르거나 ② (일일문자) 반 요일과 안 맞으면 경고창을 띄운다.
+   [확인]이면 그대로 진행, [취소]면 멈추고 ① 날짜 칸으로 데려간다. */
+function dateIssues(c){
+  const out = [];
+  const d = String(c.date || '').trim();
+  const today = todayStr();
+  const lab = iso => clinicDateLabel(iso) || iso || '(비어 있음)';
+  if (d !== today) out.push(`· 수업일 ${lab(d)} ≠ 오늘 ${lab(today)}`);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+  const days = String(c.days || '').replace(/[\s·,]/g, '');
+  if (state.tab === 'daily' && m && days){
+    const wd = WEEK_KO[new Date(+m[1], +m[2] - 1, +m[3]).getDay()];
+    if (!days.includes(wd)) out.push(`· ${c.name}(${days} 반) 수업일이 ${wd}요일이에요`);
+  }
+  /* v4.13 — 주간: 학년 평균에 아직 안 모인 반이 있으면 알려 준다(AUTO일 때만) */
+  if (state.tab === 'weekly' && ensureWeeklyAuto(c).avg){
+    const r = weeklyStats(c);
+    if (r.classes < CLASS_TABS.length)
+      out.push(`· 학년 평균이 ${CLASS_TABS.length}개 반 중 ${r.classes}개 반 점수로만 계산됐어요 (다른 반 저장 후 📥 시트 불러오기)`);
+  }
+  return out;
+}
+function confirmDate(c, what){
+  const issues = dateIssues(c);
+  if (!issues.length) return true;
+  const ok = confirm(`⚠️ 확인해 주세요\n\n${issues.join('\n')}\n\n이대로 ${what}할까요?\n(취소를 누르면 멈춰요)`);
+  if (!ok){
+    if (state.tab === 'daily'){
+      const el = document.querySelector('#panel [data-k="date"]');
+      if (el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.focus(); }
+    }
+    toast('날짜를 고친 뒤 다시 눌러 주세요', 'err');
+  }
+  return ok;
+}
+
 document.getElementById('btnPng').addEventListener('click', async () => {
   const c = cls(), s = curStu();
   if (!s) return toast('학생을 먼저 추가해 주세요', 'err');
+  if (!confirmDate(c, 'PNG로 저장')) return;
   toast('PNG 만드는 중…');
   const blob = await pngBlobOf(c, s);
   downloadBlob(blob, fileBase(state.tab, c, s) + '.png');
@@ -4690,6 +4786,7 @@ function zipStore(files){
 document.getElementById('btnAll').addEventListener('click', async () => {
   const c = cls();
   if (!c.students.length) return toast('이 반에는 학생이 없어요', 'err');
+  if (!confirmDate(c, cfg.url ? 'ZIP 저장 + 시트 저장' : 'ZIP으로 저장')) return;
   const n = c.students.length;
   toast(`${n}명 PNG 만드는 중…`);
   const files = [];
@@ -4883,14 +4980,13 @@ function mergeSheetClass(c, d){
   if (Array.isArray(d.unitAverages) && d.unitAverages.length){
     c.unitAvg = d.unitAverages.map(v => round1Or(sheetNum(v)));   // 시트 값도 1자리로 맞춰 둔다
   }
-  /* 주간표 반 평균(32행 C~L) → ② 주차별 표의 학년 평균 칸(지난 주 회색 막대) */
+  /* v4.13 — 주간표 '반 평균'은 더 이상 학년 평균 칸에 넣지 않는다.
+     학년 평균은 7개 반 학생 점수를 모아 weeklyData 가 직접 계산한다(gradeWeekAvg).
+     시험 본 주차 행만 만들어 둔다. */
   if (Array.isArray(d.weeklyAverages)){
     d.weeklyAverages.forEach((v, i) => {
-      const n = sheetNum(v);
-      if (n === '') return;
+      if (sheetNum(v) === '') return;
       ensureWeeks(c, i + 1);
-      const row = c.weekly.weeks.find(x => Number(x.no) === i + 1);
-      if (row) row.avg = round1Or(n);
     });
   }
   const list = Array.isArray(d.students) ? d.students : [];
@@ -4988,7 +5084,12 @@ async function loadFromSheet(opts = {}){
   loadingSheet = true;
   setLoadBusy(true);
   try{
-    const res = await fetch(sheetLoadUrl(), {method:'GET', redirect:'follow', cache:'no-store'});
+    /* v4.13 — 비밀번호가 주소(?pw=)에 붙어 방문 기록에 남지 않도록 POST 본문으로 보낸다(Apps Script v4.10). */
+    const res = await fetch(cfg.url, {
+      method:'POST', redirect:'follow', cache:'no-store',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({action:'load', password: cfg.pw || '', sheetId: sheetIdOf(cfg.sheet) || DEFAULT_SHEET})
+    });
     const text = await res.text();
     if (!res.ok) throw new Error('HTTP ' + res.status);
     let body = null;
@@ -5003,7 +5104,11 @@ async function loadFromSheet(opts = {}){
     else toast('시트에 아직 학생 명단이 없어요 · 반 탭 명단 행에 이름을 넣어 주세요', 'err');
     return true;
   }catch(err){
-    if (!quiet) toast('시트에서 불러오지 못했어요 · ' + (err && err.message ? err.message : err), 'err');
+    const msg = (err && err.message) ? err.message : String(err);
+    /* v4.13 — 비밀번호 문제는 페이지를 열 때(조용한 자동 불러오기)도 알려 주고, 직접 누른 경우엔 연결 설정을 연다. */
+    const pwProblem = /비밀번호/.test(msg);
+    if (!quiet || pwProblem) toast('시트에서 불러오지 못했어요 · ' + msg, 'err');
+    if (pwProblem && !quiet) openSettings('sheet');
     console.warn('시트 불러오기 실패', err);
     return false;
   }finally{
@@ -5018,6 +5123,7 @@ document.getElementById('cfgLoad').addEventListener('click', () => loadFromSheet
 document.getElementById('btnSheet').addEventListener('click', async () => {
   const c = cls();
   if (!c.students.length) return toast('학생이 없어서 저장할 내용이 없어요', 'err');
+  if (cfg.url && !confirmDate(c, '시트에 저장')) return;
   const payload = state.tab === 'daily' ? dailyPayload(c) : weeklyPayload(c);
   if (!cfg.url){
     openPayload(payload, '시트로 보낼 내용 (연결 전 미리보기)',
@@ -5348,6 +5454,11 @@ function applyUrlPick(){
 /* ── 시작 ────────────────────────────────────── */
 function boot(){
   applyZoom(zoomMode, {resetScroll:false});   // v4.11 — 저장된 배율(처음에는 70%)을 먼저 적용
+  /* v4.13 — 페이지를 열 때마다 모든 반의 수업일을 오늘로 맞춘다(지난 수업 날짜가 그대로 남지 않게).
+     다른 날짜로 고쳐 쓰면 저장·PNG 때 경고창이 한 번 더 확인한다. */
+  const today = todayStr();
+  Object.values(state.classes || {}).forEach(c => { if (c && typeof c === 'object' && c.date !== today) c.date = today; });
+  persistNow();
   if (applyUrlPick()) persistNow();      // 링크로 연 반·선생님도 다음에 그대로 열린다
   state.stuIdx = Math.min(Math.max(0, state.stuIdx || 0), Math.max(0, cls().students.length - 1));
   refreshSelects();
