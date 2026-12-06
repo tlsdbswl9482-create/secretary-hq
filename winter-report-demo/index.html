@@ -3439,13 +3439,30 @@ function applyMakeupsLocal(c){
     }
   });
 }
+/* v4.13 — 단원평가 단원을 고르면 그 단원에 저장돼 있던 점수를 ③ 표 '오늘 점수'로 불러온다.
+   (예전에는 고르는 순간 빈 '오늘 점수'로 그 단원 점수를 덮어써서, 리셋 뒤 실수로 지난 단원을 고르면 웹에서 점수가 사라졌다)
+   돌려주는 값: 이미 점수가 있던 학생 수 */
+function loadTestScores(c, i){
+  let had = 0;
+  (c.students || []).forEach(s => {
+    const v = numOrNull((s.uScores || [])[i]);
+    s.score = v === null ? '' : v;
+    if (v !== null) had++;
+  });
+  return had;
+}
+
 /* 아직 안 본 시험 — 반에서 한 명이라도 점수가 있는 단원만 본다.
    · 점수 칸이 빈 학생 → 단원테스트 미응시(보강 필요)
-   · 85점 미만인데 재시험 기록이 없는 학생 → 재시험 대상 · 미응시 (재시험을 한 번이라도 보면 빠진다) */
+   · 85점 미만인데 재시험 기록이 없는 학생 → 재시험 대상 · 미응시 (재시험을 한 번이라도 보면 빠진다)
+   v4.13 — 오늘 보고 있는 단원은 뺀다(점수를 입력하는 중에 아직 안 넣은 학생이 전부 '미응시'로 뜨지 않게).
+   오늘 결석한 학생은 다음 수업부터 뜨고, 팀장 탭 목록은 저장할 때 시트 기준으로 바로 정리된다. */
 function pendingOf(c){
   const units = courseUnits(c);
   const out = [];
+  const todayI = c.hasTest ? unitIdxOf(c) : null;
   units.forEach((u, i) => {
+    if (i === todayI) return;
     const held = (c.students || []).some(s => numOrNull((s.uScores || [])[i]) !== null);
     if (!held) return;
     (c.students || []).forEach((s, si) => {
@@ -4043,7 +4060,12 @@ function applyPick(which){
   } else if (which === 'testUnit'){
     const el = sel('pick:testUnit');
     const i = el && el.value !== '' ? Number(el.value) : -1;
-    if (units[i]){ c.testIdx = i; c.testUnit = units[i].minor; c.hasTest = true; }
+    if (units[i]){
+      c.testIdx = i; c.testUnit = units[i].minor; c.hasTest = true;
+      /* v4.13 — 고른 단원에 이미 점수가 있으면 ③ 표 '오늘 점수'로 불러온다(빈칸으로 덮어쓰지 않게) */
+      const had = loadTestScores(c, i);
+      if (had) toast(`${stripUnitNo(units[i].minor)}: 이미 ${had}명 점수가 있어요 — 기존 점수를 불러왔어요. 오늘 본 단원이 맞는지 확인해 주세요`, 'err');
+    }
   } else if (which === 'nextUnit'){
     const el = sel('pick:nextUnit');
     const i = el && el.value !== '' ? Number(el.value) : -1;
@@ -4069,6 +4091,8 @@ function applyPick(which){
       const known = co.units.findIndex(u => u.minor === c.testUnit);
       c.testIdx = known >= 0 ? known : Math.max(0, Math.min(unitIdxOf(c) ?? 0, co.units.length - 1));
       if (known < 0) c.testUnit = co.units[c.testIdx].minor;
+      ensureUnitArrays(c);
+      loadTestScores(c, c.testIdx);              // v4.13 — 과정을 바꿔도 그 단원 점수로 맞춘다
     }
   }
   persist(); renderPanel(); schedulePreview();
