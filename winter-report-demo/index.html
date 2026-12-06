@@ -462,6 +462,15 @@
   .mkhint.ok{color:#2F5D45}
   .pendbox{border:1px solid #F0DDB8; background:#FFF9EC; border-radius:9px; padding:7px 9px; margin:0 0 8px}
   .pendbox > b{display:block; font-size:10.5px; color:#8A5A12; margin-bottom:5px}
+  /* v4.13 — 기본은 한 줄로 접어 두고 눌러서 펼친다 */
+  details.pendbox > summary{cursor:pointer; list-style:none; font-size:11px; font-weight:700; color:#8A5A12;
+    display:flex; align-items:center; gap:6px}
+  details.pendbox > summary::-webkit-details-marker{display:none}
+  details.pendbox > summary::before{content:'▸'; color:#B08A4A; font-size:10px}
+  details.pendbox[open] > summary::before{content:'▾'}
+  details.pendbox > summary em{font-style:normal; font-weight:400; color:#9A7A45; font-size:10px; margin-left:auto}
+  details.pendbox[open] > summary{margin-bottom:6px}
+  details.pendbox:not([open]){padding:6px 9px}
   .pendbox .pend{display:inline-block; border:1px solid #EBD3A6; background:#fff; color:#6B4A12; border-radius:14px;
     padding:3px 9px; margin:0 4px 4px 0; font-size:10.5px; font-weight:700; cursor:pointer; word-break:keep-all}
   .pendbox .pend:hover{background:#FFF1D6}
@@ -3482,7 +3491,12 @@ function pendBoxHTML(c){
   if (!list.length) return '';
   const items = list.map(p =>
     `<button type="button" class="pend" data-pend="${p.si}|${p.type}|${p.i}">${esc(p.name)} · ${esc(p.unit)} <i>${esc(p.what)}</i></button>`).join('');
-  return `<div class="pendbox"><b>📝 아직 안 본 시험 ${list.length}건 — 누르면 아래 '지난 시험 입력'으로 바로 가요</b>${items}</div>`;
+  /* v4.13 — 기본은 접힘. 펼치거나 접은 상태는 이 브라우저에 기억(state.pendOpen) */
+  return `<details class="pendbox" data-pendbox${state.pendOpen ? ' open' : ''}>
+    <summary>📝 아직 안 본 시험 ${list.length}건<em>${state.pendOpen ? '접기' : '눌러서 보기'}</em></summary>
+    <div class="hint" style="margin:0 0 6px">이름을 누르면 아래 '📝 지난 시험 입력'에 학생·단원이 바로 채워져요.</div>
+    ${items}
+  </details>`;
 }
 function refreshPendBox(){
   const w = document.querySelector('#panel [data-pendwrap]');
@@ -4429,6 +4443,12 @@ document.getElementById('panel').addEventListener('change', e => {
 /* ④ 접기/펼치기 상태 기억 (toggle 은 버블링하지 않아 capture 로 받는다) */
 document.getElementById('panel').addEventListener('toggle', e => {
   if (e.target && e.target.id === 'sec4') state.sec7Open = !!e.target.open;
+  if (e.target && e.target.matches && e.target.matches('[data-pendbox]')){   // v4.13 아직 안 본 시험 접기/펼치기
+    state.pendOpen = !!e.target.open;
+    const em = e.target.querySelector('summary em');
+    if (em) em.textContent = state.pendOpen ? '접기' : '눌러서 보기';
+    persist();
+  }
 }, true);
 
 function setWeek(c, no, prop, val, opts){
