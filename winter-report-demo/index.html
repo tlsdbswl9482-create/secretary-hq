@@ -1734,6 +1734,8 @@ function buildDailyCompactV(d){
    - 날짜는 학생 이름 옆이 아니라 배너 오른쪽에 흰색으로 크게
    - 과제 검사(과제율 칩 80↑/60↑/60↓ · 오답완료 파랑/빨강) / 오늘의 숙제 1·2·3
    - 단원평가 예고 · 4칸 요약 · 10단원 막대(학생)+주황선(반 평균) · 클리닉 · 피드백
+   - v4.12 — 학생 이름 오른쪽에 출결 특이사항(지각·조퇴·결석·보강·인정결석) 알약 배지.
+     '출석'이면 그리지 않아 v4.11 카드와 픽셀까지 같다(카드 높이도 그대로).
    ========================================================================= */
 const NV = {
   NAVY:[16,42,75], INK:[22,35,58], BODY:[60,75,97], MUTED:[122,135,155], FAINT:[166,178,196],
@@ -1744,6 +1746,15 @@ const NV = {
   BAD_BG:[251,224,224], BAD_TX:[194,47,47], DONE:[37,99,201], UNDONE:[211,59,59],
   NOTICE_BG:[244,247,253], FOOT:[154,166,184], GRID:[231,237,245], AXIS:[152,165,184],
   WARN_TX:[180,118,42], BLK:[90,107,132], TCH:[74,90,114], FBTX:[55,69,90]
+};
+/* v4.12 — 출결 배지 색. 남색·주황 테마와 어울리는 옅은 바탕 + 진한 글씨·테두리.
+   '출석'은 여기에 없어서 배지가 그려지지 않는다(카드 v4.11 과 픽셀 동일). */
+const NV_ATTEND = {
+  '결석':     {bg:[251,226,226], tx:[184,44,44],  edge:[239,195,195]},   /* 연한 빨강 */
+  '지각':     {bg:[253,242,222], tx:[164,99,7],   edge:[242,217,172]},   /* 연한 주황/앰버 */
+  '조퇴':     {bg:[253,242,222], tx:[164,99,7],   edge:[242,217,172]},
+  '보강':     {bg:[228,237,251], tx:[32,84,156],  edge:[195,213,239]},   /* 연한 파랑 */
+  '인정결석': {bg:[228,237,251], tx:[32,84,156],  edge:[195,213,239]}
 };
 /* 대단원 색 — 공통수학1 5개 / 공통수학2 3개 모두 이 순서로 돌려 쓴다 */
 const NV_MAJOR_COLORS = [[47,92,144],[47,125,87],[107,76,158],[29,124,134],[138,90,59],
@@ -1958,8 +1969,23 @@ function buildDailyNavy(d){
   y += pillH + 8;          /* v4.9 16 → 8 */
 
   const nameTxt = String((d.student && d.student.name) || '이름 없음');
-  const fName = fit(nameTxt, '800', 50, iw - 20, 30);
+  /* ── v4.12 — 출결 특이사항 배지 (지각·조퇴·결석·보강·인정결석 만) ──────────
+     '출석'이거나 비어 있으면 att = null → 아래 블록을 통째로 건너뛰어 v4.11 카드와 1px도 다르지 않다.
+     배지가 있을 때만 이름이 쓸 수 있는 폭을 배지 폭 + 16px 만큼 줄여 긴 이름도 겹치지 않게 한다. */
+  const attTxt = String(d.attend || '출석').trim();
+  const att = NV_ATTEND[attTxt] || null;
+  const fAtt = F('800', 19);
+  const attH = 36, attGap = 16;
+  const attW = att ? Math.round(tw(attTxt, fAtt) + 34) : 0;
+  const fName = fit(nameTxt, '800', 50, iw - 20 - (att ? attW + attGap : 0), 30);
   T(x0, y + 40, nameTxt, fName, NV.NAVY, 'la');   /* v4.9 44 → 40 */
+  if (att){
+    /* 이름 오른쪽 · 이름 글자 높이에 수직 중앙 (기준선 40 − 배지 36 → 위 4) */
+    const ax = Math.min(x0 + tw(nameTxt, fName) + attGap, x1 - attW);
+    const ay = y + 4;
+    R(ax, ay, ax + attW, ay + attH, 999, {fill:att.bg, outline:att.edge, width:1.4});
+    T(ax + attW/2, ay + attH/2 + 1, attTxt, fAtt, att.tx, 'mm');
+  }
   y += 52 + 9;             /* v4.9 60+18 → 52+9 */
   HL(x0, x1, y, NV.LINE, 1);
 
@@ -3318,6 +3344,8 @@ function dailyData(c, s){
   return {
     eyebrow:'겨울학기 일일문자', title:'겨울학기 수업 리포트',
     course:c.course, date:c.date, class_badge:c.badge,
+    /* v4.12 — 이 학생의 출결. '출석'이면 카드에 아무 표시도 하지 않고, 나머지 다섯 가지는 이름 옆 배지가 된다. */
+    attend: s.attend || '출석',
     student:{name:s.name || '이름 없음', suffix:'학생'},
     teacher:(c.teacher || '').trim(),
     progress:{course:c.course, major:c.major, minor:c.minor, page:c.page},
