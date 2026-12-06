@@ -475,6 +475,13 @@
     padding:3px 9px; margin:0 4px 4px 0; font-size:10.5px; font-weight:700; cursor:pointer; word-break:keep-all}
   .pendbox .pend:hover{background:#FFF1D6}
   .pendbox .pend i{font-style:normal; font-weight:400; color:#9A7A45}
+  .pendbox .pendrow{display:inline-flex; align-items:center; margin:0 6px 4px 0}
+  .pendbox .pendrow .pend{margin:0}
+  .pendbox .pendex{border:1px solid #D9C7A0; background:#FBF4E4; color:#7A5A1E; border-radius:12px; margin-left:3px;
+    padding:2px 7px; font-size:10px; font-weight:700; cursor:pointer}
+  .pendbox .pendex:hover{background:#F4E7C6}
+  .pendbox .pend.queued{border-style:dashed; color:#2F5D45; border-color:#A9CDB6; background:#F2FAF5}
+  .pendbox .pend.queued i{color:#2F5D45}
 
   /* ── v4.2 클리닉 3칸 (날짜 달력 · 00:00 · 강의실) ─────────── */
   .clinicwrap{
@@ -3385,18 +3392,23 @@ const RETEST_CUT = 85;
 function ensureMk(s){
   if (!s) return null;
   if (!s.mk || typeof s.mk !== 'object') s.mk = {type:'boost', unitIdx:null, score:''};
-  if (s.mk.type !== 'retest') s.mk.type = 'boost';
+  if (s.mk.type !== 'retest' && s.mk.type !== 'exempt') s.mk.type = 'boost';
   if (!Array.isArray(s.retests)) s.retests = [];
+  if (!Array.isArray(s.exempts)) s.exempts = [];     // v4.13 단원별 재시험 면제(true/false)
   return s.mk;
 }
 const blankMk = () => ({type:'boost', unitIdx:null, score:''});
+/* 저장할 수 있게 다 채워졌는지 — 면제는 점수 없이 단원만 있으면 된다 */
 function mkReady(c, s){
   const mk = ensureMk(s);
   const units = courseUnits(c);
   const i = Number.isInteger(mk.unitIdx) ? mk.unitIdx : null;
+  if (i === null || !units[i]) return null;
+  if (mk.type === 'exempt') return {type:'exempt', i, unit: units[i].minor, score: null};
   const v = numOrNull(mk.score);
-  return (i !== null && units[i] && v !== null) ? {type: mk.type, i, unit: units[i].minor, score: v} : null;
+  return v !== null ? {type: mk.type, i, unit: units[i].minor, score: v} : null;
 }
+const mkKindName = t => t === 'boost' ? '보강 응시' : (t === 'exempt' ? '재시험 면제' : '재시험');
 /* 입력 칸 아래 안내 — 원점수·재시험 기록을 보여 주고, 확인이 필요한 경우를 미리 알려 준다 */
 function mkCheck(c, s){
   const mk = ensureMk(s);
@@ -3413,6 +3425,11 @@ function mkCheck(c, s){
     return {kind:'ok', text:`${nm}: ${has} → 보강 응시 점수로 들어가고 반 평균에도 반영돼요.`};
   }
   if (orig === null) return {kind:'warn', text:`${nm}: 원점수가 없어요. 결석했다가 본 거면 [보강 응시]로 넣어 주세요.`};
+  if (mk.type === 'exempt'){
+    if ((s.exempts || [])[i]) return {kind:'', text:`${nm}: 이미 재시험 면제로 저장돼 있어요.`};
+    if (orig >= RETEST_CUT) return {kind:'warn', text:`${nm}: ${has} — ${RETEST_CUT}점 이상이라 원래 재시험 대상이 아니에요(저장할 때 한 번 더 물어봐요).`};
+    return {kind:'ok', text:`${nm}: ${has}${rtTxt} → 원점수 칸 메모에 '재시험 면제'가 붙고, 아직 안 본 시험 목록에서 빠져요. 점수는 안 넣어도 돼요.`};
+  }
   if (orig >= RETEST_CUT) return {kind:'warn', text:`${nm}: ${has}${rtTxt} — ${RETEST_CUT}점 이상이라 재시험 대상은 아니에요(저장할 때 한 번 더 물어봐요).`};
   return {kind:'ok', text:`${nm}: ${has}${rtTxt} → 원점수 칸 메모에 재시험 점수가 붙어요(점수·평균은 그대로).`};
 }
@@ -3428,6 +3445,8 @@ function confirmMakeups(c){
     if (!r) return;
     const orig = numOrNull((s.uScores || [])[r.i]);
     const nm = stripUnitNo(units[r.i].minor);
+    if (r.type === 'exempt' && orig === null) lines.push(`· ${s.name}: ${nm} 원점수가 없는데 재시험 면제로 넣었어요`);
+    if (r.type === 'exempt' && orig !== null && orig >= RETEST_CUT) lines.push(`· ${s.name}: ${nm} 원점수 ${orig}점 — ${RETEST_CUT}점 이상이지만 재시험 면제로 기록해요`);
     if (r.type === 'boost' && orig !== null) lines.push(`· ${s.name}: ${nm} 원점수 ${orig}점을 보강 응시 ${r.score}점으로 바꿔요`);
     if (r.type === 'retest' && orig === null) lines.push(`· ${s.name}: ${nm} 원점수가 없는데 재시험으로 넣었어요`);
     if (r.type === 'retest' && orig !== null && orig >= RETEST_CUT) lines.push(`· ${s.name}: ${nm} 원점수 ${orig}점 — ${RETEST_CUT}점 이상이지만 재시험 ${r.score}점을 기록해요`);
@@ -3442,6 +3461,7 @@ function applyMakeupsLocal(c){
     if (!r) return;
     if (!Array.isArray(s.uScores)) s.uScores = [];
     if (r.type === 'boost') s.uScores[r.i] = r.score;
+    else if (r.type === 'exempt') s.exempts[r.i] = true;
     else {
       if (!Array.isArray(s.retests[r.i])) s.retests[r.i] = [];
       if (!s.retests[r.i].includes(r.score)) s.retests[r.i].push(r.score);
@@ -3479,7 +3499,8 @@ function pendingOf(c){
       const v = numOrNull((s.uScores || [])[i]);
       const rts = ((s.retests || [])[i] || []);
       if (v === null) out.push({si, type:'boost', i, name:s.name, unit:u.minor, what:'미응시'});
-      else if (v < RETEST_CUT && !rts.length) out.push({si, type:'retest', i, name:s.name, unit:u.minor, what:`재시험 대상 ${v}점`});
+      else if (v < RETEST_CUT && !rts.length && !(s.exempts || [])[i])   // v4.13 면제면 빠진다
+        out.push({si, type:'retest', i, name:s.name, unit:u.minor, what:`재시험 대상 ${v}점`});
     });
   });
   return out;
@@ -3489,8 +3510,15 @@ function pendingOf(c){
 function pendBoxHTML(c){
   const list = pendingOf(c);
   if (!list.length) return '';
-  const items = list.map(p =>
-    `<button type="button" class="pend" data-pend="${p.si}|${p.type}|${p.i}">${esc(p.name)} · ${esc(p.unit)} <i>${esc(p.what)}</i></button>`).join('');
+  /* 재시험 대상 옆에는 작은 [면제] 버튼 — 누르면 그 학생의 지난 시험 입력이 '재시험 면제'로 채워지고, 저장하면 목록에서 빠진다 */
+  const items = list.map(p => {
+    const st = c.students[p.si] || {};
+    const mk = st.mk || {};
+    const queued = mk.type === 'exempt' && mk.unitIdx === p.i;
+    return `<span class="pendrow"><button type="button" class="pend${queued ? ' queued' : ''}" data-pend="${p.si}|${p.type}|${p.i}">${esc(p.name)} · ${esc(p.unit)} <i>${queued ? '면제 · 저장하면 빠져요' : esc(p.what)}</i></button>`
+      + (p.type === 'retest' && !queued ? `<button type="button" class="pendex" data-pendex="${p.si}|${p.i}" title="재시험 면제로 표시(저장하면 목록에서 빠져요)">면제</button>` : '')
+      + `</span>`;
+  }).join('');
   /* v4.13 — 기본은 접힘. 펼치거나 접은 상태는 이 브라우저에 기억(state.pendOpen) */
   return `<details class="pendbox" data-pendbox${state.pendOpen ? ' open' : ''}>
     <summary>📝 아직 안 본 시험 ${list.length}건<em>${state.pendOpen ? '접기' : '눌러서 보기'}</em></summary>
@@ -3513,13 +3541,14 @@ function mkFields(c, s){
     <div class="mkseg" role="group" aria-label="지난 시험 종류">
       <button type="button" data-mktype="boost" class="${mk.type === 'boost' ? 'on' : ''}" title="결석했던 단원테스트를 나중에 본 점수 — 원래 점수로 들어가요">보강 응시</button>
       <button type="button" data-mktype="retest" class="${mk.type === 'retest' ? 'on' : ''}" title="${RETEST_CUT}점 미만 재시험 — 원점수 칸 메모로 남아요">재시험</button>
+      <button type="button" data-mktype="exempt" class="${mk.type === 'exempt' ? 'on' : ''}" title="재시험을 안 보기로 한 경우 — 원점수 칸 메모에 '재시험 면제'">면제</button>
     </div>
     <div class="row2">
       <label class="f"><span>단원</span><select data-k="mk:unit">
         <option value="">단원 선택…</option>
         ${units.map((u, i) => `<option value="${i}"${i === mk.unitIdx ? ' selected' : ''}>${esc(u.minor)}</option>`).join('')}
       </select></label>
-      <label class="f"><span>점수</span><input type="number" data-k="mk:score" value="${esc(mk.score)}" placeholder="예: 89"></label>
+      <label class="f"><span>점수</span><input type="number" data-k="mk:score" value="${esc(mk.type === 'exempt' ? '' : mk.score)}" placeholder="${mk.type === 'exempt' ? '면제는 점수 없음' : '예: 89'}"${mk.type === 'exempt' ? ' disabled' : ''}></label>
     </div>
     <div class="mkhint ${chk.kind}" data-mkhint>${esc(chk.text)}</div>
   </div>`;
@@ -3531,6 +3560,15 @@ function updateMkUI(){
   const h = document.querySelector('#panel [data-mkhint]');
   if (h){ h.textContent = chk.text; h.className = 'mkhint ' + chk.kind; }
   document.querySelectorAll('#panel [data-mktype]').forEach(b => b.classList.toggle('on', b.dataset.mktype === ensureMk(s).type));
+  /* 면제는 점수 칸을 잠근다 */
+  const sc = document.querySelector('#panel [data-k="mk:score"]');
+  if (sc){
+    const ex = ensureMk(s).type === 'exempt';
+    sc.disabled = ex;
+    sc.placeholder = ex ? '면제는 점수 없음' : '예: 89';
+    if (ex) sc.value = ''; else if (sc.value === '' && s.mk.score !== '') sc.value = s.mk.score;
+  }
+  refreshPendBox();
 }
 
 /* ── 렌더 데이터 ─────────────────────────────── */
@@ -4493,7 +4531,7 @@ document.getElementById('panel').addEventListener('click', e => {
   if (mkt){
     e.preventDefault();
     const s = curStu(); if (!s) return;
-    ensureMk(s).type = mkt.dataset.mktype === 'retest' ? 'retest' : 'boost';
+    ensureMk(s).type = ['retest', 'exempt'].includes(mkt.dataset.mktype) ? mkt.dataset.mktype : 'boost';
     persist(); updateMkUI(); schedulePreview();
     return;
   }
@@ -4505,6 +4543,20 @@ document.getElementById('panel').addEventListener('click', e => {
     if (box) box.outerHTML = mkFields(cls(), s);
     persist(); schedulePreview();
     toast('지난 시험 입력을 비웠어요');
+    return;
+  }
+  /* v4.13 — 노란 상자 [면제] : 그 학생의 지난 시험 입력을 '재시험 면제 · 그 단원'으로 채운다(저장해야 시트에 남음) */
+  const pex = e.target.closest('[data-pendex]');
+  if (pex){
+    e.preventDefault();
+    const [si, ui] = pex.dataset.pendex.split('|').map(Number);
+    const st = cls().students[si];
+    if (!st) return;
+    ensureMk(st);
+    st.mk = {type:'exempt', unitIdx: ui, score:''};
+    state.stuIdx = si;
+    persist(); renderPanel(); refreshStudentSelect(); schedulePreview();
+    toast(`${st.name} · ${stripUnitNo((courseUnits(cls())[ui] || {}).minor || '')} 재시험 면제로 표시했어요 · [📤 시트에도 저장]을 누르면 반영돼요`, 'ok');
     return;
   }
   const pd = e.target.closest('[data-pend]');
@@ -5083,7 +5135,7 @@ function dailyPayload(c){
     '테스트 점수': s.score === '' ? '' : s.score, '한줄 코멘트': s.comment,
     '다음 시험 예고': nextLine(c) || '',
     /* v4.13 — 아카이브 14번째 칸: '보강 응시 · 1. 다항식의 연산 · 80점' / '재시험 · 2. … · 89점' */
-    '보강·재시험': (r => r ? `${r.type === 'boost' ? '보강 응시' : '재시험'} · ${r.unit} · ${r.score}점` : '')(mkReady(c, s))
+    '보강·재시험': (r => r ? `${mkKindName(r.type)} · ${r.unit}${r.score != null ? ` · ${r.score}점` : ''}` : '')(mkReady(c, s))
   }));
   return {
     action:'saveDaily', password: cfg.pw || '', sheetId: sheetIdOf(cfg.sheet) || DEFAULT_SHEET,
@@ -5103,7 +5155,7 @@ function dailyPayload(c){
       '한줄 코멘트': s.comment,
       '누적 점수': courseUnits(c).map((u, i) => i === unitIdxOf(c) ? (s.score === '' ? '' : s.score) : ((s.uScores || [])[i] ?? '')),
       /* v4.13 📝 지난 시험 — {종류:'보강'|'재시험', 단원, 점수} · 없으면 null (Apps Script v4.11 이 처리) */
-      '지난 시험': (r => r ? {'종류': r.type === 'boost' ? '보강' : '재시험', '단원': r.unit, '점수': r.score} : null)(mkReady(c, s))
+      '지난 시험': (r => r ? {'종류': r.type === 'boost' ? '보강' : (r.type === 'exempt' ? '면제' : '재시험'), '단원': r.unit, '점수': r.score == null ? '' : r.score} : null)(mkReady(c, s))
     })),
     archiveRows: rows
   };
@@ -5266,6 +5318,7 @@ function mergeSheetClass(c, d){
     if (scores.length) s.uScores = scores;
     /* v4.13 — 원점수 칸 메모에 적힌 재시험 점수(단원별 배열). 옛 Apps Script 응답이면 빈 배열 */
     s.retests = Array.isArray(row.retests) ? row.retests.map(a => Array.isArray(a) ? a.map(Number).filter(Number.isFinite) : []) : [];
+    s.exempts = Array.isArray(row.exempts) ? row.exempts.map(Boolean) : [];   // v4.13 메모에 '면제'
     ensureMk(s);
     const hw = sheetNum(row.hw);
     if (hw !== '') s.hw = hw;
