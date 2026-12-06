@@ -1786,24 +1786,62 @@ function drawNavyChart(ops, d, ox, oy){
   });
   flushSeg();
 
-  /* 학생 점수 말풍선 */
-  units.forEach((u, k) => {
-    if (u.mine === null || u.mine === undefined) return;
-    const cx = cxOf(k), y = oy + yOf(u.mine);
-    const bw = 56, bh = 34, by = Math.max(oy + 6, y - 12 - bh);
-    ops.push(['r', [cx - bw/2, by, cx + bw/2, by + bh, 10, {fill:NV.WHITE, outline:[228,233,241], width:1}]]);
-    ops.push(['t', [cx, by + bh/2 + 1, String(u.mine), F('700',17), NV.INK, 'mm']]);
+  /* ── 두 라벨 배치 — v4.10 ─────────────────────────────────────────
+     학생 점수 말풍선(막대 위 12px)과 반 평균 박스(점 아래 16px)는 같은 회차 x 에
+     세로로 놓이므로, 두 점수가 11~34점쯤 벌어졌을 때(막대가 평균보다 아래) 박스가
+     말풍선을 파고들어 숫자가 겹쳐 보였다.
+     이제 두 라벨을 한 번에 배치한다 — 반 평균 박스는 ①점 아래 ②점 위 순서로
+     자리를 찾고, 둘 다 말풍선과 8px 안으로 붙으면 ③아래 칸을 지키고 말풍선을 위로 띄운다.
+     라벨은 언제나 그래프 세로 범위(위 6 ~ 아래 2) 안에 두어 잘리지 않는다. */
+  const LB_S_W = 56, LB_S_H = 34;    /* 학생 점수 말풍선 */
+  const LB_A_W = 46, LB_A_H = 25;    /* 반 평균 박스 */
+  const LB_GAP = 8;                  /* 두 라벨 사이 최소 여백 */
+  const LB_TOP = oy + 6, LB_BOT = oy + PB - 2;
+  /* 학생 점수가 없는 회차는 바닥에 '예정' 캡슐(아래 28px)이 있어 박스가 그 위에 머문다 */
+  const LB_BOT_NOS = oy + PB - 32;
+  const lbIn = (top, h, bot) => Math.max(LB_TOP, Math.min(top, bot - h));  /* 세로 범위 안으로 */
+  const lbHit = (t1, h1, t2, h2) =>                                       /* 겹치거나 GAP 보다 가까움 */
+    Math.abs((t1 + h1/2) - (t2 + h2/2)) < (h1 + h2)/2 + LB_GAP;
+  const lbl = units.map((u, k) => {
+    const hasS = !(u.mine === null || u.mine === undefined);
+    const hasA = !(u.avg === null || u.avg === undefined);
+    const bot = hasS ? LB_BOT : LB_BOT_NOS;
+    const yS = hasS ? oy + yOf(u.mine) : null;
+    const yA = hasA ? oy + yOf(u.avg) : null;
+    let sTop = hasS ? lbIn(yS - 12 - LB_S_H, LB_S_H, LB_BOT) : null;
+    let aTop = null;
+    if (hasA){
+      const cand = [yA + 16, yA - 16 - LB_A_H];        /* ①점 아래 ②점 위 */
+      for (const c of cand){
+        const t = lbIn(c, LB_A_H, bot);
+        if (sTop !== null && lbHit(t, LB_A_H, sTop, LB_S_H)) continue;
+        aTop = t; break;
+      }
+      if (aTop === null){                              /* ③둘 다 붙는 낮은 점수대 */
+        aTop = lbIn(cand[0], LB_A_H, bot);             /* 아래 칸을 지키고 */
+        sTop = lbIn(aTop - LB_GAP - LB_S_H, LB_S_H, LB_BOT);   /* 말풍선을 그 위로 */
+      }
+    }
+    return {cx:cxOf(k), hasS, hasA, yA, sTop, aTop};
   });
 
-  /* 반 평균 점 + 점수 박스 */
-  units.forEach((u, k) => {
-    if (u.avg === null || u.avg === undefined) return;
-    const cx = cxOf(k), y = oy + yOf(u.avg);
-    ops.push(['e', [cx - 6.4, y - 6.4, cx + 6.4, y + 6.4, {fill:NV.ORANGE, outline:NV.WHITE, width:2.6}]]);
-    const bw = 46, bh = 25;
-    const by = Math.min(oy + PB - bh - 2, y + 16);
-    ops.push(['r', [cx - bw/2, by, cx + bw/2, by + bh, 7, {fill:NV.WHITE, outline:[241,224,207], width:1}]]);
-    ops.push(['t', [cx, by + bh/2 + 1, String(round1(u.avg)), F('700',12.5), NV.ORG_TX, 'mm']]);
+  /* 학생 점수 말풍선 */
+  lbl.forEach(o => {
+    if (!o.hasS) return;
+    const {cx, sTop} = o;
+    ops.push(['r', [cx - LB_S_W/2, sTop, cx + LB_S_W/2, sTop + LB_S_H, 10, {fill:NV.WHITE, outline:[228,233,241], width:1}]]);
+  });
+  /* 반 평균 점 + 점수 박스 — 점을 먼저 찍고 박스를 얹는다(낮은 점수에서 박스가 점을 덮어도 숫자는 보이게) */
+  lbl.forEach(o => {
+    if (!o.hasA) return;
+    const {cx, yA, aTop} = o;
+    ops.push(['e', [cx - 6.4, yA - 6.4, cx + 6.4, yA + 6.4, {fill:NV.ORANGE, outline:NV.WHITE, width:2.6}]]);
+    ops.push(['r', [cx - LB_A_W/2, aTop, cx + LB_A_W/2, aTop + LB_A_H, 7, {fill:NV.WHITE, outline:[241,224,207], width:1}]]);
+  });
+  /* 숫자는 맨 위에 — 상자에 가리지 않게 */
+  lbl.forEach((o, k) => {
+    if (o.hasS) ops.push(['t', [o.cx, o.sTop + LB_S_H/2 + 1, String(units[k].mine), F('700',17), NV.INK, 'mm']]);
+    if (o.hasA) ops.push(['t', [o.cx, o.aTop + LB_A_H/2 + 1, String(round1(units[k].avg)), F('700',12.5), NV.ORG_TX, 'mm']]);
   });
 
   /* x축 라벨 */
