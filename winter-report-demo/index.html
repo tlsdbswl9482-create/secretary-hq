@@ -452,6 +452,21 @@
   .kv span{color:var(--muted)}
   .kv b{font-weight:600}
 
+  /* ── v4.13 📝 지난 시험 입력(보강 응시 · 재시험) · 아직 안 본 시험 ─────────── */
+  .mkseg{display:inline-flex; border:1px solid var(--edge); border-radius:8px; overflow:hidden; margin-bottom:6px; background:#EFF3FA}
+  .mkseg button{border:0; background:transparent; color:var(--muted); font-size:11px; font-weight:700; padding:6px 12px; cursor:pointer}
+  .mkseg button + button{border-left:1px solid var(--edge)}
+  .mkseg button.on{background:var(--navy); color:#fff}
+  .mkhint{font-size:10.5px; line-height:1.5; color:var(--faint); margin-top:2px; word-break:keep-all}
+  .mkhint.warn{color:#9A5B00}
+  .mkhint.ok{color:#2F5D45}
+  .pendbox{border:1px solid #F0DDB8; background:#FFF9EC; border-radius:9px; padding:7px 9px; margin:0 0 8px}
+  .pendbox > b{display:block; font-size:10.5px; color:#8A5A12; margin-bottom:5px}
+  .pendbox .pend{display:inline-block; border:1px solid #EBD3A6; background:#fff; color:#6B4A12; border-radius:14px;
+    padding:3px 9px; margin:0 4px 4px 0; font-size:10.5px; font-weight:700; cursor:pointer; word-break:keep-all}
+  .pendbox .pend:hover{background:#FFF1D6}
+  .pendbox .pend i{font-style:normal; font-weight:400; color:#9A7A45}
+
   /* ── v4.2 클리닉 3칸 (날짜 달력 · 00:00 · 강의실) ─────────── */
   .clinicwrap{
     border:1px solid var(--edge); border-radius:10px; padding:8px 9px 7px;
@@ -3353,6 +3368,140 @@ const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 const cls = () => state.classes[state.clsTab];
 const curStu = () => cls().students[state.stuIdx] || null;
 
+/* ── v4.13 📝 지난 시험 입력 (보강 응시 · 재시험) ─────────────────
+   · 보강 응시 : 결석했던 단원테스트를 나중에 본 점수 → 시트 반 탭 그 단원 칸(원래 점수 · 반 평균에 들어감)
+   · 재시험    : 85점 미만 재시험 → 원점수 칸의 메모에 '재시험 89점 (12/18)' (점수·평균은 그대로)
+   둘 다 일일문자 카드 글자로는 안 나간다(보강 응시는 그 학생 그래프 막대만 채워진다). */
+const RETEST_CUT = 85;
+function ensureMk(s){
+  if (!s) return null;
+  if (!s.mk || typeof s.mk !== 'object') s.mk = {type:'boost', unitIdx:null, score:''};
+  if (s.mk.type !== 'retest') s.mk.type = 'boost';
+  if (!Array.isArray(s.retests)) s.retests = [];
+  return s.mk;
+}
+const blankMk = () => ({type:'boost', unitIdx:null, score:''});
+function mkReady(c, s){
+  const mk = ensureMk(s);
+  const units = courseUnits(c);
+  const i = Number.isInteger(mk.unitIdx) ? mk.unitIdx : null;
+  const v = numOrNull(mk.score);
+  return (i !== null && units[i] && v !== null) ? {type: mk.type, i, unit: units[i].minor, score: v} : null;
+}
+/* 입력 칸 아래 안내 — 원점수·재시험 기록을 보여 주고, 확인이 필요한 경우를 미리 알려 준다 */
+function mkCheck(c, s){
+  const mk = ensureMk(s);
+  const units = courseUnits(c);
+  const i = Number.isInteger(mk.unitIdx) ? mk.unitIdx : null;
+  if (i === null || !units[i]) return {kind:'', text:'단원을 고르고 점수를 넣으면, [반 전체 ZIP]·[📤 시트에도 저장] 때 같이 저장돼요.'};
+  const orig = numOrNull((s.uScores || [])[i]);
+  const rts = (s.retests || [])[i] || [];
+  const nm = stripUnitNo(units[i].minor);
+  const has = orig !== null ? `원점수 ${orig}점` : '원점수 없음';
+  const rtTxt = rts.length ? ` · 재시험 기록 ${rts.map(x => x + '점').join(', ')}` : '';
+  if (mk.type === 'boost'){
+    if (orig !== null) return {kind:'warn', text:`${nm}: 이미 ${has}이 있어요. 저장하면 이 점수로 바뀌어요(저장할 때 한 번 더 물어봐요).`};
+    return {kind:'ok', text:`${nm}: ${has} → 보강 응시 점수로 들어가고 반 평균에도 반영돼요.`};
+  }
+  if (orig === null) return {kind:'warn', text:`${nm}: 원점수가 없어요. 결석했다가 본 거면 [보강 응시]로 넣어 주세요.`};
+  if (orig >= RETEST_CUT) return {kind:'warn', text:`${nm}: ${has}${rtTxt} — ${RETEST_CUT}점 이상이라 재시험 대상은 아니에요(저장할 때 한 번 더 물어봐요).`};
+  return {kind:'ok', text:`${nm}: ${has}${rtTxt} → 원점수 칸 메모에 재시험 점수가 붙어요(점수·평균은 그대로).`};
+}
+/* 저장 전에 확인이 필요한 지난 시험 입력을 모아 confirm — [취소]면 저장하지 않는다 */
+function confirmMakeups(c){
+  const units = courseUnits(c);
+  const lines = [];
+  (c.students || []).forEach(s => {
+    const mk = ensureMk(s);
+    const r = mkReady(c, s);
+    const half = !r && (Number.isInteger(mk.unitIdx) || String(mk.score ?? '').trim() !== '');
+    if (half){ lines.push(`· ${s.name}: 지난 시험 입력에 단원이나 점수가 비어 있어 저장되지 않아요`); return; }
+    if (!r) return;
+    const orig = numOrNull((s.uScores || [])[r.i]);
+    const nm = stripUnitNo(units[r.i].minor);
+    if (r.type === 'boost' && orig !== null) lines.push(`· ${s.name}: ${nm} 원점수 ${orig}점을 보강 응시 ${r.score}점으로 바꿔요`);
+    if (r.type === 'retest' && orig === null) lines.push(`· ${s.name}: ${nm} 원점수가 없는데 재시험으로 넣었어요`);
+    if (r.type === 'retest' && orig !== null && orig >= RETEST_CUT) lines.push(`· ${s.name}: ${nm} 원점수 ${orig}점 — ${RETEST_CUT}점 이상이지만 재시험 ${r.score}점을 기록해요`);
+  });
+  if (!lines.length) return true;
+  return confirm(`📝 지난 시험 입력을 확인해 주세요\n\n${lines.join('\n')}\n\n이대로 저장할까요?`);
+}
+/* 시트 저장이 끝나면 웹에도 바로 반영(다시 불러오지 않아도 '아직 안 본 시험' 목록이 맞게) */
+function applyMakeupsLocal(c){
+  (c.students || []).forEach(s => {
+    const r = mkReady(c, s);
+    if (!r) return;
+    if (!Array.isArray(s.uScores)) s.uScores = [];
+    if (r.type === 'boost') s.uScores[r.i] = r.score;
+    else {
+      if (!Array.isArray(s.retests[r.i])) s.retests[r.i] = [];
+      if (!s.retests[r.i].includes(r.score)) s.retests[r.i].push(r.score);
+    }
+  });
+}
+/* 아직 안 본 시험 — 반에서 한 명이라도 점수가 있는 단원만 본다.
+   · 점수 칸이 빈 학생 → 단원테스트 미응시(보강 필요)
+   · 85점 미만인데 재시험 기록이 없는 학생 → 재시험 대상 · 미응시 (재시험을 한 번이라도 보면 빠진다) */
+function pendingOf(c){
+  const units = courseUnits(c);
+  const out = [];
+  units.forEach((u, i) => {
+    const held = (c.students || []).some(s => numOrNull((s.uScores || [])[i]) !== null);
+    if (!held) return;
+    (c.students || []).forEach((s, si) => {
+      if (!String(s.name || '').trim()) return;
+      const v = numOrNull((s.uScores || [])[i]);
+      const rts = ((s.retests || [])[i] || []);
+      if (v === null) out.push({si, type:'boost', i, name:s.name, unit:u.minor, what:'미응시'});
+      else if (v < RETEST_CUT && !rts.length) out.push({si, type:'retest', i, name:s.name, unit:u.minor, what:`재시험 대상 ${v}점`});
+    });
+  });
+  return out;
+}
+
+/* ③ 표 위 '아직 안 본 시험' 노란 상자 — 누르면 그 학생·단원으로 지난 시험 입력 칸이 채워진다 */
+function pendBoxHTML(c){
+  const list = pendingOf(c);
+  if (!list.length) return '';
+  const items = list.map(p =>
+    `<button type="button" class="pend" data-pend="${p.si}|${p.type}|${p.i}">${esc(p.name)} · ${esc(p.unit)} <i>${esc(p.what)}</i></button>`).join('');
+  return `<div class="pendbox"><b>📝 아직 안 본 시험 ${list.length}건 — 누르면 아래 '지난 시험 입력'으로 바로 가요</b>${items}</div>`;
+}
+function refreshPendBox(){
+  const w = document.querySelector('#panel [data-pendwrap]');
+  if (w) w.innerHTML = pendBoxHTML(cls());
+}
+/* 선택한 학생 칸 맨 아래 — 📝 지난 시험 입력 */
+function mkFields(c, s){
+  const mk = ensureMk(s);
+  const units = courseUnits(c);
+  const chk = mkCheck(c, s);
+  return `<div class="clinicwrap" data-mkbox>
+    <div class="clinichead"><span>📝 지난 시험 입력</span><em>카드에는 안 나가요 · 시트에만 저장</em>
+      <button type="button" class="clinicclear" data-mkclear title="지난 시험 입력을 비워요">✕ 지우기</button></div>
+    <div class="mkseg" role="group" aria-label="지난 시험 종류">
+      <button type="button" data-mktype="boost" class="${mk.type === 'boost' ? 'on' : ''}" title="결석했던 단원테스트를 나중에 본 점수 — 원래 점수로 들어가요">보강 응시</button>
+      <button type="button" data-mktype="retest" class="${mk.type === 'retest' ? 'on' : ''}" title="${RETEST_CUT}점 미만 재시험 — 원점수 칸 메모로 남아요">재시험</button>
+    </div>
+    <div class="row2">
+      <label class="f"><span>단원</span><select data-k="mk:unit">
+        <option value="">단원 선택…</option>
+        ${units.map((u, i) => `<option value="${i}"${i === mk.unitIdx ? ' selected' : ''}>${esc(u.minor)}</option>`).join('')}
+      </select></label>
+      <label class="f"><span>점수</span><input type="number" data-k="mk:score" value="${esc(mk.score)}" placeholder="예: 89"></label>
+    </div>
+    <div class="mkhint ${chk.kind}" data-mkhint>${esc(chk.text)}</div>
+  </div>`;
+}
+function updateMkUI(){
+  const c = cls(), s = curStu();
+  if (!s) return;
+  const chk = mkCheck(c, s);
+  const h = document.querySelector('#panel [data-mkhint]');
+  if (h){ h.textContent = chk.text; h.className = 'mkhint ' + chk.kind; }
+  document.querySelectorAll('#panel [data-mktype]').forEach(b => b.classList.toggle('on', b.dataset.mktype === ensureMk(s).type));
+}
+
 /* ── 렌더 데이터 ─────────────────────────────── */
 function dailyData(c, s){
   syncAuto(c);
@@ -3364,6 +3513,8 @@ function dailyData(c, s){
   /* '결석'·'미응시' 같은 글자는 점수 없음. v4.13 — 출결이 결석이면 점수 칸이 남아 있어도 카드에는 '결석'. */
   const sc = ((s.attend || '') !== '결석' && scRaw !== null && Number.isFinite(scRaw)) ? scRaw : null;
   const stat = autoStats(c);                 // 응시 인원(점수 있는 학생 · 결석 제외)
+  const mkR = mkReady(c, s);
+  const mkB = (mkR && mkR.type === 'boost') ? mkR : null;
   /* v4.13 — 명단이 3명 이하인 반은 카드 어디에도 반 평균을 싣지 않는다(요약 칸 · 그래프 주황 점·선) */
   const hideAvg = (c.students || []).filter(x => x && String(x.name || '').trim()).length <= 3;
   const uScores = Array.isArray(s.uScores) ? s.uScores : [];
@@ -3372,7 +3523,8 @@ function dailyData(c, s){
   const chart = units.map((u, i) => ({
     name: u.minor,
     majorName: u.major,
-    mine: (i === ti) ? sc : numOrNull(uScores[i]),
+    /* v4.13 — 지난 단원을 오늘 보강 응시로 넣었으면 그 막대도 채운다(글자 표시는 없음) */
+    mine: (i === ti) ? sc : ((mkB && mkB.i === i) ? mkB.score : numOrNull(uScores[i])),
     avg: hideAvg ? null : round1Or(numOrNull(uAvg[i])),
     state: (ti !== null && i > ti) ? 'future' : (i === ti ? 'today' : 'past')
   }));
@@ -3618,7 +3770,8 @@ function dailyPanelHTML(){
       <textarea id="stuComment" data-k="s:comment" rows="3" placeholder="예: 계산 실수 1문항만 보완하면 좋아요">${esc(s.comment)}</textarea>
     </label>
     ${polishBar('comment', '관리 코멘트')}
-    <p class="hint">거칠게 메모하고 <b>✨ 다듬기</b>를 누르면 학부모님께 보낼 존댓말 코멘트로 다듬어요(2~3문장 · 80~140자). 원문은 <b>↩ 되돌리기</b>로 되살릴 수 있어요.</p>` : '<p class="hint">학생을 추가하면 <b>관리 코멘트</b>를 여기서 쓸 수 있어요.</p>';
+    <p class="hint">거칠게 메모하고 <b>✨ 다듬기</b>를 누르면 학부모님께 보낼 존댓말 코멘트로 다듬어요(2~3문장 · 80~140자). 원문은 <b>↩ 되돌리기</b>로 되살릴 수 있어요.</p>
+    ${mkFields(c, s)}` : '<p class="hint">학생을 추가하면 <b>관리 코멘트</b>를 여기서 쓸 수 있어요.</p>';
 
   /* ④ 누적 성취도 · 단원별 점수 — 기본 AUTO 잠금, 줄마다 [✎]로 풀기 */
   const unitRows = units.map((u, i) => {
@@ -3740,6 +3893,7 @@ function dailyPanelHTML(){
   <section class="card" id="sec3">
     <h3><span class="n">3</span>학생별 기록 <span style="color:var(--faint); font-weight:400">(${c.students.length}명)</span><button type="button" class="h3btn" id="resetLesson" title="이 반 학생들의 출결·과제율·오답·오늘 점수·관리 코멘트를 기본값으로 되돌려요 (이름·① 수업 정보·📢 반 공지사항은 그대로)" aria-label="이 반 학생별 기록과 관리 코멘트를 새 수업 기본값으로 리셋"${c.students.length ? '' : ' disabled'}>🔄 새 수업 리셋</button></h3>
     <div class="chips">${chips || '<span class="hint">아직 학생이 없어요.</span>'}</div>
+    <div data-pendwrap>${pendBoxHTML(c)}</div>
     ${c.students.length ? `
     <div class="stutable${c.hasTest ? '' : ' off'}" id="stuTable">
       <div class="shead"><span>학생</span><span>출결</span><span>과제율</span><span>오답</span><span class="scol">오늘 점수</span></div>
@@ -3944,6 +4098,9 @@ function selectStudent(i, opts = {}){
   if (cm && document.activeElement !== cm) cm.value = s.comment || '';
   /* v4.2 — 선택한 학생의 클리닉 3칸(달력·00:00·강의실)도 함께 바꾼다(학생별 덮어쓰기) */
   fillClinicBox(s);
+  /* v4.13 — 📝 지난 시험 입력 칸도 선택한 학생 값으로(입력 중이 아닐 때만 다시 그림) */
+  const mkb = document.querySelector('#panel [data-mkbox]');
+  if (mkb && !mkb.contains(document.activeElement)) mkb.outerHTML = mkFields(cls(), s);
   const del = document.getElementById('delStudent');
   if (del) del.disabled = false;
   refreshStudentSelect();
@@ -3970,10 +4127,10 @@ function resetLesson(){
   const n = c.students.length;
   const msg = `${c.name} 반 ${n}명의 '③ 학생별 기록'을 새 수업 기본값으로 바꿀까요?\n\n`
     + `출결 → 출석 · 과제율 → 100% · 오답 → 완료 · 오늘 점수 → 빈칸 · 관리 코멘트 → 빈칸\n`
-    + `날짜 → 오늘 · '오늘 단원평가를 봤어요' → 끔 · 단원평가 단원 → 비움\n\n`
+    + `날짜 → 오늘 · '오늘 단원평가를 봤어요' → 끔 · 단원평가 단원 → 비움 · 📝 지난 시험 입력 → 비움\n\n`
     + `이름 · 진도·숙제 · 📢 반 공지사항은 그대로 남아요.`;
   if (!confirm(msg)){ toast('그대로 뒀어요'); return false; }
-  c.students.forEach(s => Object.assign(s, NEW_LESSON_DEFAULTS));
+  c.students.forEach(s => { Object.assign(s, NEW_LESSON_DEFAULTS); s.mk = blankMk(); });   // v4.13 지난 시험 입력도 비움
   /* v4.13 — 새 수업은 오늘 날짜로, 단원평가 스위치는 끄고 단원 선택도 비운다.
      (단원이 남아 있으면 시트를 다시 불러올 때 지난 시험 점수가 '오늘 점수'로 되살아났다) */
   c.date = todayStr();
@@ -4152,6 +4309,15 @@ document.getElementById('panel').addEventListener('input', e => {
   const t = e.target;
   const k = t.dataset.k;
   if (!k) return;
+  /* v4.13 📝 지난 시험 입력 — 선택한 학생에 쓰고, 안내·그래프·노란 상자만 갱신(패널은 다시 안 그림) */
+  if (k === 'mk:unit' || k === 'mk:score'){
+    const s = curStu(); if (!s) return;
+    const mk = ensureMk(s);
+    if (k === 'mk:unit') mk.unitIdx = t.value === '' ? null : Number(t.value);
+    else mk.score = t.value;
+    persist(); updateMkUI(); schedulePreview();
+    return;
+  }
   if (k.startsWith('pick:')) return;         // select 는 change 에서 처리
   /* v4.7 클리닉 3칸 (③ 학생별 기록에만) */
   const ck = /^s:clinic(Date|TimeH|TimeM|Room)$/.exec(k);
@@ -4166,7 +4332,7 @@ document.getElementById('panel').addEventListener('input', e => {
     state.stuIdx = i;
     if (prop === 'name'){ refreshStudentSelect(); syncChipNames(); }
     selectStudent(i, {preview:false});
-    if (state.tab === 'daily'){ syncAuto(cls()); syncUnitAuto(cls()); }
+    if (state.tab === 'daily'){ syncAuto(cls()); syncUnitAuto(cls()); if (prop === 'score' || prop === 'attend' || prop === 'name') refreshPendBox(); }
     if (state.tab === 'weekly') syncWeeklyAuto(cls());
     persist(); schedulePreview();
     return;
@@ -4276,6 +4442,40 @@ document.getElementById('panel').addEventListener('click', e => {
   if (apb){
     e.preventDefault();
     setClinicAP(apb.dataset.ap);
+    return;
+  }
+  /* v4.13 📝 지난 시험 입력 — 종류 바꾸기 · 비우기 · 노란 상자에서 바로 채우기 */
+  const mkt = e.target.closest('[data-mktype]');
+  if (mkt){
+    e.preventDefault();
+    const s = curStu(); if (!s) return;
+    ensureMk(s).type = mkt.dataset.mktype === 'retest' ? 'retest' : 'boost';
+    persist(); updateMkUI(); schedulePreview();
+    return;
+  }
+  if (e.target.closest('[data-mkclear]')){
+    e.preventDefault();
+    const s = curStu(); if (!s) return;
+    s.mk = blankMk();
+    const box = document.querySelector('#panel [data-mkbox]');
+    if (box) box.outerHTML = mkFields(cls(), s);
+    persist(); schedulePreview();
+    toast('지난 시험 입력을 비웠어요');
+    return;
+  }
+  const pd = e.target.closest('[data-pend]');
+  if (pd){
+    e.preventDefault();
+    const [si, type, ui] = pd.dataset.pend.split('|');
+    const c = cls();
+    const st = c.students[Number(si)];
+    if (!st) return;
+    ensureMk(st);
+    st.mk = {type: type === 'retest' ? 'retest' : 'boost', unitIdx: Number(ui), score: ''};
+    state.stuIdx = Number(si);
+    persist(); renderPanel(); refreshStudentSelect(); schedulePreview();
+    const inp = document.querySelector('#panel [data-k="mk:score"]');
+    if (inp){ inp.scrollIntoView({behavior:'smooth', block:'center'}); inp.focus({preventScroll:true}); }
     return;
   }
   const cc = e.target.closest('[data-clinicclear]');
@@ -4793,6 +4993,7 @@ document.getElementById('btnAll').addEventListener('click', async () => {
   const c = cls();
   if (!c.students.length) return toast('이 반에는 학생이 없어요', 'err');
   if (!confirmDate(c, cfg.url ? 'ZIP 저장 + 시트 저장' : 'ZIP으로 저장')) return;
+  if (state.tab === 'daily' && cfg.url && !confirmMakeups(c)) return toast('저장하지 않았어요 · 📝 지난 시험 입력을 확인해 주세요', 'err');
   const n = c.students.length;
   toast(`${n}명 PNG 만드는 중…`);
   const files = [];
@@ -4815,6 +5016,7 @@ document.getElementById('btnAll').addEventListener('click', async () => {
   const payload = state.tab === 'daily' ? dailyPayload(c) : weeklyPayload(c);
   try{
     await postToSheet(payload);
+    if (state.tab === 'daily'){ applyMakeupsLocal(c); persist(); refreshPendBox(); }
     toast(`${n}장을 ZIP으로 저장하고 시트에도 반영했어요!`, 'ok');
   }catch(err){
     openPayload(payload, '전송 실패 · 보낼 내용',
@@ -4835,7 +5037,9 @@ function dailyPayload(c){
     '학생명': s.name, '출결': s.attend, '과제율': s.hw === '' ? '' : `${s.hw}%`,
     '오답완료': s.wrongDone, '개별오답': s.wrong,
     '테스트 점수': s.score === '' ? '' : s.score, '한줄 코멘트': s.comment,
-    '다음 시험 예고': nextLine(c) || ''
+    '다음 시험 예고': nextLine(c) || '',
+    /* v4.13 — 아카이브 14번째 칸: '보강 응시 · 1. 다항식의 연산 · 80점' / '재시험 · 2. … · 89점' */
+    '보강·재시험': (r => r ? `${r.type === 'boost' ? '보강 응시' : '재시험'} · ${r.unit} · ${r.score}점` : '')(mkReady(c, s))
   }));
   return {
     action:'saveDaily', password: cfg.pw || '', sheetId: sheetIdOf(cfg.sheet) || DEFAULT_SHEET,
@@ -4853,7 +5057,9 @@ function dailyPayload(c){
       '오답완료': s.wrongDone, '개별오답': s.wrong,
       '오늘 단원테스트': s.score === '' ? '' : s.score,
       '한줄 코멘트': s.comment,
-      '누적 점수': courseUnits(c).map((u, i) => i === unitIdxOf(c) ? (s.score === '' ? '' : s.score) : ((s.uScores || [])[i] ?? ''))
+      '누적 점수': courseUnits(c).map((u, i) => i === unitIdxOf(c) ? (s.score === '' ? '' : s.score) : ((s.uScores || [])[i] ?? '')),
+      /* v4.13 📝 지난 시험 — {종류:'보강'|'재시험', 단원, 점수} · 없으면 null (Apps Script v4.11 이 처리) */
+      '지난 시험': (r => r ? {'종류': r.type === 'boost' ? '보강' : '재시험', '단원': r.unit, '점수': r.score} : null)(mkReady(c, s))
     })),
     archiveRows: rows
   };
@@ -5014,6 +5220,9 @@ function mergeSheetClass(c, d){
     s.school = String((row && row.school) || '').trim();
     const scores = Array.isArray(row.unitScores) ? row.unitScores.map(sheetNum) : [];
     if (scores.length) s.uScores = scores;
+    /* v4.13 — 원점수 칸 메모에 적힌 재시험 점수(단원별 배열). 옛 Apps Script 응답이면 빈 배열 */
+    s.retests = Array.isArray(row.retests) ? row.retests.map(a => Array.isArray(a) ? a.map(Number).filter(Number.isFinite) : []) : [];
+    ensureMk(s);
     const hw = sheetNum(row.hw);
     if (hw !== '') s.hw = hw;
     const ws = {};
@@ -5130,6 +5339,7 @@ document.getElementById('btnSheet').addEventListener('click', async () => {
   const c = cls();
   if (!c.students.length) return toast('학생이 없어서 저장할 내용이 없어요', 'err');
   if (cfg.url && !confirmDate(c, '시트에 저장')) return;
+  if (cfg.url && state.tab === 'daily' && !confirmMakeups(c)) return toast('저장하지 않았어요 · 📝 지난 시험 입력을 확인해 주세요', 'err');
   const payload = state.tab === 'daily' ? dailyPayload(c) : weeklyPayload(c);
   if (!cfg.url){
     openPayload(payload, '시트로 보낼 내용 (연결 전 미리보기)',
@@ -5142,6 +5352,7 @@ document.getElementById('btnSheet').addEventListener('click', async () => {
     let body = null;
     try{ body = JSON.parse(text); }catch(e){ body = null; }
     if (body && body.ok === true){
+      if (state.tab === 'daily'){ applyMakeupsLocal(c); persist(); refreshPendBox(); }   // v4.13
       /* 저장 성공 — 개발용 응답 모달 없이 토스트만. saved·message 가 있으면 함께 보여 준다. */
       let extra = [body.saved, body.message].map(v => {
         if (v === undefined || v === null) return '';
