@@ -5907,6 +5907,12 @@ function openSettingsTab(name){
 function openSettings(tab){ openSettingsTab(tab || state.settingsTab || 'courses'); }
 document.getElementById('btnSettings').addEventListener('click', () => openSettings());
 
+/* v4.14d — Apps Script HtmlService 는 인라인 스크립트를 내보낼 때 주석을 지우는데,
+   문자열 안의 슬래시 두 개까지 주석 시작으로 보고 그 줄의 끝을 잘라 버린다.
+   (v4.14c 배포본: window.open('https: 에서 잘려 'Invalid or unexpected token' — 앱이 아예 뜨지 않았다)
+   그래서 주소의 슬래시 두 개는 소스에 붙여 쓰지 않고 이어 붙여 만든다. */
+const URL_DBL_SLASH = '/' + '/';
+
 /* 📊 시트 열기 — 설정의 시트 ID(또는 주소)로 새 탭에서 바로 연다. 비어 있으면 연결 설정 탭을 열어 준다. */
 document.getElementById('btnOpenSheet').addEventListener('click', () => {
   const id = sheetIdOf(cfg.sheet || DEFAULT_SHEET);
@@ -5915,7 +5921,7 @@ document.getElementById('btnOpenSheet').addEventListener('click', () => {
     openSettings('sheet');
     return;
   }
-  window.open('https://docs.google.com/spreadsheets/d/' + id + '/edit', '_blank', 'noopener');
+  window.open('https:' + URL_DBL_SLASH + 'docs.google.com/spreadsheets/d/' + id + '/edit', '_blank', 'noopener');
 });
 document.getElementById('stabBar').addEventListener('click', e => {
   const b = e.target.closest('[data-stab]'); if (!b) return;
