@@ -3616,6 +3616,16 @@ function syncStuMarks(){
     el.title = chipTitle(c, x, i);
   });
   refreshStudentSelect();
+  syncBulkHint();                            // v4.14b — 완료 인원이 바뀌면 일괄 다듬기 상태줄의 '입력 완료 n/N명'도 맞춘다
+}
+
+/* v4.14b — 상태줄 기본 안내('입력 완료 3/5명 · 다듬을 코멘트 3명')만 다시 쓴다.
+   진행 중·결과·오류 안내는 그 글자를 그대로 두어야 해서 건드리지 않는다. */
+function syncBulkHint(){
+  if (typeof bulkPolishing !== 'undefined' && bulkPolishing) return;
+  const el = document.querySelector('#panel [data-bulkstate]');
+  if (!el || !/^입력 완료 \d+\/\d+명/.test(String(el.textContent || ''))) return;
+  el.textContent = bulkHint(cls());
 }
 
 /* v4.13 — 단원평가 단원을 고르면 그 단원에 저장돼 있던 점수를 ③ 표 '오늘 점수'로 불러온다.
