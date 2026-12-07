@@ -3569,23 +3569,26 @@ const chipLabel = (x, i) => `${(x && x.name) || `학생 ${i+1}`}${hasMkInput(x) 
    목적: [🗂 반 전체 ZIP] 을 누르기 전에 어느 학생이 아직 비었는지 한눈에 찾는 것.
    판별은 그날 실제로 사람이 써 넣어야 하는 칸만 본다.
      · 일일문자 — 관리 코멘트(+ 오늘 단원평가를 봤다면 '오늘 점수')
-       · 결석·인정결석은 그 단원평가를 볼 수 없으니 점수를 요구하지 않는다(출결 기록이 그 학생의 입력).
        · 과제율·오답완료는 기본값(100%·완료)이 늘 채워져 있어 빠질 수 없는 값이라 뺐다.
-     · 주간 누적테스트 — 주간 코멘트(+ 이번 주 점수). 결석·인정결석은 점수 제외.
+     · 주간 누적테스트 — 주간 코멘트(+ 이번 주 점수)
+     · 결석·인정결석(v4.14b) — 그 수업을 듣지 않았으니 남길 말도, 볼 시험도 없다.
+       출결을 '결석/인정결석'으로 골라 둔 것 자체가 그 학생의 입력이라 코멘트·점수가 비어도 완료(✅).
+       일일문자·주간 두 탭 모두 같은 기준이다(주간은 원래부터 결석·인정결석의 이번 주 점수를 요구하지 않았다).
    돌려주는 miss 는 아직 빈 칸 이름들 — 칩 툴팁과 일괄 다듬기 건너뜀 안내에 그대로 쓴다. */
 function stuMiss(c, s){
   if (!s) return ['학생'];
   const miss = [];
   const att = String(s.attend || '출석');
-  const noTest = att === '결석' || att === '인정결석';
+  const absent = att === '결석' || att === '인정결석';
+  if (absent) return miss;                 // v4.14b — 결석·인정결석은 코멘트 없이도 완료
   if (state.tab === 'weekly'){
     const wk = (c && c.weekly) ? String(c.weekly.weekNo || 1) : '1';
     if (!String(s.wcomment ?? '').trim()) miss.push('주간 코멘트');
-    if (!noTest && !String((s.wscores || {})[wk] ?? '').trim()) miss.push('이번 주 점수');
+    if (!String((s.wscores || {})[wk] ?? '').trim()) miss.push('이번 주 점수');
     return miss;
   }
   if (!String(s.comment ?? '').trim()) miss.push('관리 코멘트');
-  if (c && c.hasTest && !noTest && !String(s.score ?? '').trim()) miss.push('오늘 점수');
+  if (c && c.hasTest && !String(s.score ?? '').trim()) miss.push('오늘 점수');
   return miss;
 }
 const stuDone = (c, s) => stuMiss(c, s).length === 0;
