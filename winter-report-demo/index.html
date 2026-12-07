@@ -4325,6 +4325,10 @@ function selectStudent(i, opts = {}){
   if (sch) sch.textContent = s.school ? ` · ${s.school}` : '';
   const cm = document.getElementById('stuComment');
   if (cm && document.activeElement !== cm) cm.value = s.comment || '';
+  /* v4.14 — 학생마다 따로 남는 [↩ 되돌리기] 표시를 그 학생 기준으로 바로 맞춘다
+     (일괄 다듬기 뒤에는 다듬은 학생과 아닌 학생이 섞여 있다) */
+  syncPolishUndoBtn('comment');
+  syncPolishUndoBtn('wcomment');
   /* v4.2 — 선택한 학생의 클리닉 3칸(달력·00:00·강의실)도 함께 바꾼다(학생별 덮어쓰기) */
   fillClinicBox(s);
   /* v4.13 — 📝 지난 시험 입력 칸도 선택한 학생 값으로(입력 중이 아닐 때만 다시 그림) */
