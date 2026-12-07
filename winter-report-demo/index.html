@@ -238,6 +238,25 @@
   .chip .x{opacity:.5; margin-left:4px; font-weight:400}
   .hint{font-size:10.5px; color:var(--faint); line-height:1.55; margin:6px 0 0}
 
+  /* ── v4.14 — 칩 입력 완료 점 (초록=완료 / 주황=미완료) ────────────────────
+     흰 칩 위에서도, 선택된 남색 칩 위에서도 한눈에 구분되게 흰 테두리(--ring)를 두른다. */
+  .chip{display:inline-flex; align-items:center; gap:0}
+  .chip .sdot{
+    display:inline-block; flex:0 0 auto; width:7px; height:7px; border-radius:50%;
+    margin-right:5px; background:var(--orange); box-shadow:0 0 0 1.5px #fff;
+  }
+  .chip .sdot.ok{background:#189B5B}
+  .chip.on .sdot{background:#FFBE6A; box-shadow:0 0 0 1.5px rgba(255,255,255,.9)}
+  .chip.on .sdot.ok{background:#57E79B}
+  /* v4.14 — ✨ 반 전체 일괄 다듬기 줄 (③ 학생별 기록 · 칩 바로 아래) */
+  .bulkrow{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 8px}
+  .bulkrow .btn.pol{background:#FFF7E6; border-color:#E7D3A8; color:#8A5A12}
+  .bulkrow .btn.pol[disabled]{opacity:.6; cursor:progress}
+  .bulkstate{font-size:10.5px; color:var(--faint); line-height:1.5}
+  .bulkstate.on{color:var(--ok)}
+  .bulkstate.err{color:#8C2B25}
+  .bulkstate b{color:var(--ink)}
+
   /* ✨ AI 코멘트 다듬기 (v3.10) */
   .polbar{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:4px 0 2px}
   .polbar .btn{flex:0 0 auto}
@@ -585,9 +604,72 @@
     .timebox .appm{height:26px}
     .clinicgrid .cf > span{margin-bottom:4px}
   }
+
+  /* ── v4.14 — 실전용 잠금 화면 (팀 공통 비밀번호 · 해시만 비교) ──────────
+     실전 주소(!DEMO_BUILD)에서만 뜬다. 잠금 전에는 header·main 을 아예 그리지 않아
+     학생 이름·점수가 화면에 스치지도 않는다(html.lock-on). */
+  html.lock-on header.top,html.lock-on main{display:none !important}
+  #lockScreen{
+    position:fixed; inset:0; z-index:9000; display:none;
+    align-items:center; justify-content:center; padding:22px;
+    background:radial-gradient(120% 90% at 50% 0%, #1B3D66 0%, #102A4B 46%, #0B1F38 100%);
+  }
+  html.lock-on #lockScreen{display:flex}
+  #lockScreen .lockcard{
+    width:100%; max-width:352px; background:#F7F3E8; border-radius:18px;
+    padding:28px 24px 22px; text-align:center;
+    box-shadow:0 24px 60px rgba(4,14,28,.45), 0 0 0 1px rgba(255,255,255,.08);
+  }
+  #lockScreen .lockmark{
+    width:46px; height:46px; margin:0 auto 12px; border-radius:50%;
+    background:var(--burg); color:var(--cream); display:grid; place-items:center;
+    font-family:'Noto Serif KR',serif; font-size:14px; letter-spacing:.3px;
+  }
+  #lockScreen h1{
+    margin:0 0 4px; font-family:'Noto Serif KR',serif; font-size:17px;
+    letter-spacing:-.3px; color:var(--burg-deep);
+  }
+  #lockScreen .locksub{font-size:11.5px; color:var(--muted); line-height:1.65; margin:0 0 16px}
+  #lockScreen form{display:flex; flex-direction:column; gap:8px}
+  #lockPw{
+    width:100%; height:44px; border:1px solid #D9CFB8; border-radius:10px; background:#fff;
+    padding:0 12px; font-size:15px; letter-spacing:.16em; text-align:center; color:var(--ink);
+    font-weight:700; outline:none; transition:.15s;
+  }
+  #lockPw::placeholder{letter-spacing:.02em; font-weight:500; color:#B6A98E}
+  #lockPw:focus{border-color:var(--burg); box-shadow:0 0 0 3px rgba(16,42,75,.12)}
+  #lockBtn{
+    height:44px; border:0; border-radius:10px; background:var(--burg); color:#fff;
+    font-size:13.5px; font-weight:700; cursor:pointer; transition:.12s;
+  }
+  #lockBtn:hover{background:#16375D}
+  #lockBtn[disabled]{opacity:.65; cursor:progress}
+  #lockMsg{min-height:17px; margin:2px 0 0; font-size:11.5px; line-height:1.5; color:var(--muted)}
+  #lockMsg.err{color:#A32B22}
+  #lockMsg.ok{color:var(--ok)}
+  #lockScreen .lockfoot{margin:14px 0 0; font-size:10.5px; color:#8C856F; line-height:1.6}
+  #lockScreen.shake .lockcard{animation:lockShake .34s}
+  @keyframes lockShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 </style>
+<!-- v4.14 — 데모 배포본은 잠금이 없습니다(이 블록은 build-demo.py 가 들어냈습니다) -->
 </head>
 <body data-zoom="70">
+
+<!-- v4.14 — 실전용 잠금 화면 (팀 공통 비밀번호 · 데모 배포본에는 뜨지 않는다) -->
+<div id="lockScreen" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+  <div class="lockcard">
+    <div class="lockmark">fin</div>
+    <h1 id="lockTitle">겨울학기 리포트 생성기</h1>
+    <p class="locksub">학생 이름·점수가 담긴 화면이에요.<br>팀 공통 비밀번호를 넣어 주세요.</p>
+    <form id="lockForm" autocomplete="off" novalidate>
+      <input type="password" id="lockPw" placeholder="비밀번호" aria-label="비밀번호"
+             autocomplete="current-password" spellcheck="false" autocapitalize="off">
+      <button type="submit" id="lockBtn">열기</button>
+      <p id="lockMsg" role="status" aria-live="polite"></p>
+    </form>
+    <p class="lockfoot">한 번 열면 이 브라우저에서는 다시 묻지 않아요.</p>
+  </div>
+</div>
 
 <header class="top">
   <div class="brand">
@@ -3482,6 +3564,57 @@ function hasMkInput(s){
   return !!(mk && (Number.isInteger(mk.unitIdx) || String(mk.score ?? '').trim() !== ''));
 }
 const chipLabel = (x, i) => `${(x && x.name) || `학생 ${i+1}`}${hasMkInput(x) ? ' 📝' : ''}`;
+
+/* ── v4.14 — 입력 완료 상태 (칩 점 · #stuSel ✅/📝) ───────────────────────
+   목적: [🗂 반 전체 ZIP] 을 누르기 전에 어느 학생이 아직 비었는지 한눈에 찾는 것.
+   판별은 그날 실제로 사람이 써 넣어야 하는 칸만 본다.
+     · 일일문자 — 관리 코멘트(+ 오늘 단원평가를 봤다면 '오늘 점수')
+       · 결석·인정결석은 그 단원평가를 볼 수 없으니 점수를 요구하지 않는다(출결 기록이 그 학생의 입력).
+       · 과제율·오답완료는 기본값(100%·완료)이 늘 채워져 있어 빠질 수 없는 값이라 뺐다.
+     · 주간 누적테스트 — 주간 코멘트(+ 이번 주 점수). 결석·인정결석은 점수 제외.
+   돌려주는 miss 는 아직 빈 칸 이름들 — 칩 툴팁과 일괄 다듬기 건너뜀 안내에 그대로 쓴다. */
+function stuMiss(c, s){
+  if (!s) return ['학생'];
+  const miss = [];
+  const att = String(s.attend || '출석');
+  const noTest = att === '결석' || att === '인정결석';
+  if (state.tab === 'weekly'){
+    const wk = (c && c.weekly) ? String(c.weekly.weekNo || 1) : '1';
+    if (!String(s.wcomment ?? '').trim()) miss.push('주간 코멘트');
+    if (!noTest && !String((s.wscores || {})[wk] ?? '').trim()) miss.push('이번 주 점수');
+    return miss;
+  }
+  if (!String(s.comment ?? '').trim()) miss.push('관리 코멘트');
+  if (c && c.hasTest && !noTest && !String(s.score ?? '').trim()) miss.push('오늘 점수');
+  return miss;
+}
+const stuDone = (c, s) => stuMiss(c, s).length === 0;
+
+/* 칩 안쪽 — 완료 점 + 이름 (📝 지난 시험 입력 표시는 chipLabel 이 붙인다) */
+function chipHTML(c, x, i){
+  const miss = stuMiss(c, x);
+  return `<i class="sdot${miss.length ? '' : ' ok'}" aria-hidden="true"></i>${esc(chipLabel(x, i))}`;
+}
+function chipTitle(c, x, i){
+  const miss = stuMiss(c, x);
+  const base = miss.length ? `아직 비었어요 · ${miss.join(', ')}` : '입력 완료';
+  return base + (hasMkInput(x) ? ' · 📝 지난 시험 입력이 남아 있어요' : '');
+}
+/* #stuSel 옵션 글자 — ✅ 이름 / 📝 이름 */
+const stuSelLabel = (c, s, i) => `${stuDone(c, s) ? '✅' : '📝'} ${(s && s.name) || `학생 ${i+1}`}`;
+
+/* 칩·드롭다운의 완료 표시만 다시 칠한다(패턴 재렌더 금지 — 입력 중인 칸의 포커스를 지킨다) */
+function syncStuMarks(){
+  const c = cls();
+  document.querySelectorAll('#sec3 .chip').forEach((el, i) => {
+    const x = c.students[i];
+    if (!x) return;
+    el.innerHTML = chipHTML(c, x, i);
+    el.title = chipTitle(c, x, i);
+  });
+  refreshStudentSelect();
+}
+
 /* v4.13 — 단원평가 단원을 고르면 그 단원에 저장돼 있던 점수를 ③ 표 '오늘 점수'로 불러온다.
    (예전에는 고르는 순간 빈 '오늘 점수'로 그 단원 점수를 덮어써서, 리셋 뒤 실수로 지난 단원을 고르면 웹에서 점수가 사라졌다)
    돌려주는 값: 이미 점수가 있던 학생 수 */
@@ -3785,6 +3918,7 @@ function weeklyAutoRow(c, key, label){
 function renderPanel(){
   const panel = document.getElementById('panel');
   panel.innerHTML = state.tab === 'daily' ? dailyPanelHTML() : weeklyPanelHTML();
+  refreshStudentSelect();       // v4.14 — #stuSel 의 ✅/📝 는 탭·학생 수·완료 상태를 따라간다
 }
 
 function jumpBar(kind){
@@ -3807,7 +3941,7 @@ function dailyPanelHTML(){
   const units = (course && course.units) || [];
   const ti = unitIdxOf(c);
   const chips = c.students.map((x, i) =>
-    `<button class="chip ${i === state.stuIdx ? 'on' : ''}" data-stu="${i}"${hasMkInput(x) ? ' title="📝 지난 시험 입력이 남아 있어요 — 눌러서 맨 아래에서 확인"' : ''}>${esc(chipLabel(x, i))}</button>`).join('');
+    `<button class="chip ${i === state.stuIdx ? 'on' : ''}" data-stu="${i}" title="${esc(chipTitle(c, x, i))}">${chipHTML(c, x, i)}</button>`).join('');
 
   /* 과정 단원 목록 → 드롭다운 */
   const majors = [...new Set(units.map(u => u.major))];
@@ -3977,6 +4111,10 @@ function dailyPanelHTML(){
   <section class="card" id="sec3">
     <h3><span class="n">3</span>학생별 기록 <span style="color:var(--faint); font-weight:400">(${c.students.length}명)</span><button type="button" class="h3btn" id="resetLesson" title="이 반 학생들의 출결·과제율·오답·오늘 점수·관리 코멘트를 기본값으로 되돌려요 (이름·① 수업 정보·📢 반 공지사항은 그대로)" aria-label="이 반 학생별 기록과 관리 코멘트를 새 수업 기본값으로 리셋"${c.students.length ? '' : ' disabled'}>🔄 새 수업 리셋</button></h3>
     <div class="chips">${chips || '<span class="hint">아직 학생이 없어요.</span>'}</div>
+    ${c.students.length ? `<div class="bulkrow">
+      <button type="button" class="btn sm pol" id="bulkPolish" title="관리 코멘트를 적은 학생들을 1명씩 순서대로 학부모님께 보낼 말투로 다듬습니다">✨ 반 전체 일괄 다듬기</button>
+      <span class="bulkstate" data-bulkstate>${esc(bulkHint(c))}</span>
+    </div>` : ''}
     <div data-pendwrap>${pendBoxHTML(c)}</div>
     ${c.students.length ? `
     <div class="stutable${c.hasTest ? '' : ' off'}" id="stuTable">
@@ -4010,7 +4148,7 @@ function weeklyPanelHTML(){
   const autoW = ensureWeeklyAuto(c);
   const wr = syncWeeklyAuto(c);
   const chips = c.students.map((x, i) =>
-    `<button class="chip ${i === state.stuIdx ? 'on' : ''}" data-stu="${i}">${esc(x.name || `학생 ${i+1}`)}</button>`).join('');
+    `<button class="chip ${i === state.stuIdx ? 'on' : ''}" data-stu="${i}" title="${esc(chipTitle(c, x, i))}">${chipHTML(c, x, i)}</button>`).join('');
   const maxWeek = Math.max(4, Number(w.weekNo) || 4);
   const weekRows = [];
   for (let n = 1; n <= maxWeek; n++){
@@ -4200,10 +4338,7 @@ function selectStudent(i, opts = {}){
 }
 
 function syncChipNames(){
-  const c = cls();
-  document.querySelectorAll('#sec3 .chip').forEach((el, i) => {
-    el.textContent = state.tab === 'daily' ? chipLabel(c.students[i], i) : ((c.students[i] && c.students[i].name) || `학생 ${i+1}`);
-  });
+  syncStuMarks();
 }
 
 /* ── 🔄 새 수업 리셋 (v3.12 · v3.13 관리 코멘트까지) ─────────────────────
@@ -4423,6 +4558,7 @@ document.getElementById('panel').addEventListener('input', e => {
     state.stuIdx = i;
     if (prop === 'name'){ refreshStudentSelect(); syncChipNames(); }
     selectStudent(i, {preview:false});
+    syncStuMarks();                            // v4.14 — 오늘 점수·출결이 바뀌면 칩 점도 따라온다
     if (state.tab === 'daily'){ syncAuto(cls()); syncUnitAuto(cls()); if (prop === 'score' || prop === 'attend' || prop === 'name') refreshPendBox(); }
     if (state.tab === 'weekly') syncWeeklyAuto(cls());
     persist(); schedulePreview();
@@ -4432,6 +4568,7 @@ document.getElementById('panel').addEventListener('input', e => {
     const s = curStu(); if (!s) return;
     setPath(s, k.slice(2), val);
     if (k.startsWith('s:name')) refreshStudentSelect();
+    syncStuMarks();                            // v4.14 — 관리/주간 코멘트·점수가 바뀌면 칩 점도 따라온다
     if (state.tab === 'daily'){ syncAuto(cls()); syncUnitAuto(cls()); }
     if (state.tab === 'weekly') syncWeeklyAuto(cls());
     persist(); schedulePreview();
@@ -4448,6 +4585,7 @@ document.getElementById('panel').addEventListener('input', e => {
     const box = document.getElementById('testFields');
     if (box) box.style.display = val ? '' : 'none';
     applyTestToggle(val);                    // ③ 표의 '오늘 점수' 열 잠금/해제
+    syncStuMarks();                          // v4.14 — 단원평가 스위치에 맞춰 칩 점 다시
   }
   else if (k === 'nextOn'){
     cls().nextOn = val;
@@ -4534,6 +4672,12 @@ document.getElementById('panel').addEventListener('focusout', e => {
 });
 
 document.getElementById('panel').addEventListener('click', e => {
+  /* v4.14 — ✨ 반 전체 일괄 다듬기 */
+  if (e.target.closest('#bulkPolish')){
+    e.preventDefault();
+    runBulkPolish();
+    return;
+  }
   /* v4.4 — 오전/오후 세그먼트 */
   const apb = e.target.closest('[data-clinicap]');
   if (apb){
@@ -4756,7 +4900,7 @@ function refreshStudentSelect(){
   const ss = document.getElementById('stuSel');
   const c = cls();
   ss.innerHTML = c.students.length
-    ? c.students.map((s, i) => `<option value="${i}"${i === state.stuIdx ? ' selected' : ''}>${esc(s.name || `학생 ${i+1}`)}</option>`).join('')
+    ? c.students.map((s, i) => `<option value="${i}"${i === state.stuIdx ? ' selected' : ''}>${esc(stuSelLabel(c, s, i))}</option>`).join('')
     : '<option>학생 없음</option>';
   ss.disabled = !c.students.length;
 }
@@ -4973,6 +5117,123 @@ function undoPolish(field){
   persist(); schedulePreview(); syncPolishUndoBtn(field);
   setPolishState(field, '직전 원문으로 되돌렸어요');
   toast('다듬기 전 원문으로 되돌렸어요', 'ok');
+}
+
+/* ── v4.14 — ✨ 반 전체 일괄 다듬기 ─────────────────────────────────────
+   관리 코멘트를 적어 둔 학생들을 1명씩 순서대로 기존 polish API 로 다듬는다.
+   · Apps Script·Gemini 호출이 학생 수만큼 생기므로 반드시 하나씩 보낸다(병렬 금지).
+   · 진행률은 버튼 글자와 옆 상태에 '3/8명 다듬는 중…'으로 보이고 그동안 버튼을 잠근다.
+   · 한 명이 실패해도 나머지를 계속하고, 끝에 '7/8명 완료 · 1명 실패'로 알려 준다.
+   · 다듬은 학생의 원문은 polishUndo 에 담아, 그 학생을 고르면 [↩ 되돌리기]가 살아 있다.
+   · 중간에 반·탭을 바꾸면 다른 반 코멘트에 섞이지 않게 바로 멈춘다. */
+let bulkPolishing = false;
+
+function bulkTargets(c){
+  return c.students.map((s, i) => ({ s, i })).filter(x => String(x.s.comment ?? '').trim());
+}
+function bulkHint(c){
+  const n = c.students.length;
+  const done = c.students.filter(s => stuDone(c, s)).length;
+  const tg = bulkTargets(c).length;
+  if (!tg) return `입력 완료 ${done}/${n}명 · 관리 코멘트를 적은 학생이 아직 없어요`;
+  return `입력 완료 ${done}/${n}명 · 다듬을 코멘트 ${tg}명`;
+}
+function setBulkState(msg, kind = ''){
+  const el = document.querySelector('#panel [data-bulkstate]');
+  if (!el) return;
+  el.textContent = msg;
+  el.title = msg;
+  el.className = 'bulkstate' + (kind ? ' ' + kind : '');
+}
+function setBulkBtn(busy, text){
+  const b = document.getElementById('bulkPolish');
+  if (!b) return;
+  b.disabled = !!busy;
+  b.textContent = text || '✨ 반 전체 일괄 다듬기';
+}
+
+async function runBulkPolish(){
+  if (bulkPolishing) return;                       // 중복 클릭 방지
+  const c = cls();
+  const tabAt = state.clsTab;
+  const targets = bulkTargets(c);
+  if (!targets.length){
+    setBulkState('관리 코멘트를 먼저 적어 주세요 — 코멘트가 있는 학생만 다듬어요', 'err');
+    return toast('다듬을 관리 코멘트가 없어요 · ③ 표에서 학생을 골라 메모를 적어 주세요', 'err');
+  }
+  if (DEMO_BUILD){
+    setBulkState('데모 페이지에서는 AI 다듬기를 실제로 돌리지 않아요', 'err');
+    return toast('데모 페이지에서는 AI 다듬기를 쓸 수 없어요 · Apps Script 웹앱과 Gemini 키가 연결된 실전 주소에서 동작해요', 'err');
+  }
+  if (!cfg.url){
+    setBulkState('먼저 ⚙ 전체 설정 → 🔗 구글 시트 연결에서 Apps Script 웹앱 주소를 넣어 주세요', 'err');
+    toast('먼저 ⚙ 전체 설정 → 🔗 구글 시트 연결에서 Apps Script 웹앱 주소를 넣어 주세요', 'err');
+    openSettings('sheet');
+    return;
+  }
+
+  const total = targets.length;
+  const fail = [];
+  let done = 0, stopped = '';
+  bulkPolishing = true;
+  polishing = true;                              // 그동안 단일 ✨ 다듬기 버튼도 잠근다
+  setBulkBtn(true, `✨ 다듬는 중… 0/${total}`);
+  document.querySelectorAll('#panel [data-polish]').forEach(b => { b.disabled = true; });
+  setBulkState(`0/${total}명 다듬는 중…`);
+
+  for (let k = 0; k < targets.length; k++){
+    const { s, i } = targets[k];
+    if (state.clsTab !== tabAt || state.tab !== 'daily'){ stopped = '다른 반·다른 탭으로 옮겨서 멈췄어요'; break; }
+    const raw = String(s.comment ?? '').trim();
+    setBulkState(`${k}/${total}명 다듬는 중… · ${s.name || `학생 ${i+1}`}`);
+    try{
+      const body = await requestPolish({ text: raw, studentName: s.name || '', className: c.name || tabAt, kind: '관리 코멘트' });
+      const polished = String(body.polished || '').trim();
+      if (!polished) throw new Error('Gemini가 빈 답을 보냈어요');
+      polishUndo[`${tabAt}|${i}|comment`] = raw;
+      s.comment = polished;
+      done++;
+      /* 지금 보고 있는 학생이면 ③ 코멘트 칸에도 바로 넣는다(그 칸에 커서가 있으면 건드리지 않는다) */
+      if (i === state.stuIdx){
+        const ta = document.querySelector('#panel textarea[data-k="s:comment"]');
+        if (ta && document.activeElement !== ta){
+          ta.value = polished;
+          syncPolishUndoBtn('comment');
+          setPolishState('comment', `✨ 다듬었어요 · ${body.chars || polished.length}자 · ↩ 되돌리기로 원문`, 'on');
+        }
+      }
+      persist(); schedulePreview(); syncStuMarks();
+    }catch(err){
+      const msg = (err && err.message) ? err.message : String(err);
+      fail.push(`${s.name || `학생 ${i+1}`}: ${msg}`);
+      /* 웹앱 주소·Gemini 키 문제는 학생마다 되풀이해도 같으니 바로 멈춘다 */
+      if (err && (err.code === 'NO_API_KEY' || err.code === 'BAD_PASSWORD')){
+        stopped = err.code === 'NO_API_KEY'
+          ? 'Gemini API 키가 없어 멈췄어요 · Apps Script [프로젝트 설정] → [스크립트 속성]에 GEMINI_API_KEY를 넣어 주세요'
+          : '선생님 비밀번호가 맞지 않아 멈췄어요 · ⚙ 전체 설정 → 🔗 구글 시트 연결에서 확인해 주세요';
+        break;
+      }
+    }
+    setBulkBtn(true, `✨ 다듬는 중… ${k+1}/${total}`);
+    setBulkState(`${k+1}/${total}명 다듬는 중…`);
+  }
+
+  bulkPolishing = false;
+  polishing = false;
+  setBulkBtn(false);
+  document.querySelectorAll('#panel [data-polish]').forEach(b => { b.disabled = false; });
+
+  const head = `${done}/${total}명 완료` + (fail.length ? ` · ${fail.length}명 실패` : '');
+  if (stopped){
+    setBulkState(`${head} — ${stopped}`, 'err');
+    return toast(`${head} · ${stopped}`, 'err');
+  }
+  if (fail.length){
+    setBulkState(`${head} — ${fail.map(x => x.split(':')[0]).join(', ')}`, 'err');
+    return toast(`${head} · 나머지는 ✨ 다듬기로 한 명씩 다시 눌러 주세요`, 'err');
+  }
+  setBulkState(`✨ ${done}/${total}명 다듬었어요 · 학생을 고르면 [↩ 되돌리기]로 원문`, 'on');
+  toast(`반 전체 ${done}명 코멘트를 다듬었어요`, 'ok');
 }
 
 /* ── PNG · ZIP ──────────────────────────────── */
@@ -5781,8 +6042,133 @@ function applyUrlPick(){
   return true;
 }
 
+/* ── v4.14 — 실전용 잠금 (팀 공통 비밀번호) ──────────────────────────────
+   · 소스에 평문 비밀번호를 두지 않는다 — SHA-256 해시하고 그 값만 비교한다.
+   · crypto.subtle 은 보안 컨텍스트(https·localhost·file)에서만 있으므로, 없거나 실패하면
+     아래 순수 JS SHA-256 으로 같은 값을 만든다(구형 브라우저 · http 로 연 경우).
+   · 맞히면 localStorage 'fineman-winter-unlock-v414' = 'ok' 로 남겨 이 브라우저에서는 다시 묻지 않는다.
+   · DEMO_BUILD(공개 데모)에서는 잠그지 않는다. build-demo.py 가 이 해시와 부트 블록을 데모에서 지운다. */
+const LOCK_SHA256 = '';   // 데모 — 잠금 없음
+const LOCK_KEY = 'fineman-winter-unlock-v414';
+const SHA_K = [
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+];
+function utf8Bytes(str){
+  const s = String(str);
+  const out = [];
+  for (let i = 0; i < s.length; i++){
+    let c = s.charCodeAt(i);
+    if (c < 0x80) out.push(c);
+    else if (c < 0x800) out.push(0xC0 | (c >> 6), 0x80 | (c & 63));
+    else if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length){
+      const d = s.charCodeAt(++i);
+      c = 0x10000 + ((c - 0xD800) << 10) + (d - 0xDC00);
+      out.push(0xF0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    } else out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+  }
+  return new Uint8Array(out);
+}
+function rotr(x, n){ return (x >>> n) | (x << (32 - n)); }
+/* 순수 JS SHA-256 (crypto.subtle 이 없거나 실패할 때 쓴 폴백) — 32비트 워드 8개를 돌려준다 */
+function sha256HexJS(str){
+  const bytes = utf8Bytes(str);
+  const len = bytes.length;
+  const total = (((len + 9) + 63) >> 6) << 6;          // 0x80 + 8바이트 길이를 넣고 64의 배수로
+  const m = new Uint8Array(total);
+  m.set(bytes);
+  m[len] = 0x80;
+  const hi = Math.floor(len / 536870912);              // len*8 의 상위 32비트
+  const lo = (len << 3) >>> 0;
+  m[total - 8] = (hi >>> 24) & 255; m[total - 7] = (hi >>> 16) & 255;
+  m[total - 6] = (hi >>> 8) & 255;  m[total - 5] = hi & 255;
+  m[total - 4] = (lo >>> 24) & 255; m[total - 3] = (lo >>> 16) & 255;
+  m[total - 2] = (lo >>> 8) & 255;  m[total - 1] = lo & 255;
+  const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  const w = new Uint32Array(64);
+  for (let i = 0; i < total; i += 64){
+    for (let t = 0; t < 16; t++)
+      w[t] = (m[i + 4*t] << 24) | (m[i + 4*t + 1] << 16) | (m[i + 4*t + 2] << 8) | m[i + 4*t + 3];
+    for (let t = 16; t < 64; t++){
+      const s0 = (rotr(w[t-15], 7) ^ rotr(w[t-15], 18) ^ (w[t-15] >>> 3)) >>> 0;
+      const s1 = (rotr(w[t-2], 17) ^ rotr(w[t-2], 19) ^ (w[t-2] >>> 10)) >>> 0;
+      w[t] = (w[t-16] + s0 + w[t-7] + s1) >>> 0;
+    }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let t = 0; t < 64; t++){
+      const S1 = (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) >>> 0;
+      const ch = ((e & f) ^ (~e & g)) >>> 0;
+      const t1 = (h + S1 + ch + SHA_K[t] + w[t]) >>> 0;
+      const S0 = (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) >>> 0;
+      const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
+      const t2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0;
+      d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+  }
+  return H.map(x => x.toString(16).padStart(8, '0')).join('');
+}
+async function sha256Hex(str){
+  try{
+    if (window.crypto && window.crypto.subtle && window.crypto.subtle.digest){
+      const buf = await window.crypto.subtle.digest('SHA-256', utf8Bytes(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+  }catch(e){ /* 보안 컨텍스트가 아니면 폴백으로 내려간다 */ }
+  return sha256HexJS(str);
+}
+
+function lockRelease(){
+  document.documentElement.classList.remove('lock-on');
+  renderPreview();                      // 잠금 전에 그려 둔 미리보기를 한 번 더(숨은 동안 그린 캔버스 대비)
+}
+
+function initLock(){
+  const sc = document.getElementById('lockScreen');
+  if (DEMO_BUILD || !sc){               // 공개 데모 — 잠금 없이 바로
+    document.documentElement.classList.remove('lock-on');
+    return;
+  }
+  const form = document.getElementById('lockForm');
+  const inp  = document.getElementById('lockPw');
+  const msg  = document.getElementById('lockMsg');
+  const btn  = document.getElementById('lockBtn');
+  if (!form || !inp){ document.documentElement.classList.remove('lock-on'); return; }
+  if (!document.documentElement.classList.contains('lock-on')) return;   // 이미 연 브라우저
+  setTimeout(() => { try{ inp.focus({preventScroll:true}); }catch(e){} }, 80);
+
+  form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const pw = inp.value;
+    if (!pw){ msg.className = 'err'; msg.textContent = '비밀번호를 넣어 주세요'; return; }
+    btn.disabled = true; msg.className = ''; msg.textContent = '확인하고 있어요…';
+    let h = '';
+    try{ h = await sha256Hex(pw); }catch(e){ h = ''; }
+    if (h && h === LOCK_SHA256){
+      try{ localStorage.setItem(LOCK_KEY, 'ok'); }catch(e){}
+      msg.className = 'ok'; msg.textContent = '열었어요';
+      inp.value = ''; btn.disabled = false;
+      setTimeout(lockRelease, 240);
+      return;
+    }
+    btn.disabled = false;
+    msg.className = 'err'; msg.textContent = '비밀번호가 맞지 않아요 · 다시 확인해 주세요';
+    sc.classList.remove('shake'); void sc.offsetWidth; sc.classList.add('shake');
+    try{ inp.select(); }catch(e){}
+  });
+}
+
 /* ── 시작 ────────────────────────────────────── */
 function boot(){
+  initLock();                                 // v4.14 — 실전이면 잠금 화면부터(데모는 그냥 통과)
   applyZoom(zoomMode, {resetScroll:false});   // v4.11 — 저장된 배율(처음에는 70%)을 먼저 적용
   /* v4.13 — 페이지를 열 때마다 모든 반의 수업일을 오늘로 맞춘다(지난 수업 날짜가 그대로 남지 않게).
      다른 날짜로 고쳐 쓰면 저장·PNG 때 경고창이 한 번 더 확인한다. */
