@@ -17,6 +17,9 @@
     --edge:#DCE4EF; --line:#E9EEF6;
     --navy:#102A4B; --navy-soft:#3A5677; --navy-line:#CED8E6; --ice:#EEF4FC;
     --ok:#12784A; --warn:#946200;
+    /* v4.14f — 📤 시트에도 저장 포인트 색(딥 에메랄드). 남색 PNG 버튼과 값이 겹치지 않게
+       명도를 살짝 올리고 채도는 낮춰, 형광 초록이 아니라 구글 시트를 떠올리는 차분한 초록으로. */
+    --sheet:#0E6B4E; --sheet-deep:#0A5740; --sheet-soft:#E7F2ED; --sheet-line:#A9CFBE;
   }
   *{box-sizing:border-box}
   html,body{height:100%}
@@ -63,6 +66,18 @@
   .btn.primary{background:var(--burg); border-color:var(--burg); color:#fff}
   .btn.primary:hover{background:var(--burg-deep)}
   .btn.navy{background:var(--navy); border-color:var(--navy); color:#fff}
+  /* ── v4.14f — 📤 시트에도 저장: 상단에서 유일한 초록 단추 ─────────────────
+     [⬇ 이 학생 PNG 저장] 이 진한 남색(primary)이라, 시트 저장은 남색과 겹치지 않는 딥 에메랄드로
+     채워 '따로 한 번 더 눌러야 하는 단추'임을 색으로 알아보게 한다. 초록 계열은 구글 시트를
+     바로 떠올리게 하고, 흰 글자 대비는 4.5:1 이상(AA)이다. 호버·눌림·비활성도 함께 맞춘다. */
+  .btn.sheet{background:var(--sheet); border-color:var(--sheet-deep); color:#fff;
+    box-shadow:0 1px 2px rgba(10,60,44,.18), inset 0 1px 0 rgba(255,255,255,.10)}
+  .btn.sheet:hover{background:var(--sheet-deep); border-color:var(--sheet-deep);
+    box-shadow:0 3px 9px rgba(10,60,44,.22), inset 0 1px 0 rgba(255,255,255,.10)}
+  .btn.sheet:active{background:var(--sheet-deep); box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}
+  .btn.sheet:focus-visible{outline:2px solid var(--sheet); outline-offset:2px}
+  .btn.sheet[disabled]{background:var(--sheet-soft); border-color:var(--sheet-line);
+    color:#5E8574; opacity:1; box-shadow:none; cursor:progress}
   .btn.ghost{background:transparent}
   .btn.sm{padding:6px 10px; font-size:11.5px}
   .btn[disabled]{opacity:.45; cursor:not-allowed; transform:none}
@@ -704,7 +719,7 @@
     <select id="stuSel" style="width:130px; font-weight:700"></select>
     <button class="btn primary" id="btnPng">⬇ 이 학생 PNG 저장</button>
     <button class="btn" id="btnAll">🗂 반 전체 ZIP</button>
-    <button class="btn" id="btnSheet">📤 시트에도 저장</button>
+    <button class="btn sheet" id="btnSheet">📤 시트에도 저장</button>
     <button class="btn ghost" id="btnOpenSheet" title="연결된 구글 시트 열기">📊 시트 열기</button>
     <button class="btn ghost" id="btnLoad" title="구글 시트에서 7개 반 최신 명단·점수 불러오기">📥 시트 불러오기</button>
     <button class="btn ghost" id="btnCourses" title="과정·단원 관리">📚</button>
