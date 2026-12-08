@@ -124,6 +124,19 @@
   .zoomseg button.on{background:var(--navy); color:#fff; box-shadow:0 1px 3px rgba(16,42,75,.3)}
   .zoomseg button.on:hover{color:#fff}
   .zoomseg button:focus-visible{outline:2px solid var(--orange); outline-offset:1px}
+  /* ── v4.14e — 📋 이미지 복사 (신윤지T 전용 · 배율 토글 바로 옆의 작은 단추) ──────────
+     지금 학생·탭의 리포트를 PNG로 클립보드에 넣는다(카톡방 Ctrl+V 용). 눈에 덜 띄게 ghost 톤. */
+  .stagehead .copyimg{
+    flex:0 0 auto; display:inline-grid; place-items:center; height:24px; padding:0 8px;
+    border:1px solid var(--navy-line); border-radius:999px; background:#fff; color:var(--navy-soft);
+    font-size:11.5px; line-height:1; cursor:pointer; box-shadow:0 1px 2px rgba(16,42,75,.06);
+    transition:.12s;
+  }
+  .stagehead .copyimg:hover{color:var(--navy); background:#EEF4FC; border-color:#BACCE2}
+  .stagehead .copyimg:active{transform:translateY(1px)}
+  .stagehead .copyimg[disabled]{opacity:.5; cursor:not-allowed; transform:none}
+  .stagehead .copyimg.ok{color:#2E7D3A; background:#EAF6EA; border-color:#B7DDBD}
+  .stagehead .copyimg:focus-visible{outline:2px solid var(--orange); outline-offset:1px}
   /* v4.3 — 미리보기는 stage 의 남은 세로 공간 안에서 비율을 지키며 자동 축소 */
   .canvas-wrap{flex:1 1 auto; min-height:0; min-width:0; width:100%; display:flex; justify-content:center; align-items:center}
   /* v4.11 — 데스크톱 배율. '한눈에'(fit)는 위 v4.3 그대로, 70%·100% 는 상단 정렬 + 세로 스크롤,
@@ -713,6 +726,10 @@
         <button type="button" data-zoom="70" class="on" aria-pressed="true" title="원본의 70% 크기로 보기 (기본)">70%</button>
         <button type="button" data-zoom="100" aria-pressed="false" title="원본 1080px 크기로 보기">100%</button>
       </div>
+      <!-- v4.14e — 📋 신윤지T 전용: 지금 학생 리포트를 이미지로 복사(카톡방 Ctrl+V). 다른 선생님은 몰라도 되는 작은 단추 -->
+      <button type="button" class="copyimg" id="btnCopyImg"
+              title="지금 이 학생 리포트를 이미지로 복사 (카톡방에서 Ctrl+V)"
+              aria-label="지금 이 학생 리포트를 이미지로 복사">📋</button>
       <span id="pillSrc" class="pill">시트 미연결</span>
     </div>
     <div class="canvas-wrap" id="stageWrap"><canvas id="preview"></canvas></div>
@@ -5328,6 +5345,46 @@ document.getElementById('btnPng').addEventListener('click', async () => {
   const blob = await pngBlobOf(c, s);
   downloadBlob(blob, fileBase(state.tab, c, s) + '.png');
   toast(`${s.name || '학생'} PNG 저장 완료 · ${state.tab === 'daily' ? '1080px 세로형' : '1080px'}`, 'ok');
+});
+
+/* ── v4.14e 📋 이미지 복사 (신윤지T 전용) ──────────────────────────────
+   지금 고른 학생·탭의 미리보기를 PNG Blob 으로 만들어 클립보드에 넣는다.
+   파일 다운로드도, 구글 시트 저장도 하지 않는다 — 카톡 PC 오픈채팅방에 Ctrl+V 로 붙여넣는 용도.
+   · Safari 는 클릭의 사용자 동작 안에서 ClipboardItem 을 만들어야 해서 'Blob 으로 풀리는 약속'을 넣는다.
+   · 지원·권한이 없으면 조용히 실패하지 않고 [⬇ 이 학생 PNG 저장]으로 안내한다. */
+function copyImgItem(blobP){
+  const mime = 'image/png';
+  return new ClipboardItem({[mime]: blobP});
+}
+document.getElementById('btnCopyImg').addEventListener('click', async () => {
+  const c = cls(), s = curStu();
+  if (!s) return toast('학생을 먼저 추가해 주세요', 'err');
+  const btn = document.getElementById('btnCopyImg');
+  const noWay = '이 브라우저에서는 이미지 복사가 제한돼 있어요. [⬇ 이 학생 PNG 저장]을 이용해 주세요';
+  if (!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write)){
+    toast(noWay, 'err');
+    return;
+  }
+  btn.disabled = true;
+  toast('📋 이미지 복사 중…');
+  const blobP = pngBlobOf(c, s);
+  blobP.catch(() => {});            /* 약속이 실패해도 콘솔에 남지 않게 */
+  let copied = false;
+  try{
+    await navigator.clipboard.write([copyImgItem(blobP)]);
+    copied = true;
+  }catch(e1){
+    try{
+      const blob = await blobP;     /* 약속 값을 못 받는 브라우저 — Blob 으로 풀어 한 번 더 */
+      await navigator.clipboard.write([copyImgItem(blob)]);
+      copied = true;
+    }catch(e2){ copied = false; }
+  }
+  btn.disabled = false;
+  if (!copied) return toast(noWay, 'err');
+  btn.classList.add('ok');
+  setTimeout(() => btn.classList.remove('ok'), 1400);
+  toast('📋 이미지 복사 완료 · 카톡방에 붙여넣기(Ctrl+V) 하세요', 'ok');
 });
 
 /* ZIP (store) */
