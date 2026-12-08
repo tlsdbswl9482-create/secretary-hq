@@ -331,6 +331,9 @@
   }
   .note b{color:var(--burg)}
   .divider{height:1px; background:var(--line); margin:10px 0}
+  /* v4.14g — ＋학생 추가 줄: 칩·표 바로 밑에 붙어 있으면 손가락이 잠깐 엇나갈 때 잘못 눌린다.
+     위를 듬칵 띄우고 엷은 점선으로 구분해, 칩·표를 누를 때 섞이지 않게 한다. */
+  .row2.rosterbar{margin:18px 0 4px; padding-top:13px; border-top:1px dashed var(--edge)}
   .loadrow{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:2px 0 4px}
   .loadrow .hint{margin:0}
 
@@ -3897,6 +3900,7 @@ function renderPreview(){
     document.getElementById('pillMode').textContent = '학생 없음';
     document.getElementById('pillSize').textContent = '—';
     document.getElementById('pillWho').textContent = c.tab;
+    pendingAnchor = null;
     return;
   }
   empty.style.display = 'none';
@@ -3921,6 +3925,25 @@ function renderPreview(){
   document.getElementById('pillSrc').textContent = cfg.url
     ? (state.sheetLoad && state.sheetLoad.classes ? `시트 연결됨 · ${state.sheetLoad.classes}개 반` : '시트 연결됨')
     : (DEMO_BUILD ? '샘플 데이터' : '시트 미연결');
+  keepAnchorAfterPreview();
+}
+
+/* v4.14g — 폰에서는 카드 높이가 학생마다 달라 미리보기 박스 높이도 바뀐다.
+   그만큼 아래 입력 패널이 밀려서 누를 자리가 엇나가니, 학생을 바꾼 직후에는
+   기준점(누른 칩·표 행)의 화면 위지를 잰 값과 맞춰 되돌린다.
+   · PC 처럼 패널이 따로 스크롤되는 화면은 건드리지 않는다(밀리지 않는다).
+   · 크롬은 스크롤 고정을 스스로 맞춰 주기 때문에 차이가 0 이라 아무 일도 안 한다.
+   · DOM 노드는 state 에 넣지 않는다(저장할 때 JSON 으로 못 바꿔 저장이 통째로 실패한다). */
+let pendingAnchor = null;
+function keepAnchorAfterPreview(){
+  const a = pendingAnchor;
+  if (!a) return;
+  pendingAnchor = null;
+  const panel = document.getElementById('panel');
+  if (!panel || panel.scrollHeight > panel.clientHeight + 4) return;      // PC: 패널이 따로 스크롤
+  if (!a.el || !document.contains(a.el)) return;
+  const d = a.el.getBoundingClientRect().top - a.top;
+  if (Math.abs(d) > 2) window.scrollBy(0, d);
 }
 
 /* ── 입력 패널 ───────────────────────────────── */
@@ -3964,10 +3987,16 @@ function weeklyAutoRow(c, key, label){
     </div>`;
 }
 
-function renderPanel(){
+/* v4.14g — 패널을 다시 그려도 보던 자리를 잃지 않는다.
+   기본은 스크롤 위치 유지, 반·탭처럼 화면이 통째로 바뀌는 호출만 renderPanel({top:true}) 로 맨 위부터. */
+function renderPanel(opts){
   const panel = document.getElementById('panel');
+  const toTop = !!(opts && opts.top);
+  const prevTop = panel.scrollTop;
   panel.innerHTML = state.tab === 'daily' ? dailyPanelHTML() : weeklyPanelHTML();
   refreshStudentSelect();       // v4.14 — #stuSel 의 ✅/📝 는 탭·학생 수·완료 상태를 따라간다
+  if (toTop) panel.scrollTop = 0;
+  else if (panel.scrollTop !== prevTop) panel.scrollTop = prevTop;
 }
 
 function jumpBar(kind){
@@ -4171,7 +4200,7 @@ function dailyPanelHTML(){
       ${stuRows}
     </div>
     <p class="hint">행을 누르거나 위 칩을 누르면 그 학생으로 바뀌고, 표 아래 칸에서 <b>클리닉</b>과 <b>관리 피드백</b>을 써요. 점수를 넣으면 <b>② AUTO</b>와 <b>④ 누적</b>이 같이 바뀌고, 평가를 끄면 <b>오늘 점수</b> 열이 잠겨요.</p>` : '<p class="hint">아래 <b>＋ 학생 추가</b>로 명단을 만들면 표와 미리보기가 나타나요.</p>'}
-    <div class="row2" style="margin:6px 0 2px">
+    <div class="row2 rosterbar">
       <button class="btn sm" id="addStudent">＋ 학생 추가</button>
       <button class="btn sm" id="delStudent" ${s ? '' : 'disabled'}>선택 학생 삭제</button>
     </div>
@@ -4265,7 +4294,7 @@ function weeklyPanelHTML(){
   <section class="card weekly" id="sec3">
     <h3><span class="n">3</span>학생별 기록 <span style="color:var(--faint); font-weight:400">(${c.students.length}명)</span></h3>
     <div class="chips">${chips || '<span class="hint">아직 학생이 없어요.</span>'}</div>
-    <div class="row2" style="margin-bottom:10px">
+    <div class="row2 rosterbar">
       <button class="btn sm" id="addStudent">＋ 학생 추가</button>
       <button class="btn sm" id="delStudent" ${s ? '' : 'disabled'}>선택 학생 삭제</button>
     </div>
@@ -4356,14 +4385,39 @@ function applyPick(which){
   }
 }
 
+/* v4.14g — 선택한 학생의 값으로 갈아 끼우는 칸들 (data-k="s:…") 을 패널 안에서 한 번에 채운다.
+   학생을 바꿀 때 패널을 통째로 다시 그리지 않게 되면서, 이 칸들을 직접 채워 줘야 한다.
+   · 입력 중인 칸(포커스가 있는 칸)은 건드리지 않는다 — 커서·조합 중인 글자가 날아가지 않게.
+   · 클리닉 4칸은 오전/오후·미리보기까지 맞춰야 해서 fillClinicBox 가 맡는다. */
+function fillStudentFields(s){
+  if (!s) return;
+  const w = s.wscores || {};
+  const u = s.uScores || {};
+  document.querySelectorAll('#panel [data-k^="s:"]').forEach(el => {
+    if (el === document.activeElement) return;
+    const k = String(el.dataset.k || '').slice(2);
+    let v = '';
+    if (k === 'name') v = s.name || '';
+    else if (k === 'comment') v = s.comment || '';
+    else if (k === 'wcomment') v = s.wcomment || '';
+    else if (k.indexOf('wscores.') === 0){ const n = k.slice(8); v = (w[n] == null) ? '' : w[n]; }
+    else if (k.indexOf('uScores.') === 0){ const n = k.slice(8); v = (u[n] == null) ? '' : u[n]; }
+    else return;                                    // clinic·그 밖의 칸은 각자 담당 함수가 채운다
+    if (el.value !== String(v)) el.value = String(v);
+  });
+}
+
 /* ── ③ 표에서 학생만 바꾼다 ───────────────────
-   패널을 다시 그리지 않고 칩·행 강조와 표 아래 두 칸만 바꿔, 입력 중인 칸의
-   포커스가 날아가지 않게 한다. */
+   패널을 다시 그리지 않고 칩·행 강조와 학생별 칸만 바꿔, 입력 중인 칸의
+   포커스와 보던 스크롤 위치가 날아가지 않게 한다. */
 function selectStudent(i, opts = {}){
   const c = cls();
   const s = c.students[i];
   if (!s) return;
   state.stuIdx = i;
+  /* v4.14g — 학생마다 값이 다른 칸(이름·주간 점수·코멘트·누적 점수)을 먼저 채운다
+     (예전에는 패널을 통째로 다시 그려서 맞췄는데, 그게 스크롤을 튀게 했다) */
+  fillStudentFields(s);
   document.querySelectorAll('#sec3 .chip').forEach(el =>
     el.classList.toggle('on', Number(el.dataset.stu) === i));
   document.querySelectorAll('#sec3 [data-rowstu]').forEach(el =>
@@ -4372,8 +4426,6 @@ function selectStudent(i, opts = {}){
   if (nm) nm.textContent = s.name || '이름 없음';
   const sch = document.getElementById('stuPaneSchool');
   if (sch) sch.textContent = s.school ? ` · ${s.school}` : '';
-  const cm = document.getElementById('stuComment');
-  if (cm && document.activeElement !== cm) cm.value = s.comment || '';
   /* v4.14 — 학생마다 따로 남는 [↩ 되돌리기] 표시를 그 학생 기준으로 바로 맞춘다
      (일괄 다듬기 뒤에는 다듬은 학생과 아닌 학생이 섞여 있다) */
   syncPolishUndoBtn('comment');
@@ -4388,6 +4440,25 @@ function selectStudent(i, opts = {}){
   refreshStudentSelect();
   persist();
   if (opts.preview !== false) schedulePreview();
+}
+
+/* v4.14g — 학생 전환 하나로 끝낸다: 보던 자리·입력 중인 칸을 지키고 학생만 바꾼다.
+   · 포커스가 학생별 입력칸(관리 피드백·주간 코멘트·클리닉·점수…)에 있었으면 먼저 blur() 한다.
+     (아이폰은 단추를 눌러도 포커스가 안 옮겨가서, 안 풀면 이전 학생 글자가 남는다)
+   · 패널 스크롤과 창 스크롤을 저장했다가 그대로 되돌린다.
+   · 골라 둔 칩(el)을 기준점으로 기억해, 미리보기 카드 높이가 달라도 화면이 밀리지 않게 한다. */
+function switchStudentKeepView(el, i){
+  if (!cls().students[i]) return;
+  const panel = document.getElementById('panel');
+  const prevTop = panel.scrollTop;
+  const prevWin = window.scrollY;
+  const ae = document.activeElement;
+  if (ae && ae !== document.body && panel.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) ae.blur();
+  if (el) pendingAnchor = {el: el, top: el.getBoundingClientRect().top};
+  if (i !== state.stuIdx) selectStudent(i);
+  else schedulePreview();
+  if (panel.scrollTop !== prevTop) panel.scrollTop = prevTop;
+  if (window.scrollY !== prevWin) window.scrollTo(0, prevWin);
 }
 
 function syncChipNames(){
@@ -4851,16 +4922,25 @@ document.getElementById('panel').addEventListener('click', e => {
   const row = e.target.closest('[data-rowstu]');
   if (row){
     const i = Number(row.dataset.rowstu);
-    if (i !== state.stuIdx) selectStudent(i);
+    if (i !== state.stuIdx) switchStudentKeepView(row, i);
     return;
   }
   const t = e.target.closest('[data-stu]');
-  if (t){ state.stuIdx = Number(t.dataset.stu); renderPanel(); schedulePreview(); refreshSelects(); return; }
+  if (t){
+    /* v4.14g — 칩으로 학생을 바꿀 때는 패널을 통째로 다시 그리지 않는다.
+       다시 그리면 포커스가 사라지고 카드 높이가 달라져 스크롤이 혼자 튀었다(＋ 학생 추가 오클릭). */
+    const i = Number(t.dataset.stu);
+    switchStudentKeepView(t, i);
+    return;
+  }
   if (e.target.id === 'addStudent'){
     const c = cls();
     c.students.push(sampleStudent('', {note:'', hw:100, wrongDone:'완료', wcomment:''}));
     state.stuIdx = c.students.length - 1;
-    persist(); renderPanel(); refreshSelects(); schedulePreview(); return;
+    persist(); renderPanel(); refreshSelects(); schedulePreview();
+    /* v4.14g — 잘못 눌렀을 때 바로 알아치릴 수 있게 알려 준다(취소는 옆의 [선택 학생 삭제]) */
+    toast(`${c.students.length}번째 학생을 넣었어요 · 이름을 채워 주세요`);
+    return;
   }
   if (e.target.id === 'delStudent'){
     const c = cls();
@@ -4960,11 +5040,11 @@ function refreshStudentSelect(){
 
 document.getElementById('clsSel').addEventListener('change', e => {
   state.clsTab = e.target.value; state.stuIdx = 0;
-  persist(); refreshSelects(); renderPanel(); renderPreview();
+  persist(); refreshSelects(); renderPanel({top:true}); renderPreview();
 });
 document.getElementById('tchSel').addEventListener('change', e => {
   const r = applyTeacherPick(e.target.value);
-  persistNow(); refreshSelects(); renderPanel(); renderPreview();
+  persistNow(); refreshSelects(); renderPanel({top:true}); renderPreview();
   if (r.count < 0) return toast('모든 반을 다시 보여요');
   if (!r.count) return toast(`${state.tchFilter} 담당 반이 아직 없어요 · ⚙ 전체 설정 → 👩‍🏫 반·선생님에서 담당을 골라 주세요`, 'err');
   if (r.switched) return toast(`${state.tchFilter} 담당 ${state.clsTab} 반으로 이동했어요`, 'ok');
@@ -4980,8 +5060,11 @@ document.getElementById('favBtn').addEventListener('click', () => {
   toast(at >= 0 ? `${tab} 반을 즐겨찾기에서 뺐어요` : `${tab} 반을 ⭐ 즐겨찾기에 담았어요 · 반 목록 맨 위에 모아 둘게요`, at >= 0 ? '' : 'ok');
 });
 document.getElementById('stuSel').addEventListener('change', e => {
-  state.stuIdx = Number(e.target.value);
-  persist(); renderPanel(); renderPreview();
+  /* v4.14g — 머리말 학생 드롭다운도 패널을 다시 그리지 않고 학생만 바꾼다 */
+  const i = Number(e.target.value);
+  if (cls().students[i]) switchStudentKeepView(null, i);
+  else renderPanel();
+  renderPreview();
 });
 /* ── v4.11 — 미리보기 배율 [ 한눈에 | 70% | 100% ] ────────────────
    · 선택은 이 브라우저(localStorage)에 남고, 처음 열면 70%.
@@ -5019,7 +5102,7 @@ document.getElementById('tabs').addEventListener('click', e => {
   const b = e.target.closest('button[data-tab]'); if (!b) return;
   state.tab = b.dataset.tab;
   [...document.querySelectorAll('#tabs button')].forEach(x => x.classList.toggle('on', x === b));
-  persist(); renderPanel(); renderPreview();
+  persist(); renderPanel({top:true}); renderPreview();
   document.querySelector('header.top').style.setProperty('--tab', state.tab === 'weekly' ? 'navy' : 'burg');
 });
 
