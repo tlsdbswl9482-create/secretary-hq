@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>겨울학기 리포트 생성기 · fineman</title>
+<title>겨울학기 리포트 생성기 · 데모(가상 데이터) · fineman</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
@@ -20,6 +20,9 @@
     /* v4.14f — 📤 시트에도 저장 포인트 색(딥 에메랄드). 남색 PNG 버튼과 값이 겹치지 않게
        명도를 살짝 올리고 채도는 낮춰, 형광 초록이 아니라 구글 시트를 떠올리는 차분한 초록으로. */
     --sheet:#0E6B4E; --sheet-deep:#0A5740; --sheet-soft:#E7F2ED; --sheet-line:#A9CFBE;
+    /* v5.0 — 📊 누적테스트 분석표 (시안 A · 딥 그린 + 웜 골드) */
+    --green:#143D32; --green-deep:#0E2C24; --gold:#D49B35; --gold-tx:#96681A;
+    --green-soft:#EAF2ED; --green-line:#CBDDD2;
   }
   *{box-sizing:border-box}
   html,body{height:100%}
@@ -53,8 +56,10 @@
     font-size:13px; font-weight:700; color:var(--muted); cursor:pointer; white-space:nowrap;
   }
   .seg button.on{background:#fff; color:var(--burg); box-shadow:0 1px 3px rgba(90,60,40,.14)}
-  .seg button.on[data-tab="weekly"]{color:var(--navy)}
+  .seg button.on[data-tab="analysis"]{color:var(--green)}
+  .pill.green{background:var(--green-soft); color:var(--green); border-color:var(--green-line)}
   .spacer{flex:1 1 auto}
+  .viewgrp{display:flex; align-items:center; gap:6px; flex:0 0 auto}
   .actions{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
   .btn{
     border:1px solid var(--edge); background:#fff; color:var(--ink);
@@ -106,7 +111,8 @@
   }
 
   /* ── layout ───────────────────────────────── */
-  main{flex:1 1 auto; min-height:0; display:grid; grid-template-columns:412px minmax(0,1fr)}
+  /* v5.1 — 기본은 '입력 크게'(wide). 예전 412px 좁은 칸은 body[data-layout="split"] 에서만 쓴다. */
+  main{flex:1 1 auto; min-height:0; display:grid; grid-template-columns:minmax(0,1fr)}
   aside.panel{
     border-right:1px solid var(--edge); overflow-y:auto; padding:14px 14px 80px;
     background:#F6F9FD;
@@ -180,6 +186,75 @@
     border-radius:16px; padding:34px; text-align:center; color:var(--muted); font-size:13px; line-height:1.7;
   }
   .empty b{display:block; font-size:15px; color:var(--ink); margin-bottom:6px}
+  /* v5.1 — 서랍에서는 학생 없음 안내가 서랍 가운데에 */
+  body[data-layout="wide"] #emptyState, body.pv-open #emptyState{margin-block:auto}
+
+  /* ── v5.1 — 입력 크게(wide) · ⊞ 나란히(split) 레이아웃 ─────────────────
+     · wide (기본) : 입력 패널이 화면 전체(가운데 960px)를 쓰고,
+                     미리보기는 👁️ 미리보기 로 오른쪽 서랍에서 연다.
+     · split       : 입력 52% : 미리보기 48% 두 칸(예전 방식, 원하는 선생님만).
+     선택은 이 브라우저(localStorage 'fineman-winter-layout')에 남는다. */
+  body[data-layout="split"] main{grid-template-columns:minmax(0,52fr) minmax(0,48fr)}
+  body[data-layout="wide"] aside.panel{padding:16px 22px 92px}
+  body[data-layout="wide"] aside.panel > *{width:100%; max-width:960px; margin-inline:auto}
+  /* 미리보기 서랍 — 오른쪽에서 미끄러져 나오고, 바깥(어두운 막)을 누르거나 ✕ 로 닫는다 */
+  #pvScrim{
+    position:fixed; inset:0; z-index:70; background:rgba(8,20,38,.40);
+    opacity:0; pointer-events:none; transition:opacity .2s;
+  }
+  body.pv-open #pvScrim{opacity:1; pointer-events:auto}
+  body[data-layout="wide"] section.stage,
+  body.pv-open section.stage{
+    position:fixed; top:0; right:0; height:100vh; height:100dvh; z-index:75;
+    width:min(1080px,94vw); border-left:1px solid rgba(16,42,75,.14);
+    box-shadow:-24px 0 60px rgba(8,20,38,.30);
+    transition:transform .24s cubic-bezier(.2,.7,.2,1), visibility 0s linear .24s;
+  }
+  body[data-layout="wide"] section.stage{transform:translateX(103%); visibility:hidden}
+  body.pv-open section.stage{
+    transform:none; visibility:visible;
+    transition:transform .24s cubic-bezier(.2,.7,.2,1);
+  }
+  body.pv-open{overflow:hidden}
+  @media (prefers-reduced-motion:reduce){
+    body[data-layout="wide"] section.stage, body.pv-open section.stage,
+    #pvScrim{transition:none}
+  }
+  /* 서랍 머리의 ✕ 닫기 (서랍이 열렸을 때만) */
+  .pvclose{
+    display:none; flex:0 0 auto; align-items:center; justify-content:center;
+    width:26px; height:24px; padding:0; border:1px solid var(--navy-line); border-radius:999px;
+    background:#fff; color:var(--navy-soft); font-size:13px; line-height:1; cursor:pointer;
+    box-shadow:0 1px 2px rgba(16,42,75,.06);
+  }
+  .pvclose:hover{color:var(--navy); background:#EEF4FC; border-color:#BACCE2}
+  .pvclose:focus-visible{outline:2px solid var(--orange); outline-offset:1px}
+  body.pv-open .pvclose{display:inline-flex}
+  /* 우측 하단 플로팅 [👁️ 미리보기] — 입력 크게 모드에서만(서랍이 열리면 사라진다) */
+  #fabPreview{
+    display:none; position:fixed; right:20px; bottom:calc(22px + env(safe-area-inset-bottom)); z-index:60;
+    align-items:center; gap:7px; height:46px; padding:0 18px 0 16px; border-radius:999px;
+    border:1px solid var(--burg); background:var(--burg); color:#fff;
+    font-size:13px; font-weight:700; letter-spacing:-.1px; cursor:pointer;
+    box-shadow:0 10px 26px rgba(16,42,75,.32), inset 0 1px 0 rgba(255,255,255,.12);
+    transition:.12s;
+  }
+  #fabPreview:hover{background:var(--burg-deep); border-color:var(--burg-deep); transform:translateY(-1px)}
+  #fabPreview:active{transform:translateY(0)}
+  #fabPreview:focus-visible{outline:2px solid var(--orange); outline-offset:2px}
+  body[data-layout="wide"]:not(.pv-open) #fabPreview{display:inline-flex}
+  /* 머리말의 [👁️ 미리보기]·[⊞ 나란히 보기] */
+  header.top .btn.preview{
+    background:#EEF4FC; border-color:#C6D6EA; color:var(--burg);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+  }
+  header.top .btn.preview:hover{background:#E4EEFA; border-color:#AFC6E0; color:var(--burg-deep)}
+  header.top .btn.preview[aria-expanded="true"]{background:var(--burg); border-color:var(--burg); color:#fff}
+  header.top .btn.layouttoggle{padding:0 11px; font-size:11.5px; color:var(--body); background:#fff}
+  header.top .btn.layouttoggle[aria-pressed="true"]{
+    background:#EEF4FC; border-color:#BACCE2; color:var(--burg);
+    box-shadow:inset 0 0 0 1px rgba(16,42,75,.06);
+  }
 
   /* ── form ─────────────────────────────────── */
   .card{background:#fff; border:1px solid var(--edge); border-radius:12px; padding:12px 12px 14px; margin-bottom:10px}
@@ -187,12 +262,12 @@
     margin:0 0 10px; font-size:11.5px; letter-spacing:.04em; color:var(--burg);
     text-transform:uppercase; font-weight:700; display:flex; align-items:center; gap:6px;
   }
-  .card.weekly h3{color:var(--navy)}
+  .card.analysis h3{color:var(--green)}
   .card > h3 .n{
     width:16px;height:16px;border-radius:50%; background:var(--burg); color:#fff;
     display:grid;place-items:center; font-size:9.5px;
   }
-  .card.weekly > h3 .n{background:var(--navy)}
+  .card.analysis > h3 .n{background:var(--green)}
   /* v3.12 — ③ 학생별 기록 헤더 옆 '🔄 새 수업 리셋' 보조 버튼 (헤더가 넘치면 다음 줄로) */
   .card > h3{flex-wrap:wrap}
   .h3btn{
@@ -254,7 +329,7 @@
   .switch input::after{content:''; position:absolute; top:2.5px; left:2.5px; width:14px; height:14px;
     border-radius:50%; background:#fff; transition:.15s}
   .switch input:checked{background:var(--burg)}
-  .card.weekly .switch input:checked{background:var(--navy)}
+  .card.analysis .switch input:checked{background:var(--green)}
   .switch input:checked::after{left:17.5px}
   .chips{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px}
   .chip{
@@ -262,7 +337,7 @@
     padding:5px 11px; font-size:11.5px; font-weight:700; cursor:pointer;
   }
   .chip.on{background:var(--burg); border-color:var(--burg); color:#fff}
-  .card.weekly .chip.on{background:var(--navy); border-color:var(--navy)}
+  .card.analysis .chip.on{background:var(--green); border-color:var(--green)}
   .chip .x{opacity:.5; margin-left:4px; font-weight:400}
   .hint{font-size:10.5px; color:var(--faint); line-height:1.55; margin:6px 0 0}
 
@@ -427,15 +502,38 @@
   /* v4.1 — 문장이 길어져도 단어 중간에서 끊기지 않게(띄어쓰기에서만 줄바꿈) */
   .nextbadge span{color:var(--body); min-width:0; word-break:keep-all; overflow-wrap:anywhere}
 
-  /* ── 주간 ① 이번 주 시험: 응시 인원·학년 평균·상위 컷 AUTO ── */
-  .wauto{display:grid; grid-template-columns:minmax(0,1fr) 116px 66px; gap:6px; align-items:center; margin-bottom:6px}
-  .wauto .wl{font-size:10.5px; color:var(--muted); line-height:1.25}
-  .wauto .autobox input{padding-right:52px; font-size:12.5px; text-align:center}
-  .wauto .togauto{float:none; margin:0; padding:4px 2px; text-align:center}
-  .card.weekly .wauto .togauto:hover{color:var(--navy); border-color:var(--navy-line); background:#F2F6FB}
-  .card.weekly .wauto .togauto.on{color:var(--navy); border-color:var(--navy-line); background:#F2F6FB}
-  .card.weekly .autobadge{background:var(--ok)}
-  .card.weekly .autobox.locked input{background:#EDF2F9; border-style:dashed; border-color:#D3DEEB; color:#5F6E85}
+  /* ── v5.0 겨울학기 누적테스트 — 회차 요약 · 오답번호 표 · 클리닉 O/X ───────── */
+  .card.analysis .autobadge{background:var(--green)}
+  .ctsum{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:4px 0 8px}
+  .ctsum > div{background:#F4F8F5; border:1px solid #E4EDE7; border-radius:10px; padding:7px 9px; min-width:0}
+  .ctsum b{display:block; font-size:10px; color:var(--muted); font-weight:600; margin-bottom:2px}
+  .ctsum span{font-size:13.5px; font-weight:800; color:var(--green); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block}
+  .cttable{border:1px solid var(--line); border-radius:10px; overflow:hidden; margin:4px 0 2px; background:#fff}
+  .cthead,.ctrow{display:grid; grid-template-columns:minmax(0,1fr) 116px 62px; gap:6px; align-items:center; padding:6px 10px; font-size:12px}
+  .cthead{background:#F4F8F5; color:var(--muted); font-size:10.5px; font-weight:700}
+  .ctrow + .ctrow{border-top:1px solid #F0F4F1}
+  .ctrow.sel{background:#F1F7F3}
+  .ctrow input{padding:5px 7px; font-size:12px; height:30px; min-width:0}
+  .cttable .ctname{font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .cttable .ctsc{font-weight:800; color:var(--green); text-align:right; font-variant-numeric:tabular-nums}
+  .cttable .ctsc.miss{color:var(--faint); font-weight:600}
+  .cttable.wide .cthead,.cttable.wide .ctrow{grid-template-columns:44px minmax(0,1fr) 44px 76px 68px}
+  .cttable.wide .ctno{font-weight:800; color:var(--green)}
+  .cttable.wide .ctrange{color:var(--body); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .cttable.wide .ctn{text-align:right; font-variant-numeric:tabular-nums; color:var(--body)}
+  .cttable .ctscores{font-variant-numeric:tabular-nums; letter-spacing:.06em; color:var(--body); font-weight:700}
+  .ctox{display:inline-flex; gap:4px; justify-content:flex-end}
+  .ctox button{border:1px solid var(--green-line); background:#fff; color:var(--muted); border-radius:7px; min-width:26px; height:26px; font-size:11px; font-weight:800; cursor:pointer; padding:0}
+  .ctox button.o.on{background:var(--green); border-color:var(--green); color:#fff}
+  .ctox button.x.on{background:#F4E7E3; border-color:#E2C8C2; color:#8C3B2E}
+  .ctseg{display:flex; gap:6px; margin:4px 0 6px}
+  .ctseg button{flex:1 1 0; min-width:0; border:1px solid var(--green-line); background:#fff; color:var(--body); border-radius:9px; padding:8px 6px; font-size:12px; font-weight:700; cursor:pointer}
+  .ctseg button.on{background:var(--green); border-color:var(--green); color:#fff}
+  .ctprocs{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:6px 0 2px}
+  .ctprocs > div{background:#F4F8F5; border:1px solid #E7EFEA; border-radius:9px; padding:6px 8px; min-width:0}
+  .ctprocs b{display:block; font-size:10.5px; color:var(--muted); font-weight:700}
+  .ctprocs span{font-size:14px; ffont-weight:800; color:var(--gold-tx); font-weight:800}
+  .ctprocs em{display:block; font-style:normal; font-size:10px; color:var(--faint)}
 
   /* ── ⚙ 전체 설정 ─────────────────────────── */
   .modal .box.wide{width:min(800px,100%)}
@@ -595,7 +693,8 @@
   .utable .uhead > *,.utable .urow > *,.hwrow > *,.mini > *{min-width:0}
 
   @media (max-width:1180px){
-    main{grid-template-columns:360px minmax(0,1fr)}
+    /* v5.1 — 나란히 보기에서도 입력이 360px 로 눌리지 않게 반반으로 */
+    body[data-layout="split"] main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   }
   @media (max-width:900px){
     header.top{gap:10px; padding:9px 12px}
@@ -621,10 +720,24 @@
     #tchSel{width:100%; padding:8px 3px 8px 6px; font-size:11.5px}
     #clsSel{width:100%; padding:8px 2px 8px 6px; font-size:11.5px}
     .btn.star{width:38px; height:38px; padding:0; font-size:15px}
+    /* v5.1 — 폰에서는 나란히 보기를 숨기고(1단 고정), 미리보기는 화면을 다 덮는 서랍으로 */
+    header.top > .spacer{display:none}
+    .viewgrp{margin-left:auto}
+    header.top .btn.layouttoggle{display:none}
+    body[data-layout="wide"] section.stage,
+    body.pv-open section.stage{width:100%; max-width:100%; border-left:0; box-shadow:0 -18px 50px rgba(8,20,38,.28)}
+    body[data-layout="wide"] .canvas-wrap,
+    body.pv-open .canvas-wrap{flex:1 1 auto; align-items:center}
+    body[data-layout="wide"] aside.panel{padding:12px 12px 92px}
+    body[data-layout="wide"] aside.panel > *{max-width:100%}
+    #fabPreview{right:14px; bottom:calc(16px + env(safe-area-inset-bottom)); height:44px; padding:0 16px; font-size:12.5px}
   }
   /* v4.8 — 폰(≤640px)에서는 클리닉 '날짜'·'시간'을 한 줄에 우겨넣지 않고 위아래 1열로.
      390px 아이폰에서 날짜 칸 위로 시간 칸이 겹쳐 보이던 문제 · 손가락으로 누르기 쉽게 높이도 38px. */
   @media (max-width:640px){
+    /* v5.1 — 폰의 [👁️] 플로팅은 동그란 아이콘만(입력칸을 덜 가리게) */
+    #fabPreview{width:46px; height:46px; padding:0; justify-content:center; font-size:19px}
+    #fabPreview .fabtx{display:none}
     input[type=date],
     .row2 .f > input,.row2 .f > select,.row3 .f > input,.row3 .f > select,
     .row2 .autobox input{height:38px}
@@ -681,10 +794,15 @@
   #lockScreen .lockfoot{margin:14px 0 0; font-size:10.5px; color:#8C856F; line-height:1.6}
   #lockScreen.shake .lockcard{animation:lockShake .34s}
   @keyframes lockShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+  /* 데모 배포본 — 머리말의 작은 표시 */
+  .demochip{display:inline-block; font-style:normal; font-size:10px; font-weight:800; letter-spacing:.02em;
+    color:#8A5A2B; background:#F7E9CC; border:1px solid #E2C892; border-radius:999px;
+    padding:1px 7px; margin-left:6px; vertical-align:middle}
+  @media (max-width:900px){ .demochip{display:none} }
 </style>
-<!-- v4.14 — 데모 배포본은 잠금이 없습니다(이 블록은 build-demo.py 가 들어냈습니다) -->
+<!-- 데모 배포본은 잠금이 없습니다 (build-demo-v52.py 가 이 블록을 들어냈습니다) -->
 </head>
-<body data-zoom="70">
+<body data-zoom="70" data-layout="wide">
 
 <!-- v4.14 — 실전용 잠금 화면 (팀 공통 비밀번호 · 데모 배포본에는 뜨지 않는다) -->
 <div id="lockScreen" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
@@ -705,13 +823,20 @@
 <header class="top">
   <div class="brand">
     <div class="mark">fin</div>
-    <div><b>겨울학기 리포트 생성기</b><span>일일문자(남색 세로형) · 주간 누적테스트</span></div>
+    <div><b>겨울학기 리포트 생성기</b><span>일일문자(남색) · 누적테스트 분석표(딥 그린)</span><em class="demochip" title="가상 데이터로 만든 시연용 페이지예요">DEMO · 가상 데이터</em></div>
   </div>
   <div class="seg" id="tabs">
     <button data-tab="daily" class="on">📨 일일문자</button>
-    <button data-tab="weekly">📊 주간 누적테스트</button>
+    <button data-tab="analysis">📊 누적테스트 분석표</button>
   </div>
   <div class="spacer"></div>
+  <!-- v5.1 — 화면 배치 단추는 머리말 오른쪽 위에 따로 모음(입력 크게 / 나란히 보기) -->
+  <div class="viewgrp">
+    <button class="btn preview" id="btnPreview" type="button" aria-expanded="false" aria-controls="pvStage"
+            title="렌더링된 카드를 오른쪽 서랍으로 크게 열기 (Esc 닫기)">👁️ 미리보기</button>
+    <button class="btn layouttoggle" id="layoutToggle" type="button" aria-pressed="false"
+            title="입력 52% : 미리보기 48% 로 나란히 보기">⊞ 나란히 보기</button>
+  </div>
   <div class="actions">
     <div class="pickgrp">
       <select id="tchSel" title="선생님을 고르면 담당 반이 반 목록 맨 위로 모입니다" aria-label="👤 선생님별로 보기"></select>
@@ -726,13 +851,13 @@
     <button class="btn ghost" id="btnOpenSheet" title="연결된 구글 시트 열기">📊 시트 열기</button>
     <button class="btn ghost" id="btnLoad" title="구글 시트에서 7개 반 최신 명단·점수 불러오기">📥 시트 불러오기</button>
     <button class="btn ghost" id="btnCourses" title="과정·단원 관리">📚</button>
-    <button class="btn ghost" id="btnSettings" title="전체 설정 (과정·단원 · 주간 출제 범위 · 반·선생님 · 시트 연결)">⚙ 전체 설정</button>
+    <button class="btn ghost" id="btnSettings" title="전체 설정 (과정·단원 · 반·선생님 · 시트 연결)">⚙ 전체 설정</button>
   </div>
 </header>
 
 <main>
   <aside class="panel" id="panel"></aside>
-  <section class="stage">
+  <section class="stage" id="pvStage">
     <div class="stagehead">
       <span class="pill" id="pillMode">테스트 있는 날</span>
       <span class="pill" id="pillSize">1080 × —</span>
@@ -748,7 +873,12 @@
       <button type="button" class="copyimg" id="btnCopyImg"
               title="지금 이 학생 리포트를 이미지로 복사 (카톡방에서 Ctrl+V)"
               aria-label="지금 이 학생 리포트를 이미지로 복사">📋</button>
+      <!-- v5.1 — 서랍 안에서도 바로 PNG 저장(머리말의 [⬇ 이 학생 PNG 저장]과 같은 동작) -->
+      <button type="button" class="copyimg" id="btnPngMini"
+              title="지금 이 학생 리포트 PNG 저장 (1080px)"
+              aria-label="지금 이 학생 리포트 PNG 저장">⬇ PNG</button>
       <span id="pillSrc" class="pill">시트 미연결</span>
+      <button type="button" class="pvclose" id="pvClose" aria-label="미리보기 닫기" title="닫기 (Esc)">✕</button>
     </div>
     <div class="canvas-wrap" id="stageWrap"><canvas id="preview"></canvas></div>
     <div class="empty" id="emptyState" style="display:none">
@@ -759,16 +889,20 @@
   </section>
 </main>
 
+<!-- v5.1 — 미리보기 서랍의 어두운 막(누르면 닫힘) · 우측 하단 [👁️ 미리보기] -->
+<div id="pvScrim" aria-hidden="true"></div>
+<button type="button" id="fabPreview" aria-expanded="false" aria-controls="pvStage" aria-label="미리보기 열기"
+        title="미리보기 열기 (Esc 닫기)">👁️<span class="fabtx"> 미리보기</span></button>
+
 <div id="toast"></div>
 
-<!-- ⚙ 전체 설정 (과정·단원 / 주간 출제 범위 / 반·선생님 / 시트 연결) -->
+<!-- ⚙ 전체 설정 (과정·단원 / 반·선생님 / 시트 연결) -->
 <div class="modal" id="mSettings">
   <div class="box wide">
     <h2>⚙ 전체 설정</h2>
-    <p class="lead">여기서 고친 목록은 <b>이 브라우저에 저장</b>되고, 일일문자·주간 누적테스트의 드롭다운에 <b>바로</b> 반영돼요. 탭을 눌러 항목을 고르세요.</p>
+    <p class="lead">여기서 고친 목록은 <b>이 브라우저에 저장</b>되고, 일일문자의 드롭다운에 <b>바로</b> 반영돼요. 탭을 눌러 항목을 고르세요.</p>
     <div class="stab" id="stabBar">
       <button data-stab="courses">📚 과정 · 단원</button>
-      <button data-stab="ranges">📊 주간 출제 범위</button>
       <button data-stab="teachers">👩‍🏫 반 · 선생님</button>
       <button data-stab="sheet">🔗 구글 시트 연결</button>
     </div>
@@ -784,17 +918,6 @@
       </div>
     </div>
 
-    <!-- 탭 2: 주간 출제 범위 -->
-    <div class="spanel" data-sp="ranges" hidden>
-      <h3>📊 주간 출제 범위 <span style="color:var(--faint); font-weight:400">(<b id="rangeCount">0</b>개)</span></h3>
-      <p class="tip">주간 누적테스트 <b>① 이번 주 시험 → 출제 범위</b> 드롭다운에 이 목록이 그대로 나와요. 목록에 없는 범위는 표에서 <b>출제 범위(직접 수정)</b> 칸에 바로 써 넣을 수 있어요.</p>
-      <div id="rangeList"></div>
-      <div style="display:flex; gap:8px; margin-top:4px; flex-wrap:wrap">
-        <button class="btn sm" id="addRange">＋ 범위 추가</button>
-        <button class="btn sm ghost" id="resetRanges">기본 목록으로 되돌리기</button>
-      </div>
-    </div>
-
     <!-- 탭 3: 반 · 선생님 -->
     <div class="spanel" data-sp="teachers" hidden>
       <h3>👩‍🏫 담당 선생님 <span style="color:var(--faint); font-weight:400">(<b id="teacherCount">0</b>명)</span></h3>
@@ -806,7 +929,7 @@
       </div>
       <div class="divider"></div>
       <h3>🏫 반 이름 <em>탭 이름은 그대로, 리포트에 보이는 이름만</em></h3>
-      <p class="tip">반 이름은 <b>구글 시트 탭 이름과 같게</b> 두는 게 좋아요. 주간 누적테스트는 이 이름으로 시트 탭을 찾아 점수를 저장해요.</p>
+      <p class="tip">반 이름은 <b>구글 시트 탭 이름과 같게</b> 두는 게 좋아요. 시트로 저장할 때 이 이름으로 반 탭(선행 점수) · ✅ 과제율_전체 · 📝 누적_오답입력의 반 칸을 찾아요.</p>
       <div id="classNames"></div>
       <div style="display:flex; gap:8px; margin-top:4px; flex-wrap:wrap">
         <button class="btn sm ghost" id="resetClassNames">반 이름 기본값으로</button>
@@ -823,10 +946,9 @@
       <label class="f"><span>시트 이름 (탭)</span>
         <select id="cfgTab">
           <option>📅 수업_아카이브</option>
-          <option>📊 주간_누적테스트</option>
         </select>
       </label>
-      <p class="hint">웹앱은 <code>doGet(e)</code>에서 <code>?action=load</code> 를 받아 시트 내용을 JSON으로 돌려주고, <code>doPost(e)</code>에서 <code>{action:'saveDaily'|'saveWeekly', password, sheetId, rows:[...]}</code> 를 받아 저장해요.</p>
+      <p class="hint">웹앱은 <code>doGet(e)</code>에서 <code>?action=load</code> 를 받아 시트 내용을 JSON으로 돌려주고, <code>doPost(e)</code>에서 <code>{action:'saveDaily'|'saveAnalysis', password, sheetId, rows:[...]}</code> 를 받아 저장해요.</p>
       <div class="divider"></div>
       <div class="loadrow">
         <button class="btn sm primary" id="cfgLoad">📥 지금 시트에서 불러오기</button>
@@ -862,9 +984,9 @@
 <script>
 /* =========================================================================
    fineman · 겨울학기 리포트 생성기 (프로토타입)
-   - 일일문자(가로 2단) / 주간 누적테스트(네이비) 를 브라우저 Canvas 로 그린다.
+   - 일일문자(남색 세로형) / 누적테스트 분석표(딥 그린) 를 브라우저 Canvas 로 그린다.
    - documents/reports/render_winter_daily_landscape.py,
-     render_weekly_test_report.py 의 레이아웃·색·좌표를 그대로 옮겨 왔다.
+     render_weekly_test_report.py 의 좌표·색을 옮겨 왔고, v5.0 분석표는 시안 A(딥 그린)를 따른다.
    ========================================================================= */
 'use strict';
 
@@ -2347,6 +2469,46 @@ function buildDailyNavy(d){
   }
   }
 
+/* ── 4b) 겨울학기 누적테스트 (회차를 고른 날만) ─────────────────
+   v5.0 — 단원평가 성적 추이 아래 · 클리닉 위. 회차가 '없음'이면 이 섹션을 통째로 건너뛴다.
+   학생이 결석이거나 오답번호가 비어 있으면 '내 점수' 칸만 '미응시'로 두고,
+   1학년 평균·상위 20% 컷(학년 전체 값)은 그대로 보여 준다. */
+  const cu = d.cumul;
+  if (cu && cu.on){
+    y += 15;
+    T(x0, y + 26, '겨울학기 누적테스트', fH2, NV.NAVY, 'la');
+    y += 34 + 6;
+    const CU_BG = [239,244,251], CU_EDGE = [214,226,242], CU_H = 126;
+    const cuX0 = x0 + 44, cuX1 = x1 - 30;
+    R(x0, y, x1, y + CU_H, 18, {fill:CU_BG, outline:CU_EDGE, width:1});
+    R(x0 + 22, y + 18, x0 + 25, y + CU_H - 18, 1.5, {fill:NV.NAVY});
+    const rowAY = y + 33, sepY = y + 48, labY = y + 67, valY = y + 110;
+    const fRangeLb = F('600', 13), fRangeV = F('800', 20);
+    T(cuX0, rowAY, '테스트 범위', fRangeLb, NV.MUTED, 'ls');
+    const rangeX = cuX0 + tw('테스트 범위', fRangeLb) + 14;
+    const fRangeFit = fit(String(cu.range || ''), '800', 20, cuX1 - rangeX, 13);
+    T(rangeX, rowAY, String(cu.range || ''), fRangeFit, NV.NAVY, 'ls');
+    HL(cuX0, cuX1, sepY, NV.SOFT_LINE, 1);
+    const cells = [
+      {k:'내 점수',    v:cu.mineTxt, u:cu.mineTxt === '미응시' ? '' : '/ 10점', w:1.45, big:cu.mineTxt === '미응시' ? 26 : 32, dim:cu.mineTxt === '미응시'},
+      {k:'1학년 평균', v:cu.avgTxt,  u:cu.avgTxt === '—' ? '' : '점',           w:1,    big:28, dim:cu.avgTxt === '—'},
+      {k:'상위 20%',   v:cu.topTxt,  u:cu.topTxt === '—' ? '' : '점',           w:1,    big:28, dim:cu.topTxt === '—'}
+    ];
+    const totW = cells.reduce((a, cell) => a + cell.w, 0);
+    let cuCx = cuX0;
+    cells.forEach((cell, i) => {
+      const cw = (cuX1 - cuX0) * cell.w / totW;
+      T(cuCx, labY, cell.k, F('600', 13), NV.MUTED, 'ls');
+      const fBig = F('800', cell.big);
+      const col = cell.dim ? NV_ATTEND['결석'].tx : NV.INK;
+      T(cuCx, valY, cell.v, fBig, col, 'ls');
+      if (cell.u) T(cuCx + tw(cell.v, fBig) + (cell.u.charAt(0) === '/' ? 6 : 2), valY, cell.u, F('700', 15), [96,112,138], 'ls');
+      if (i < cells.length - 1) L(cuCx + cw - 20, sepY + 10, cuCx + cw - 20, y + CU_H - 18, NV.SOFT_LINE, 1);
+      cuCx += cw;
+    });
+    y += CU_H;
+  }
+
   /* ── 5) 클리닉 (값이 있을 때만) ─────────────── */
   const clinicTxt = String(d.clinic || '').trim();
   if (clinicTxt){
@@ -2447,299 +2609,198 @@ function buildDaily(d){
   return buildDailyNavy(d);
 }
 
-/* =========================================================================
-   2) 주간 누적테스트 — 네이비 · 대수/기하 2분할 (1080×H)
-   ========================================================================= */
 /* 점수·평균은 소수 둘째자리에서 반올림해 첫째자리까지만 보여 준다 (88.33333… → 88.3) */
 const round1 = v => { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 10) / 10 : v; };
 const round1Or = v => (v === '' || v == null || isNaN(Number(v))) ? v : round1(v);
 const fmtNum = v => String(round1(v));
 
-function buildWeekly(d){
-  const WK = 1080;
-  const f_logo = Fs(15), f_title = F('700',27), f_sub = F('400',19), f_date = F('700',21),
-        f_name = F('700',52), f_name_l = F('500',20), f_class = F('700',16), f_cls_lb = F('500',11),
-        f_wtag = F('700',11), f_badge = F('700',16), f_bchip = F('700',13), f_clabel = F('500',18),
-        f_csub = F('400',15), f_cval = F('700',42), f_cunit = F('500',21), f_sec = F('700',23),
-        f_cap = F('400',16), f_tname = F('700',19), f_tlist = F('500',12), f_leg = F('500',12),
-        f_barval = F('700',13), f_baravg = F('400',12), f_xlab = F('500',15), f_tag = F('700',12),
-        f_plan = F('400',12), f_axis = F('400',10), f_chip = F('500',19), f_cmt = F('400',20), f_foot = F('500',15),
-        f_tch_lbl = F('500',13), f_tch_name = F('700',16);
+/* =========================================================================
+   2) 누적테스트 분석표 (v5.0 · 시안 A — 딥 그린 #143D32 + 웜 골드 #D49B35 + 크림 #F9FBF9)
+   - 5회 구간(1~5 · 6~10 · 11~15) 안의 내 점수 막대 5개 (10점 만점 · 학년 평균/상위 컷 없음)
+   - 중1-1 ~ 중3-2 과정별 정답률(%) + 맞은 문항 / 출제 문항
+   - 다음 주 클리닉 대상 배지(골드 점은 글자 왼쪽 · 넉넉한 여백)
+   - 선생님 종합 코멘트 · fineman 푸터
+   ========================================================================= */
+const AN = {
+  DEEP:[20,61,50], DEEP_2:[12,44,36],
+  GOLD:[212,155,53], GOLD_TX:[150,104,26], GOLD_TINT:[249,242,227], GOLD_EDGE:[234,219,187],
+  BG:[249,251,249], CARD:[255,255,255],
+  INK:[20,40,34], BODY:[58,76,68], MUTED:[104,120,112], FAINT:[168,181,173],
+  LINE:[226,234,228], SOFT:[240,245,241], TRACK:[233,240,234], GRID:[236,242,237], AXIS:[214,224,216]
+};
 
-  const tch = (d.teacher || '').trim();
+function buildAnalysis(d){
+  const W = 1080, x0 = 56, x1 = W - 56, iw = x1 - x0;
 
-  /* v4.13 — 내 점수는 입력값 그대로. (맞은 개수/문항 수)는 점수가 문항 수로 딱 나눠떨어질 때만 붙인다
-     (예: 10문항 80점 → (8/10) · 85점 → (10문항)). 점수가 없거나 결석이면 '결석'. */
-  const hasMine = d.mine != null && Number.isFinite(Number(d.mine));
-  const score = hasMine ? Number(d.mine) : null;
-  const exact = hasMine ? score * d.items / 100 : null;
-  const mineSub = !hasMine ? '' :
-    (Math.abs(exact - Math.round(exact)) < 1e-9 ? `(${Math.round(exact)}/${d.items})` : `(${d.items}문항)`);
-  const subtitle = `${d.week_no}주차 · ${d.items}문항 / ${d.minutes}분 · 범위: ${d.range_now}`;
-  const badge_txt = `이번 주 과정 · ${d.range_now}`;
-  const badge_chip = d.range_track;
+  const fEye   = F('700', 12.5);
+  const fTitle = F('800', 42);
+  const fSub   = F('500', 19);
+  const fName  = F('800', 45);
+  const fMeta  = F('500', 18);
+  const fBadge = F('800', 18);
+  const fSecT  = F('800', 24);
+  const fSecR  = F('500', 14.5);
+  const fAxis  = F('600', 12.5);
+  const fVal   = F('800', 22);
+  const fRound = F('600', 15);
+  const fProc  = F('800', 20);
+  const fPct   = F('800', 29);
+  const fOk    = F('600', 14);
+  const fBody  = F('500', 19);
+  const fFootR = F('500', 13.5);
 
-  const hasPop = d.respondents != null && d.respondents > 0;
-  const cards = [
-    ['내 점수', hasMine ? fmtNum(score) : '결석', hasMine ? '점' : '', mineSub, hasMine ? COL.NAVY : [184,44,44]],
-    ['학년 평균', hasPop && d.avg != null ? fmtNum(d.avg) : '—', hasPop ? '점' : '',
-      hasPop ? `(${d.respondents}명 응시)` : '(응시 0명)', COL.N_INK],
-    [`상위 ${d.top_pct}%`, hasPop && d.top_cut != null ? fmtNum(d.top_cut) : '—', hasPop ? '점' : '',
-      `(상위 ${d.top_pct}% 컷)`, COL.N_INK],
-  ];
+  /* ── 세로 좌표 ───────────────────────────── */
+  const HEAD_RULE = 218;
+  const studentTop = 254, studentH = 118;
+  const sec1Top = studentTop + studentH + 46;
+  const chartTop = sec1Top + 46, chartH = 300, chartBot = chartTop + chartH;
+  const sec2Top = chartBot + 46;
+  const gridTop = sec2Top + 50;
+  const gapC = 16, cardW = (iw - gapC * 2) / 3, cardH = 136;
+  const gridBot = gridTop + cardH * 2 + gapC;
+  const sec3Top = gridBot + 46;
+  const cmtTop = sec3Top + 46;
+  const cmtAvail = iw - 82;
+  const hasCmt = !!String(d.comment || '').trim();
+  const cLines = hasCmt ? wrap(d.comment, fBody, cmtAvail) : [];
+  const cmtH = Math.max(126, cLines.length * 33 + 62);
+  const cmtBot = cmtTop + cmtH;
+  const footY = cmtBot + 38;
+  const H = Math.round(footY + 32 + 34);
 
-  const tracks = d.tracks;
-  const n_tracks = tracks.length;
-  const done_total = tracks.reduce((a, t) => a + t.weeks.length, 0);
-
-  const CARD_X0 = 28, CARD_X1 = 1052, PADW = 58;
-  const CX0 = CARD_X0 + PADW, CX1 = CARD_X1 - PADW, CW = CX1 - CX0;
-  const top = CARD_X0;
-  const HDR_TOP = top + 44, BADGE_R = 40;
-  const bcx = CX0 + BADGE_R, bcy = HDR_TOP + BADGE_R;
-  const HDR_BOT = HDR_TOP + 2*BADGE_R;
-  const DIV_Y = HDR_BOT + 26;
-  const NAME_Y = DIV_Y + 38;
-  const CARDS_Y = NAME_Y + 96, CARD_H = 132, CARD_GAP = 14;
-  const CARD_W = (CW - 2*CARD_GAP)/3;
-  const SEC_Y = CARDS_Y + CARD_H + 46;
-  const CH_TOP = SEC_Y + 40, CH_GAP = 14;
-  const TRACK_W = (CW - CH_GAP*(n_tracks-1))/n_tracks;
-  const PLOT_TOP = CH_TOP + 88, PLOT_H = 138, BASE = PLOT_TOP + PLOT_H, CH_BOT = BASE + 78;
-  const CHIPS_TITLE_Y = CH_BOT + 38, CHIP_H = 46, CHIP_GAP = 10, CHIPS_TOP = CHIPS_TITLE_Y + 36;
-
-  const chip_rows = [];
-  let row_w = 0;
-  for (const label of d.chips){
-    const cwid = tw(label, f_chip) + 44;
-    if (row_w && row_w + CHIP_GAP + cwid > CW){ chip_rows.push([]); row_w = 0; }
-    if (!chip_rows.length) chip_rows.push([]);
-    chip_rows[chip_rows.length-1].push([label, cwid]);
-    row_w += (chip_rows[chip_rows.length-1].length > 1 ? CHIP_GAP : 0) + cwid;
-  }
-  const CHIPS_H = chip_rows.length ? chip_rows.length*CHIP_H + (chip_rows.length-1)*CHIP_GAP : 0;
-  const CHIPS_BOT = CHIPS_TOP + CHIPS_H;
-  const CM_TOP = CHIPS_BOT + 38;
-  const cmt_lines = wrap(d.comment, f_cmt, CW - 2*30);
-  const CM_LH = 32;
-  const CM_H = Math.max(92, 32 + CM_LH*cmt_lines.length + 30);
-  const CM_BOT = CM_TOP + CM_H;
-  const FOOT_Y = CM_BOT + 46, CARD_BOT = FOOT_Y + 30, H = Math.round(CARD_BOT + 26);
-
-  const nw = tw(d.name, f_name);
-  const stud_w = tw('학생', f_name_l);
-  const stud_x = CX0 + nw + 12;
-  const cls_lbl = '소속';
-  const cls_txt = (d.class_name || '').trim();
-  const bph = 38, bpy = NAME_Y + 15;
-  const cls_pad_l = 14, cls_pad_r = 16, cls_gap_in = 7;
-  const cls_lbl_w = tw(cls_lbl, f_cls_lb), cls_txt_w = tw(cls_txt, f_class);
-  let cls_w = 0, cls_x0 = 0, cls_x1 = 0;
-  if (cls_txt){
-    cls_w = cls_pad_l + cls_lbl_w + cls_gap_in + cls_txt_w + cls_pad_r;
-    cls_x0 = stud_x + stud_w + 14; cls_x1 = cls_x0 + cls_w;
-  } else {
-    cls_x0 = cls_x1 = stud_x + stud_w;
-  }
-  const chip_w = tw(badge_chip, f_bchip) + 20;
-  const badge_w = 16 + tw(badge_txt, f_badge) + 9 + chip_w + 8;
-  const bpx = cls_x1 + (cls_txt ? 14 : 18);
-
-  const s = new Sheet(WK, H, 2, COL.N_BG);
-  const c = s.c;
-
-  const dashRect = (x0, y0, x1, y1, color, dash = 6, gap = 5, w = 1) => {
-    const segs = (a, b, horizontal, fixed) => {
-      for (let p = a; p < b; p += dash + gap){
-        const q = Math.min(p + dash, b);
-        if (horizontal) s.hline(p, q, fixed, color, w);
-        else s.vline(fixed, p, q, color, w);
-      }
-    };
-    segs(x0, x1, true, y0); segs(x0, x1, true, y1 - w);
-    segs(y0, y1, false, x0); segs(y0, y1, false, x1 - w);
+  const sh = new Sheet(W, H, 2, AN.BG);
+  const tracked = (x, y, txt, fnt, col, extra, anchor) => {
+    const chars = [...txt];
+    const total = chars.reduce((a, ch) => a + tw(ch, fnt), 0) + extra * Math.max(0, chars.length - 1);
+    let cx = anchor === 'rs' ? x - total : x;
+    for (const ch of chars){
+      if (ch.trim()) sh.t(cx, y, ch, fnt, col, 'ls');
+      cx += tw(ch, fnt) + extra;
+    }
+    return total;
   };
 
-  s.r(CARD_X0, top, CARD_X1, CARD_BOT, 26, {fill:COL.WHITE, outline:COL.N_HAIR, width:1});
-  s.ellipse(bcx - BADGE_R, bcy - BADGE_R, bcx + BADGE_R, bcy + BADGE_R, {fill:COL.NAVY});
-  s.ellipse(bcx - BADGE_R + 6, bcy - BADGE_R + 6, bcx + BADGE_R - 6, bcy + BADGE_R - 6,
-            {outline:COL.NAVY_SOFT, width:2});
-  s.hline(CX0, CX1, DIV_Y, COL.NAVY_LINE, 1);
+  /* ── 헤더 ─────────────────────────────── */
+  sh.r(0, 0, W, 9, 0, {fill:AN.DEEP});
+  tracked(x0, 84, 'FINEMAN · WINTER', fEye, AN.GOLD_TX, 1.6, 'ls');
+  sh.t(x1, 84, String(d.brand || '반포파인만 의치대관'), F('500', 13), AN.MUTED, 'rs');
+  sh.t(x0, 152, '겨울학기 누적테스트 분석표', fTitle, AN.DEEP, 'ls');
+  sh.t(x0, 194, String(d.period || ''), fSub, AN.MUTED, 'ls');
+  sh.hline(x0, x1, HEAD_RULE, AN.GOLD, 2);
 
-  for (let i = 0; i < 3; i++){
-    const x0 = CX0 + i*(CARD_W + CARD_GAP);
-    if (i === 0) s.r(x0, CARDS_Y, x0 + CARD_W, CARDS_Y + CARD_H, 16, {fill:COL.N_TINT, outline:COL.NAVY_LINE, width:1});
-    else s.r(x0, CARDS_Y, x0 + CARD_W, CARDS_Y + CARD_H, 16, {fill:COL.CARD_SOFT, outline:COL.N_HAIR, width:1});
+  /* ── 학생 · 클리닉 배지 ───────────────── */
+  sh.r(x0, studentTop, x1, studentTop + studentH, 20, {fill:AN.CARD, outline:AN.LINE, width:1});
+  const nameTxt = fit(String(d.name || '이름 없음'), '800', 45, iw - 360, 26);
+  sh.t(x0 + 30, studentTop + 58, String(d.name || '이름 없음'), nameTxt, AN.INK, 'ls');
+  sh.t(x0 + 30, studentTop + 96, `${d.cls || ''}${d.teacher ? ' · ' + d.teacher : ''}`, fMeta, AN.MUTED, 'ls');
+
+  if (d.clinic){
+    /* v5.0 — 시안에서 골드 점이 글자와 겹쳐 보이던 것 수정:
+       점은 글자 왼쪽에 따로 두고(점 지름 9 + 사이 12), 좌우 여백을 26px 씩 준다. */
+    const bt = '다음 주 클리닉 대상';
+    const padL = 26, dotR = 4.5, dotGap = 13, padR = 26;
+    const bH = 50, bW = padL + dotR * 2 + dotGap + tw(bt, fBadge) + padR;
+    const bx1 = x1 - 26, bx0 = bx1 - bW, bcy = studentTop + 43;
+    sh.r(bx0, bcy - bH / 2, bx1, bcy + bH / 2, 999, {fill:AN.GOLD_TINT, outline:AN.GOLD_EDGE, width:1.2});
+    sh.circle(bx0 + padL + dotR, bcy, dotR, {fill:AN.GOLD});
+    sh.t(bx0 + padL + dotR * 2 + dotGap, bcy + 1, bt, fBadge, AN.GOLD_TX, 'ls');
   }
 
-  const track_geo = [];
-  tracks.forEach((tr, ti) => {
-    const tx0 = CX0 + ti*(TRACK_W + CH_GAP), tx1 = tx0 + TRACK_W;
-    s.r(tx0, CH_TOP, tx1, CH_BOT, 18, {fill:COL.CARD_SOFT, outline:COL.N_HAIR, width:1});
-    const AXL = tx0 + 40, PX0 = tx0 + 48, PX1 = tx1 - 16;
-    const slots = Math.max(tr.slots, tr.weeks.length);
-    const gw = (PX1 - PX0)/slots;
-    const BW = 17, BGAP = 7;
-    const yv = v => BASE - PLOT_H*v/100.0;
-    let cur_idx = null;
-    for (let i = 0; i < slots; i++){
-      const wk = i < tr.weeks.length ? tr.weeks[i][0] : null;
-      if (wk === d.week_no){ cur_idx = i; break; }
-    }
-    [25, 50, 75, 100].forEach(v => s.hline(PX0, PX1, yv(v), COL.GRID, 1));
-    s.hline(PX0 - 30, PX1, BASE, [216,224,234], 1);
+  /* ── 01 · 구간 내 점수 추이 ─────────────── */
+  const secHead = (y, no, title, note) => {
+    sh.r(x0, y, x0 + 30, y + 30, 9, {fill:AN.DEEP});
+    sh.t(x0 + 15, y + 15, no, F('800', 12.5), [255, 255, 255], 'mm');
+    sh.t(x0 + 44, y + 23, title, fSecT, AN.DEEP, 'ls');
+    sh.t(x1, y + 21, note, fSecR, AN.MUTED, 'rs');
+  };
+  secHead(sec1Top, '01', d.sec1Title || '1~5회차 내 점수 추이', '10점 만점');
+  sh.r(x0, chartTop, x1, chartBot, 20, {fill:AN.CARD, outline:AN.LINE, width:1});
 
-    let band_tag = null;
-    if (cur_idx !== null){
-      const cc = PX0 + gw*(cur_idx + 0.5);
-      const band_x0 = cc - gw/2 + 2.5, band_x1 = cc + gw/2 - 2.5;
-      const band_top = PLOT_TOP - 32;
-      s.r(band_x0, band_top, band_x1, BASE + 70, 12, {fill:[230,238,248], outline:COL.NAVY, width:2.0});
-      const cur_vals = tr.weeks[cur_idx];
-      if (Math.max(cur_vals[2], cur_vals[3]) < 84){
-        const tag_w = tw('이번 주', f_wtag) + 16;
-        const tag_y0 = band_top + 7;
-        s.r(cc - tag_w/2, tag_y0, cc + tag_w/2, tag_y0 + 18, 9, {fill:COL.NAVY});
-        band_tag = [cc, tag_y0 + 9, tag_w];
-      }
-    }
+  const plotL = x0 + 74, plotR = x1 - 34, plotT = chartTop + 62, plotB = chartTop + 236;
+  const rounds = Array.isArray(d.rounds) ? d.rounds : [];
+  const n = Math.max(1, rounds.length), slot = (plotR - plotL) / n, barW = 70;
+  [0, 5, 10].forEach(v => {
+    const gy = plotB - (plotB - plotT) * v / 10;
+    sh.hline(plotL, plotR, gy, v === 0 ? AN.AXIS : AN.GRID, 1);
+    sh.t(plotL - 18, gy, String(v), fAxis, AN.FAINT, 'rs');
+  });
+  sh.t(plotL - 18, plotT - 20, '점', fAxis, AN.FAINT, 'rs');
 
-    const slot_boxes = [];
-    for (let i = 0; i < slots; i++){
-      const cc = PX0 + gw*(i + 0.5);
-      if (i >= tr.weeks.length){
-        dashRect(cc - BW - BGAP/2, BASE - 44, cc + BW + BGAP/2, BASE - 2, [210,219,230], 5, 5, 1);
-        const twt = tw('미정', f_tag);
-        dashRect(cc - twt/2 - 9, BASE + 39, cc + twt/2 + 9, BASE + 63, [219,227,236], 4, 4, 1);
-        slot_boxes.push([i, cc, null, null, false, null, null]);
-        continue;
-      }
-      const [wk, course, mine, avg] = tr.weeks[i];
-      /* 0점은 막대 높이가 0이 돼 둥근 모서리 반지름이 음수가 되므로 1px 바닥을 남긴다. */
-      const ys = Math.min(yv(mine), BASE - 2), ya = Math.min(yv(avg), BASE - 2);
-      [[cc - BW - BGAP/2, ys, COL.NAVY], [cc + BGAP/2, ya, COL.BAR_AVG]].forEach(([bx0, y, col]) => {
-        s.r(bx0, y, bx0 + BW, BASE - 1, 3.5, {fill:col});
-        s.box(bx0, BASE - 5, bx0 + BW, BASE - 1, col);
-      });
-      const twc = tw(course, f_tag);
-      const this_week = wk === d.week_no;
-      if (this_week){
-        const lw_txt = tw(`${wk}주`, f_tag);
-        s.r(cc - lw_txt/2 - 11, BASE + 11, cc + lw_txt/2 + 11, BASE + 35, 12, {fill:COL.NAVY});
-      }
-      s.r(cc - twc/2 - 10, BASE + 39, cc + twc/2 + 10, BASE + 63, 12,
-          {fill:this_week ? COL.WHITE : COL.N_TINT, outline:this_week ? COL.NAVY : COL.NAVY_LINE,
-           width:this_week ? 1.5 : 1});
-      slot_boxes.push([i, cc, wk, course, this_week, mine, avg]);
+  rounds.forEach((r, i) => {
+    const cx = plotL + slot * (i + 0.5);
+    if (r.score == null){
+      /* 미응시 — 막대 대신 옅은 상자와 글자 (숫자를 만들지 않는다) */
+      sh.r(cx - barW / 2, plotB - 40, cx + barW / 2, plotB, 9, {fill:AN.SOFT, outline:AN.AXIS, width:1});
+      sh.t(cx, plotB - 14, '미응시', F('700', 12.5), AN.FAINT, 'ms');
+    } else {
+      const v = Math.max(0, Math.min(10, Number(r.score)));
+      const bh = Math.max(3, (plotB - plotT) * v / 10);
+      const by = plotB - bh;
+      sh.r(cx - barW / 2, by, cx + barW / 2, plotB, 9, {fill:AN.DEEP});
+      if (bh > 30) sh.r(cx - (barW - 26) / 2, by + 11, cx + (barW - 26) / 2, by + 16, 2.5, {fill:AN.GOLD});
+      sh.t(cx, Math.max(plotT - 2, by - 16), String(round1(v)), fVal, AN.DEEP, 'ms');
     }
-    track_geo.push({x0:tx0, x1:tx1, AXL, PX0, PX1, gw, BW, BGAP, slots:slot_boxes, cur:cur_idx, tag:band_tag});
-    s.hline(tx0 + 18, tx1 - 18, CH_TOP + 44, COL.N_HAIR, 1);
+    sh.t(cx, plotB + 36, `${r.no}회차`, fRound, i === n - 1 ? AN.INK : AN.BODY, 'ms');
   });
 
-  if (cls_txt) s.r(cls_x0, bpy, cls_x1, bpy + bph, bph/2, {fill:COL.N_TINT, outline:COL.NAVY_LINE, width:1});
-  s.r(bpx, bpy, bpx + badge_w, bpy + bph, bph/2, {fill:COL.NAVY});
-  const bchip_h = 24, bchip_x1 = bpx + badge_w - 7;
-  s.r(bchip_x1 - chip_w, bpy + (bph - bchip_h)/2, bchip_x1, bpy + (bph + bchip_h)/2, bchip_h/2, {fill:COL.WHITE});
-
-  const chip_boxes = [];
-  chip_rows.forEach((row, ri) => {
-    let cx = CX0;
-    const cy = CHIPS_TOP + ri*(CHIP_H + CHIP_GAP);
-    row.forEach(([label, cwid]) => {
-      chip_boxes.push([label, cx, cwid, cy]);
-      s.r(cx, cy, cx + cwid, cy + CHIP_H, 23, {fill:COL.N_TINT, outline:COL.NAVY_LINE, width:1});
-      cx += cwid + CHIP_GAP;
-    });
+  /* ── 02 · 과정별 정답률 ────────────────── */
+  secHead(sec2Top, '02', '중1-1 ~ 중3-2 과정별 정답률', '맞은 문항 / 출제 문항');
+  (d.procs || []).forEach((p, i) => {
+    const r = Math.floor(i / 3), col = i % 3;
+    const px = x0 + col * (cardW + gapC), py = gridTop + r * (cardH + gapC);
+    sh.r(px, py, px + cardW, py + cardH, 18, {fill:AN.CARD, outline:AN.LINE, width:1});
+    sh.t(px + 24, py + 44, p.no, fProc, AN.DEEP, 'ls');
+    sh.t(px + cardW - 24, py + 46, p.pct == null ? '—' : `${p.pct}%`, fPct, p.pct == null ? AN.FAINT : AN.GOLD_TX, 'rs');
+    const tW = cardW - 48;
+    sh.r(px + 24, py + 68, px + 24 + tW, py + 77, 4.5, {fill:AN.TRACK});
+    if (p.pct != null && p.pct > 0)
+      sh.r(px + 24, py + 68, px + 24 + Math.max(3, tW * p.pct / 100), py + 77, 4.5, {fill:AN.DEEP});
+    sh.t(px + 24, py + 108, p.tot ? `${p.ok} / ${p.tot}문항` : '기록 없음', fOk, AN.MUTED, 'ls');
   });
 
-  s.r(CX0, CM_TOP, CX1, CM_BOT, 16, {fill:COL.N_TINT_2, outline:COL.N_HAIR, width:1});
-  s.r(CX0, CM_TOP, CX0 + 5, CM_BOT, 2.5, {fill:COL.NAVY});
-
-  /* ── 텍스트 ── */
-  const lw = tw(d.brand, f_logo);
-  s.t(bcx - lw/2, bcy + 2, d.brand, f_logo, COL.WHITE, 'ls');
-  const htx = CX0 + 2*BADGE_R + 20;
-  s.t(htx, HDR_TOP + 3, d.title, f_title, COL.N_INK, 'la');
-  s.t(htx, HDR_TOP + 45, subtitle, f_sub, COL.N_MUTED, 'la');
-  s.t(CX1, HDR_TOP + 8, d.date, f_date, COL.N_INK, 'ra');
-
-  s.t(CX0, NAME_Y, d.name, f_name, COL.N_INK, 'la');
-  s.t(stud_x, NAME_Y + 34, '학생', f_name_l, COL.N_MUTED, 'ls');
-  if (cls_txt){
-    s.t(cls_x0 + cls_pad_l, bpy + bph/2, cls_lbl, f_cls_lb, COL.N_MUTED, 'lm');
-    s.t(cls_x0 + cls_pad_l + cls_lbl_w + cls_gap_in, bpy + bph/2, cls_txt, f_class, COL.NAVY, 'lm');
-  }
-  s.t(bpx + 16, bpy + bph/2, badge_txt, f_badge, COL.WHITE, 'lm');
-  s.t(bchip_x1 - chip_w/2, bpy + bph/2, badge_chip, f_bchip, COL.NAVY, 'mm');
-  /* 오른쪽 끝에 담당 선생님 (반명·과정 배지 오른쪽) */
-  if (tch){
-    const lbl = '담당';
-    const lblW = tw(lbl, f_tch_lbl), namW = tw(tch, f_tch_name);
-    const tx0 = Math.max(bpx + badge_w + 18, CX1 - (lblW + 7 + namW));
-    s.t(tx0, bpy + bph/2, lbl, f_tch_lbl, COL.N_MUTED, 'lm');
-    s.t(tx0 + lblW + 7, bpy + bph/2, tch, f_tch_name, COL.NAVY, 'lm');
+  /* ── 03 · 선생님 종합 코멘트 ───────────── */
+  secHead(sec3Top, '03', '선생님 종합 코멘트', d.teacher || '');
+  sh.r(x0, cmtTop, x1, cmtBot, 20, {fill:AN.CARD, outline:AN.LINE, width:1});
+  sh.r(x0 + 28, cmtTop + 26, x0 + 32, cmtBot - 26, 2, {fill:AN.GOLD});
+  if (hasCmt){
+    cLines.forEach((ln, i) => sh.t(x0 + 52, cmtTop + 54 + i * 33, ln, fBody, AN.BODY, 'ls'));
+  } else {
+    sh.t(x0 + 52, cmtTop + 54, '종합 코멘트를 입력하면 여기에 나옵니다.', fBody, AN.FAINT, 'ls');
   }
 
-  cards.forEach(([label, val, unit, sub, col], i) => {
-    const x0 = CX0 + i*(CARD_W + CARD_GAP);
-    s.t(x0 + 24, CARDS_Y + 22, label, f_clabel, COL.N_MUTED, 'la');
-    s.t(x0 + CARD_W - 24, CARDS_Y + 24, sub, f_csub, COL.N_FAINT, 'ra');
-    const bl = CARDS_Y + 100;
-    s.t(x0 + 24, bl, val, f_cval, col, 'ls');
-    const vw = tw(val, f_cval);
-    s.t(x0 + 24 + vw + 5, bl, unit, f_cunit, i === 0 ? col : COL.N_MUTED, 'ls');
-  });
+  /* ── 푸터 ─────────────────────────────── */
+  sh.hline(x0, x1, footY, AN.LINE, 1);
+  const fmW = tracked(x0, footY + 34, 'fineman', F('800', 17), AN.DEEP, 1.4, 'ls');
+  sh.t(x0 + fmW + 18, footY + 34, '반포파인만 의치대관 · 겨울학기 누적테스트 분석표', fFootR, AN.MUTED, 'ls');
+  sh.t(x1, footY + 34, String(d.periodShort || ''), fFootR, AN.FAINT, 'rs');
 
-  s.t(CX0, SEC_Y, '1~10주차 누적 성적', f_sec, COL.N_INK, 'la');
-  const sw_t = tw('1~10주차 누적 성적', f_sec);
-  s.t(CX0 + sw_t + 10, SEC_Y + 5, '대수 · 기하 나눠 보기', f_cap, COL.N_MUTED, 'la');
-  s.t(CX1, SEC_Y + 5, `${1}~${done_total}주 응시`, f_cap, COL.N_FAINT, 'ra');
+  sh.flush();
+  sh.meta = {mode:'analysis', H};
+  return sh;
+}
 
-  const SW = 10;
-  tracks.forEach((tr, ti) => {
-    const g = track_geo[ti], tx0 = g.x0;
-    s.t(tx0 + 18, CH_TOP + 34, tr.name, f_tname, COL.NAVY, 'ls');
-    const name_w = tw(tr.name, f_tname);
-    s.t(tx0 + 18 + name_w + 8, CH_TOP + 33, tr.courses, f_tlist, COL.N_MUTED, 'ls');
-    const leg_mine = '내 점수', leg_avg = '학년 평균';
-    const w1 = SW + 5 + tw(leg_mine, f_leg), w2 = SW + 5 + tw(leg_avg, f_leg);
-    const lx = g.x1 - 16 - (w1 + 12 + w2);
-    [[lx, COL.NAVY, null, leg_mine], [lx + w1 + 12, COL.BAR_AVG, [150,160,175], leg_avg]].forEach(([sx, col, stroke, label]) => {
-      s.r(sx, CH_TOP + 25, sx + SW, CH_TOP + 25 + SW, 2, {fill:col, outline:stroke, width:1});
-      s.t(sx + SW + 5, CH_TOP + 23, label, f_leg, COL.N_MUTED, 'la');
-    });
-    [25, 50, 75, 100].forEach(v => s.t(g.AXL, BASE - PLOT_H*v/100.0, String(v), f_axis, [178,188,203], 'rm'));
-    if (g.tag){
-      const [tcx, tcy] = g.tag;
-      s.t(tcx, tcy, '이번 주', f_wtag, COL.WHITE, 'mm');
-    }
-    g.slots.forEach(([i, cc, wk, course, this_week, mine_v, avg_v]) => {
-      if (wk === null){
-        s.t(cc, BASE + 15, '예정', f_plan, [190,199,211], 'ma');
-        s.t(cc, BASE + 51, '미정', f_tag, [196,204,216], 'mm');
-        return;
-      }
-      if (this_week) s.t(cc, BASE + 23, `${wk}주`, f_tag, COL.WHITE, 'mm');
-      else s.t(cc, BASE + 15, `${wk}주`, f_xlab, COL.N_BODY, 'ma');
-      const ys = BASE - PLOT_H*mine_v/100.0, ya = BASE - PLOT_H*avg_v/100.0;
-      s.t(cc - g.BGAP/2 - g.BW/2, ys - 8, fmtNum(mine_v), f_barval, COL.NAVY, 'ms');
-      s.t(cc + g.BGAP/2 + g.BW/2, ya - 8, fmtNum(avg_v), f_baravg, [139,150,166], 'ms');
-      s.t(cc, BASE + 51, course, f_tag, COL.NAVY, 'mm');
-    });
-  });
-
-  s.t(CX0, CHIPS_TITLE_Y, '이번 주 복습 필요 단원', f_sec, COL.N_INK, 'la');
-  chip_boxes.forEach(([label, bx, bwid, by]) => s.t(bx + bwid/2, by + CHIP_H/2, label, f_chip, COL.N_BODY, 'mm'));
-
-  let yy = CM_TOP + (CM_H - CM_LH*cmt_lines.length)/2;
-  cmt_lines.forEach(line => { s.t(CX0 + 30, yy, line, f_cmt, [52,62,80]); yy += CM_LH; });
-
-  s.hline(CX0, CX1, FOOT_Y - 26, COL.N_HAIR, 1);
-  s.tracked(WK/2, FOOT_Y, 'fineman · 주간 누적테스트 리포트', f_foot, COL.N_FAINT, 1.2, 'ma');
-
-  s.flush();
-  s.meta = {mode:'weekly', H, score};
-  return s;
+function analysisData(c, s){
+  const from = ctRangeOf(c);
+  const end = from + 4;
+  const period = `${from}~${end}회차 종합`;
+  const info = ctRoundInfo(c, end);
+  const rounds = ctRangeRounds(c, s, from);
+  const ps = ctProcStats(c, s, from);
+  const name = String((s && s.name) || '이름 없음');
+  const clinicTxt = String(ensureCt(s).c[end] || '').toUpperCase();
+  return {
+    brand:'반포파인만 의치대관',
+    name,
+    cls: c.name || c.tab || '',
+    teacher: (c.teacher || '').trim(),
+    period: `${period}${info && info.range ? ' · ' + info.range : ''} · ${nvDate(c.date)} 기준`,
+    periodShort: nvDate(c.date),
+    sec1Title: `${from}~${end}회차 내 점수 추이`,
+    rounds,
+    procs: ps.list,
+    clinic: clinicTxt === 'O',
+    comment: String((s && s.wcomment) || '').trim()
+  };
 }
 
 /* =========================================================================
@@ -2755,7 +2816,140 @@ function sheetIdOf(v){
   const id = (m ? m[1] : t).trim();
   return /^[a-zA-Z0-9_-]+$/.test(id) ? id : '';
 }
-/* v3.15 — 실전 7개 반. 반 이름 = 시트 탭 이름 = 주간 저장 때 찾는 탭 이름이라 셋을 같게 둔다. */
+/* =========================================================================
+   v5.0 — 겨울학기 누적테스트 (시트 3탭) 데이터 다루기
+   · 📚 누적_시험지DB   : 회차별 테스트 범위 · 문항별 과정/대단원
+   · 📝 누적_오답입력   : 학생·회차별 오답번호(0 = 만점, 결석 = 미응시) · 5/10/15회 클리닉(O/X)
+   · 📊 주간_누적테스트 : 회차별 응시인원·1학년 평균·상위 20% 컷 (오답입력에서 자동 계산)
+   시트에서 받은 값은 state.cumul(반 공통)과 학생 s.ct(학생별)에만 담는다.
+     state.cumul = { db:[{no, code, range, courses[10], majors[10]}…15],
+                     sum:[{no, n, avg, top}…15], courses:['중1-1'…], at:'' }
+     s.ct        = { w:{회차:'3, 7'},   s:{회차:점수},   c:{5|10|15:'O'|'X'} }
+   ========================================================================= */
+const CT_ROUNDS = 15;
+const CT_COURSES = ['중1-1', '중1-2', '중2-1', '중2-2', '중3-1', '중3-2'];
+const CT_CLINIC_ROUNDS = [5, 10, 15];      /* 📝 T · U · V열 */
+
+function ensureCumul(){
+  if (!state.cumul || typeof state.cumul !== 'object') state.cumul = {};
+  const cu = state.cumul;
+  if (!Array.isArray(cu.db)) cu.db = [];
+  if (!Array.isArray(cu.sum)) cu.sum = [];
+  if (!Array.isArray(cu.courses) || cu.courses.length < 6) cu.courses = CT_COURSES.slice();
+  if (typeof cu.at !== 'string') cu.at = '';
+  return cu;
+}
+function ensureCt(s){
+  if (!s) return null;
+  if (!s.ct || typeof s.ct !== 'object') s.ct = {w:{}, s:{}, c:{}};
+  const ct = s.ct;
+  if (!ct.w || typeof ct.w !== 'object') ct.w = {};
+  if (!ct.s || typeof ct.s !== 'object') ct.s = {};
+  if (!ct.c || typeof ct.c !== 'object') ct.c = {};
+  return ct;
+}
+const ctDbRow = (no) => ensureCumul().db.find(x => Number(x.no) === Number(no)) || null;
+const ctSumRow = (no) => ensureCumul().sum.find(x => Number(x.no) === Number(no)) || null;
+const ctLoaded = () => ensureCumul().db.length > 0 || ensureCumul().sum.length > 0;
+
+/* 오답번호 글자 → 틀린 문항 수. '' = 아직 없음, '0' = 만점, '결석'/'미응시' = 미응시 */
+function ctWrongInfo(txt){
+  const t = String(txt == null ? '' : txt).trim();
+  if (!t) return {kind:'blank', n:0};
+  if (/^(결석|미응시|X|x|✕)$/.test(t)) return {kind:'absent', n:0};
+  if (/^0+$/.test(t)) return {kind:'ok', n:0};
+  const nums = new Set();
+  (t.match(/\d{1,2}/g) || []).forEach(v => {
+    const n = Number(v);
+    if (n >= 1 && n <= 10) nums.add(n);
+  });
+  if (!nums.size) return {kind:'absent', n:0};     /* 글자만 있고 번호가 없으면 미응시로 본다 */
+  return {kind:'ok', n:nums.size};
+}
+function ctWrongSet(txt){
+  const out = new Set();
+  (String(txt == null ? '' : txt).match(/\d{1,2}/g) || []).forEach(v => {
+    const n = Number(v);
+    if (n >= 1 && n <= 10) out.add(n);
+  });
+  return out;
+}
+/* 학생·회차 점수(10점 만점) — 오답번호가 있으면 그것으로, 없으면 📊 시트 점수로.
+   {score:8|null, kind:'ok'|'absent'|'blank'} */
+function ctScoreInfo(s, no){
+  const ct = ensureCt(s);
+  const raw = ct.w[no];
+  const info = ctWrongInfo(raw);
+  if (info.kind === 'ok') return {score: Math.max(0, 10 - info.n), kind:'ok'};
+  if (info.kind === 'absent') return {score: null, kind:'absent'};
+  const v = ct.s[no];
+  const n = (v === '' || v == null || isNaN(Number(v))) ? null : Number(v);
+  if (n === null) return {score: null, kind: (s && s.attend === '결석') ? 'absent' : 'blank'};
+  return {score: n, kind:'ok'};
+}
+/* 반 공통 — 지금 고른 회차의 시트 정보 (없으면 null) */
+function ctRoundInfo(c, no){
+  const db = ctDbRow(no), sum = ctSumRow(no);
+  if (!db && !sum) return null;
+  return {
+    no: Number(no),
+    range: (db && db.range) ? db.range : `${no}회차`,
+    code: (db && db.code) ? db.code : '',
+    n: sum ? sum.n : '',
+    avg: sum ? sum.avg : '',
+    top: sum ? sum.top : ''
+  };
+}
+/* 분석표 구간(1·6·11)의 끝 회차 = 클리닉 열(5·10·15) */
+const ctRangeOf = (c) => {
+  const v = Number(c && c.anRange);
+  return (v === 6 || v === 11) ? v : 1;
+};
+const ctRangeEnd = (c) => ctRangeOf(c) + 4;
+/* 그 구간에서 이 학생이 실제로 본 회차만 */
+function ctRangeRounds(c, s, from){
+  const out = [];
+  for (let no = from; no <= from + 4; no++){
+    const inf = ctScoreInfo(s, no);
+    out.push({no, score: inf.score, kind: inf.kind});
+  }
+  return out;
+}
+/* 과정별 정답률 — 그 구간에서 학생이 점수가 있는 회차만 모아 센다.
+   출제 수 = 그 회차 시험지에서 그 과정에 배정된 문항 수, 맞은 수 = 그중 오답번호에 없는 문항. */
+function ctProcStats(c, s, from){
+  const courses = ensureCumul().courses.slice(0, 6);
+  const ok = courses.map(() => 0), tot = courses.map(() => 0);
+  let any = false;
+  for (let no = from; no <= from + 4; no++){
+    const inf = ctScoreInfo(s, no);
+    if (inf.kind !== 'ok' || inf.score == null) continue;
+    const db = ctDbRow(no);
+    if (!db || !Array.isArray(db.courses)) continue;
+    any = true;
+    const wrong = ctWrongSet(ensureCt(s).w[no]);
+    db.courses.forEach((nm, i) => {
+      const k = courses.indexOf(String(nm || '').trim());
+      if (k < 0) return;
+      tot[k] += 1;
+      const q = i + 1;                        /* 1번 ~ 10번 */
+      const isWrong = wrong.has(q) || inf.score <= 0;
+      if (!isWrong) ok[k] += 1;
+    });
+  }
+  return {any, list: courses.map((nm, i) => ({
+    no: nm, ok: ok[i], tot: tot[i],
+    pct: tot[i] ? Math.round(ok[i] * 100 / tot[i]) : null
+  }))};
+}
+/* 오답번호 → 시트에 보낼 글자 (0 · '3, 7' · 결석 그대로) */
+function ctWrongText(s, no){
+  const ct = ensureCt(s);
+  const v = ct.w[no];
+  return (v == null) ? '' : String(v);
+}
+
+/* v3.15 — 실전 7개 반. 반 이름 = 시트 탭 이름 = 저장할 때 찾는 탭 이름이라 셋을 같게 둔다. */
 const CLASS_TABS = ['의특PB','의특PA','의특AB','의특AC','의특SB','의특MA','의특MA+'];
 /* v3.13 — 공통 숙제 줄 개수 상한(선생님이 ＋/− 로 자유롭게 늘리고 줄인다) */
 const HW_MAX = 8;
@@ -2780,7 +2974,7 @@ const DEMO_BUILD = true;
 /* v4.14c — 데모 페이지는 저장 키를 따로 쓴다(신윤지T 요청).
    실전과 같은 키를 쓰면 그 브라우저에 남아 있던 실전·과거 캐시가 데모에 그대로 떠서
    실제 학생 이름이 보인 것처럼 된다. DEMO_BUILD 는 바로 위에서 정해지므로 여기서 접미사를 붙인다. */
-const STORE_KEY = DEMO_BUILD ? 'fineman-winter-report-v1-demo' : 'fineman-winter-report-v1';
+const STORE_KEY = DEMO_BUILD ? 'fineman-winter-report-v52-demo' : 'fineman-winter-report-v1';
 /* 시트를 아직 연결하지 않았을 때 배지 문구 — 실제 배포본은 '시트 미연결', 공개 데모는 '샘플 데이터' */
 
 /* ── 과정 · 단원 목록 (기본값: 공통수학1 · 공통수학2 각 10단원) ─────────
@@ -2834,8 +3028,8 @@ function unitAtDefault(courseId, idx){
 const firstDefaultUnit  = (courseId) => unitAtDefault(courseId, 0);
 const secondDefaultUnit = (courseId) => unitAtDefault(courseId, 1);
 
-/* ── 주간 출제 범위 목록 · 담당 선생님 목록 (⚙ 전체 설정에서 고침) ──
-   둘 다 localStorage 에 저장되고, 일일문자·주간 드롭다운에 바로 반영된다. */
+/* ── 담당 선생님 목록 (⚙ 전체 설정에서 고침) ──
+   state.weeklyRanges 는 옛 v4.x 저장값을 읽기 위해서만 남겨 둔다(v5.0 부터 화면에 쓰지 않는다). */
 const DEFAULT_RANGES = [
   '중1-1', '중1-2', '중2-1', '중2-2', '중3-1', '중3-2',
   '중1-1 · 정수와 유리수', '중1-1 · 문자와 식', '중1-1 · 좌표평면과 그래프',
@@ -2900,83 +3094,6 @@ function syncAuto(c){
   });
   const cnt = document.querySelector('[data-autocnt]');
   if (cnt) cnt.textContent = r.n ? `${r.n}명` : '아직 없음';
-  return r;
-}
-
-/* ── 주간 누적테스트 AUTO (응시 인원 · 학년 평균 · 상위 컷) ─────────
-   이 반 학생들의 '이번 주 점수'(weekly 해당 주차) 중 결석·빈칸·글자를 빼고
-   진짜 0점은 넣어 계산한다. 상위 %컷은 내림차순 Math.ceil(N*pct/100)번째 점수.
-   학년 전체 인원처럼 반 밖 수치는 [직접 수정]으로 덮어쓴다. */
-const WEEKLY_AUTO_FIELDS = ['respondents', 'avg', 'topCut'];
-function ensureWeeklyAuto(c){
-  if (!c.weekly || typeof c.weekly !== 'object') c.weekly = {};
-  if (!c.weekly.auto || typeof c.weekly.auto !== 'object') c.weekly.auto = {};
-  WEEKLY_AUTO_FIELDS.forEach(k => { if (c.weekly.auto[k] === undefined) c.weekly.auto[k] = true; });
-  return c.weekly.auto;
-}
-function weeklyScoreOf(s, no){
-  if (!s || (s.attend || '') === '결석') return null;      // 결석은 응시 인원·평균에서 제외
-  const v = (s.wscores || {})[no];
-  if (v === '' || v == null) return null;                   // 빈칸
-  const t = String(v).trim().replace(/,/g, '');
-  if (!t) return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;                     // '미응시' 같은 글자 제외, 0점은 포함
-}
-/* v4.13 — 주간 누적테스트는 1학년 전체(7개 반)를 모아 진짜 학년 수치를 낸다.
-   · 지금 고른 반  : 화면에 입력 중인 값(저장 전이어도) · 출결 결석은 빼고
-   · 다른 6개 반   : 마지막 [📥 시트 불러오기] 때 받은 주간 점수
-   → 다른 선생님이 저장한 뒤 [📥 시트 불러오기]를 하면 그 반까지 들어간다. */
-function weeklyNumOf(s, no){
-  const v = ((s && s.wscores) || {})[no];
-  if (v === '' || v == null) return null;
-  const n = Number(String(v).trim().replace(/,/g, ''));
-  return Number.isFinite(n) ? n : null;
-}
-function gradeWeekScores(no, cur){
-  const vals = []; let classes = 0;
-  CLASS_TABS.forEach(tab => {
-    const k = (state.classes || {})[tab];
-    if (!k) return;
-    const list = (k.students || [])
-      .map(s => k === cur ? weeklyScoreOf(s, no) : weeklyNumOf(s, no))
-      .filter(v => v !== null);
-    if (list.length){ classes++; vals.push(...list); }
-  });
-  return {vals, classes};
-}
-function gradeWeekAvg(no, cur){
-  const {vals} = gradeWeekScores(no, cur);
-  return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length * 10) / 10 : null;
-}
-function weeklyStats(c){
-  ensureWeeklyAuto(c);
-  const w = c.weekly;
-  const no = Number(w.weekNo) || 1;
-  const pctRaw = Number(w.topPct);
-  const pct = Number.isFinite(pctRaw) && pctRaw > 0 ? Math.min(100, pctRaw) : 20;
-  const {vals, classes} = gradeWeekScores(no, c);
-  const n = vals.length;
-  if (!n) return {respondents:'', avg:'', topCut:'', n:0, pct, rank:0, classes:0};
-  const avg = Math.round(vals.reduce((a, b) => a + b, 0) / n * 10) / 10;
-  const rank = Math.max(1, Math.ceil(n * pct / 100));
-  const sorted = vals.slice().sort((a, b) => b - a);
-  return {respondents:n, avg, topCut: sorted[Math.min(rank, n) - 1], n, pct, rank, classes};
-}
-/* AUTO 인 칸만 다시 계산해 값·화면 입력칸을 함께 맞춘다. */
-function syncWeeklyAuto(c){
-  const auto = ensureWeeklyAuto(c);
-  const r = weeklyStats(c);
-  WEEKLY_AUTO_FIELDS.forEach(k => {
-    if (!auto[k]) return;
-    c.weekly[k] = r[k];
-    const el = document.querySelector(`[data-k="weekly.${k}"]`);
-    if (el && el.value !== String(r[k])) el.value = r[k];
-  });
-  const cnt = document.querySelector('[data-wautocnt]');
-  if (cnt) cnt.textContent = r.n ? `${CLASS_TABS.length}개 반 중 ${r.classes}개 반 · ${r.n}명` : '아직 없음';
-  const rk = document.querySelector('[data-wrank]');
-  if (rk) rk.textContent = r.n ? String(r.rank) : '—';
   return r;
 }
 
@@ -3084,6 +3201,8 @@ function baseClass(tab, teacher){
     nextOn: true, nextUnit: u2.minor, nextNote: '', uManual: {},
     unitAvg: [],
     students: [],
+    /* v5.0 — 일일문자에 넣을 누적테스트 회차(0 = 없음) · 분석표 구간 시작 회차(1·6·11) */
+    cumulRound: 0, anRange: 1,
     weekly: {
       weekNo: 1, items: 10, minutes: 20, rangeNow: '', rangeTrack: '대수',
       avg: '', respondents: '', topPct: 20, topCut: '',
@@ -3097,55 +3216,217 @@ function sampleStudent(name, o = {}){
   return Object.assign({
     name, note:'가상 예시', attend:'출석', hw:95, wrongDone:'완료', wrong:'', score:'', comment:'', clinic:'',
     clinicDate:'', clinicTimeH:'', clinicTimeM:'', clinicTimeAP:'pm', clinicRoom:'', clinic3v:1,
-    uScores:[], wscores:{}, wcomment:'전반적인 중등 개념 이해도가 양호합니다. 이번 주 오답 단원만 가볍게 복습해 주시면 좋겠습니다.'
+    uScores:[], wscores:{}, ct:{w:{}, s:{}, c:{}}, wcomment:'전반적인 중등 개념 이해도가 양호합니다. 이번 주 오답 단원만 가볍게 복습해 주시면 좋겠습니다.'
   }, o);
 }
 
-/* 데모(공개 주소)에서만 쓰는 가상 학생 — 실제 배포본에는 44명 실명이 절대 들어가지 않는다.
-   실제 배포본은 학생이 비어 있고, [📥 시트 불러오기]로 시트 명단을 받아 채운다. */
+/* ══ 데모 v5.2 — build-demo-v52.py 가 이 블록을 넣습니다 ══════════════════════════
+   공개 주소에서만 쓰는 시연용 가상 데이터. 실제 학생·시트·웹앱과 아무 관계가 없고,
+   실제 학생 이름은 이 파일에 한 명도 들어가지 않습니다. */
 const DEMO_STUDENTS = {
-  '의특PB': ['김가상','이예시','박가상'],
-  '의특PA': ['강가상','윤예시'], '의특AB': ['정샘플','최예제'], '의특AC': ['한가상','오예시'],
-  '의특SB': ['서샘플','임예제'], '의특MA': ['문가상','배예시'], '의특MA+': ['조샘플','신예제']
+  '의특PB':  ['박서우','김하율','이도윤','최예린','한지호'],
+  '의특PA':  ['강민서','윤서진','오하람'],
+  '의특AB':  ['정시우','최유진','엄지운'],
+  '의특AC':  ['한결','배도윤','서아름'],
+  '의특SB':  ['문세아','임하람','조은서'],
+  '의특MA':  ['문지호','배수아','윤태경'],
+  '의특MA+': ['서지안','유하준','남기훈','표예진']
 };
-const DEMO_UNIT_AVG = {'의특PB':[74]};
+const DEMO_UNIT_AVG = {'의특PB':[84, 78, 81], '의특MA+':[80, 75, 79]};
+
+/* 누적테스트 1~5회차 — 시트의 📚 누적_시험지DB · 📊 주간_누적테스트 모양 그대로.
+   courses 는 1~10번 문항이 어느 과정에서 나왔는지(과정별 정답률 계산용). */
+const DEMO_CT_DB = [
+  { no:1, code:'W01', range:'중1-1 다항식 ~ 중1-2 일차함수',  n:46, avg:6.4, top:9.2,
+    courses:['중1-1','중1-1','중1-1','중1-2','중1-2','중1-2','중2-1','중2-1','중2-2','중2-2'] },
+  { no:2, code:'W02', range:'중2-1 일차부등식 ~ 중2-2 도형',  n:45, avg:6.5, top:9.1,
+    courses:['중1-2','중2-1','중2-1','중2-1','중2-2','중2-2','중2-2','중3-1','중3-1','중1-1'] },
+  { no:3, code:'W03', range:'중2-2 닮음 ~ 중3-1 이차방정식',  n:44, avg:6.9, top:9.4,
+    courses:['중2-1','중2-2','중2-2','중2-2','중3-1','중3-1','중3-2','중3-2','중3-2','중1-2'] },
+  { no:4, code:'W04', range:'중3-1 이차방정식 ~ 중3-2 이차함수', n:43, avg:6.2, top:8.9,
+    courses:['중3-1','중3-1','중3-1','중3-2','중3-2','중3-2','중2-2','중2-2','중1-1','중1-2'] },
+  { no:5, code:'W05', range:'중1-1 ~ 중3-2 겨울학기 종합',    n:44, avg:7.1, top:9.5,
+    courses:['중1-1','중1-2','중2-1','중2-2','중3-1','중3-2','중3-2','중3-1','중2-2','중1-2'] }
+];
+
+function demoCumul(){
+  return {
+    db: DEMO_CT_DB.map(r => ({ no:r.no, code:r.code, range:r.range, courses:r.courses.slice(), majors:r.courses.slice() })),
+    sum: DEMO_CT_DB.map(r => ({ no:r.no, n:r.n, avg:r.avg, top:r.top })),
+    courses: CT_COURSES.slice(),
+    at: ''
+  };
+}
+
+/* 학생·회차 오답번호를 정해진 규칙으로 만든다 — 0(만점) · '3, 7' · 결석이 섞이게.
+   점수는 10 − 틀린 문항 수 로 계산되므로 6~10점 사이가 나온다. */
+function demoWrongAt(tab, i, rd){
+  if (rd === 4 && i % 5 === 3) return '결석';
+  const seed = (String(tab).length * 7 + i * 5 + rd * 3) % 11;
+  const n = [2, 1, 3, 0, 2, 4, 1, 0, 3, 2, 1][seed];
+  if (n === 0) return '0';
+  const out = [];
+  let q = ((seed + i + rd) % 10) + 1;
+  while (out.length < n){
+    if (out.indexOf(q) < 0) out.push(q);
+    q = (q % 10) + 1;
+  }
+  return out.sort((a, b) => a - b).join(', ');
+}
+const demoWrongCount = (txt) => ctWrongInfo(txt).n;
+
+/* 반·학생 채우기 — seedData() 에서 부른다. state 를 아직 만들기 전이라 DEFAULT_COURSES 만 쓴다. */
+function demoFill(classes){
+  const unitsOf = (cid) => ((DEFAULT_COURSES.find(x => x.id === cid) || DEFAULT_COURSES[0]).units) || [];
+  const PLAN = {
+    '의특PB':  { courseId:'common1', course:'공수1 기본',      idx:2, page:'p.62~68', cumul:5,
+                 notice:'다음 회차 누적테스트는 목요일 수업 뒤에 실시합니다.' },
+    '의특PA':  { courseId:'common1', course:'공수1 기본',      idx:2, page:'p.60~64' },
+    '의특AB':  { courseId:'common1', course:'공수1 기본→실력', idx:2, page:'p.58~63' },
+    '의특AC':  { courseId:'common1', course:'공수1 기본→실력', idx:1, page:'p.44~49' },
+    '의특SB':  { courseId:'common1', course:'공수1 실력',      idx:3, page:'p.78~84' },
+    '의특MA':  { courseId:'common2', course:'공수2 기본',      idx:1, page:'p.30~36' },
+    '의특MA+': { courseId:'common1', course:'공수1·2 핵심문풀', idx:2, page:'p.66~72', cumul:5,
+                 notice:'' }
+  };
+  /* 시연에서 눈에 띄는 두 반은 학생별 값을 직접 적는다(나머지 반은 규칙으로 채운다). */
+  const ROSTER = {
+    '의특PB': [
+      { name:'박서우', hw:95, score:92, wrongDone:'완료', wrong:'쎈 #3, #7',
+        uScores:[88, 85, 92], comment:'복소수 계산 속도가 붙었어요',
+        ctWrong:['3, 7', '2', '0', '결석', '1'], clinicMark:'X',
+        wcomment:'응시한 네 회차 평균 8.8점으로 안정적입니다. 5회차는 오답 1문항(9점)이었어요.' },
+      { name:'김하율', hw:88, score:84, wrongDone:'완료', wrong:'쎈 #11',
+        uScores:[79, 82, 84], comment:'켤레복소수 문제에서 부호 실수가 한 번 있었어요',
+        ctWrong:['1', '4, 9', '2', '6', '3, 8'], clinicMark:'X',
+        wcomment:'회차마다 8~9점을 지키며 꾸준합니다. 부호 실수만 잡으면 9점대도 가능해요.' },
+      { name:'이도윤', hw:100, attend:'결석', score:'', wrongDone:'완료',
+        uScores:[70, 74], comment:'결석이라 다음 보강 때 3단원 테스트를 봐요',
+        clinicDate:'2026-12-12', clinicTimeH:'6', clinicTimeM:'30', clinicTimeAP:'pm', clinicRoom:'503호',
+        ctWrong:['2, 4', '3, 5', '0', '결석', '4'], clinicMark:'O',
+        wcomment:'4회차 결석이 있어 평균은 8.0점입니다. 응시한 회차는 8~10점으로 안정적이에요.' },
+      { name:'최예린', hw:76, score:68, wrongDone:'미완료', wrong:'쎈 #2, #4, #9',
+        uScores:[66, 71, 68], comment:'과제 마무리가 조금 아쉬웠지만 수업 집중도는 좋았어요',
+        ctWrong:['7, 8, 9', '1, 2, 3, 4', '5, 6, 7', '결석', '2, 4, 6'], clinicMark:'O',
+        wcomment:'5회차는 7점으로 조금 회복했어요. 오답 정리 습관을 함께 잡아 가면 좋겠습니다.' },
+      { name:'한지호', hw:92, score:88, wrongDone:'완료', wrong:'RPM #5',
+        uScores:[81, 88, 88], comment:'스스로 오답 정리까지 잘 했어요',
+        ctWrong:['0', '7', '1, 2, 10', '4, 5, 6, 7', '8, 9, 10'], clinicMark:'O',
+        wcomment:'시작이 좋았는데 4~5회차에서 조금 흔들렸어요. 오답 단원을 다시 짚어 봅니다.' }
+    ],
+    '의특MA+': [
+      { name:'서지안', hw:96, score:90, wrongDone:'완료', uScores:[86, 84, 90],
+        comment:'문항 해석이 정확해졌어요',
+        ctWrong:['2', '0', '3, 6', '1', '5'], clinicMark:'X',
+        wcomment:'다섯 회차 모두 8점 이상이에요. 서술형 마무리까지 좋아졌습니다.' },
+      { name:'유하준', hw:84, score:80, wrongDone:'완료', uScores:[76, 78, 80],
+        comment:'계산은 좋아요, 서술형 마무리를 조금 더',
+        ctWrong:['4, 8', '2, 9', '1', '6', '3, 7'], clinicMark:'X' },
+      { name:'남기훈', hw:78, score:72, wrongDone:'미완료', uScores:[68, 70, 72],
+        comment:'과제량을 조금 줄여서라도 끝까지 마무리해 봐요',
+        ctWrong:['5, 6, 7, 8', '2, 4, 8', '1, 3, 9', '4, 7', '2, 5'], clinicMark:'O',
+        wcomment:'점수는 오르는데 오답 정리가 밀리고 있어요. 다음 주 클리닉에서 함께 정리합니다.' },
+      { name:'표예진', hw:100, score:94, wrongDone:'완료', uScores:[90, 92, 94],
+        comment:'오답 없이 깔끔하게 마쳤어요',
+        ctWrong:['0', '2', '1', '0', '1'], clinicMark:'X',
+        wcomment:'5회차 9점으로 반에서 가장 안정적입니다. 심화 문항도 충분히 소화하고 있어요.' }
+    ]
+  };
+
+  CLASS_TABS.forEach((tab) => {
+    const c = classes[tab];
+    if (!c) return;
+    const p = PLAN[tab] || { courseId:'common1', course:'공수1 기본', idx:1, page:'' };
+    const units = unitsOf(p.courseId);
+    const u = units[p.idx] || units[0], nx = units[p.idx + 1] || units[0];
+    c.name = '중1 ' + tab;                  /* 화면에 보이는 반 이름(데모) */
+    c.badge = '중1 ' + tab;
+    c.courseId = p.courseId; c.course = p.course;
+    c.major = u.major; c.minor = u.minor; c.page = p.page || '';
+    c.hasTest = true; c.testUnit = u.minor; c.testIdx = p.idx;
+    c.nextOn = true; c.nextUnit = nx.minor;
+    c.notice = p.notice || '';
+    c.unitAvg = (DEMO_UNIT_AVG[tab] || []).slice();
+    c.cumulRound = p.cumul || 0;
+    c.anRange = 1;
+    c.hw = [
+      { n:'쎈 유제', v: p.page || 'p.1~10' },
+      { n:'RPM', v:'B·C단계 20문항' },
+      { n:'오답 정리', v:`${u.minor} 1~12번` }
+    ];
+    const base = ROSTER[tab] || DEMO_STUDENTS[tab].map((n, j) => ({
+      name:n, hw: 94 - j * 7, score: 92 - j * 6,
+      uScores: [86 - j * 4, 82 - j * 3, 84 - j * 5].slice(0, (p.idx || 0) + 1),
+      comment: ''
+    }));
+    c.students = base.map((d, i) => {
+      const s = sampleStudent(d.name, Object.assign({}, d));
+      const given = Array.isArray(d.ctWrong) ? d.ctWrong : null;      /* 시연용으로 직접 적은 오답번호 */
+      ensureCt(s);
+      for (let rd = 1; rd <= 5; rd++) s.ct.w[rd] = given ? given[rd - 1] : demoWrongAt(tab, i, rd);
+      s.ct.c[5] = d.clinicMark ? d.clinicMark : (demoWrongCount(s.ct.w[5]) >= 2 ? 'O' : 'X');
+      if (d.clinicDate) s.clinic = '12/12(토) 오후 6:30 · 503호';   /* clinicCompose 는 이 시점에 아직 초기화 전(WEEK_KO)이라 글자로 직접 넣는다 */
+      delete s.ctWrong; delete s.clinicMark;          /* 시연용 입력값은 학생에 남기지 않는다 */
+      return s;
+    });
+  });
+}
+
+const demoStudentCount = () => CLASS_TABS.reduce((a, t) => a + ((DEMO_STUDENTS[t] || []).length), 0);
+
+/* 📥 시트 불러오기 — 데모에서는 시트 대신 가상 데이터를 다시 깐다. */
+function demoLoad(quiet){
+  const tab = CLASS_TABS.indexOf(state.clsTab) >= 0 ? state.clsTab : CLASS_TABS[0];
+  state.classes = seedData();
+  state.cumul = demoCumul();
+  state.clsTab = tab;
+  state.stuIdx = 0;
+  state.sheetLoad = { at: nowText(), classes: CLASS_TABS.length, students: demoStudentCount() };
+  persistNow();
+  refreshSelects();
+  renderPanel();
+  renderPreview();
+  setSheetLoadInfo();
+  if (!quiet)
+    toast(`데모 모드 · 가상 반 ${CLASS_TABS.length}개 · 가상 학생 ${demoStudentCount()}명 · 누적테스트 5회차를 다시 채웠어요 (실제 시트와 연결되지 않아요)`, 'ok');
+  return true;
+}
+
+/* ✨ 다듬기 — 데모에서는 Gemini 대신 예시 문장을 만든다. */
+function demoPolishText(field, raw, s){
+  const name = (s && String(s.name || '').trim()) || '학생';
+  const core = String(raw == null ? '' : raw).replace(/\s+/g, ' ').replace(/^[\s「」"'“”]+|[\s.!?~]+$/g, '').slice(0, 70);
+  if (field === 'wcomment')
+    return `다섯 회차 누적테스트에서 흐름이 꾸준했습니다. 「${core}」 부분을 중심으로 남은 회차도 함께 챙기겠습니다.`;
+  return `${name} 학생은 이번 수업에서 배운 내용을 차분히 따라왔습니다. 메모해 주신 「${core}」 부분은 다음 시간에 한 번 더 확인하겠습니다.`;
+}
+
+async function demoRunPolish(field, btn, raw, s){
+  const meta = POLISH_FIELD[field];
+  if (!meta || polishing) return;
+  polishing = true;
+  const old = btn.textContent;
+  btn.disabled = true; btn.textContent = '✨ 다듬는 중…';
+  setPolishState(field, '데모 — 학부모님께 보낼 말투로 예시 문장을 만들고 있어요…');
+  await new Promise(r => setTimeout(r, 500));
+  const polished = demoPolishText(field, raw, s);
+  const ta = document.querySelector(`#panel textarea[data-k="${meta.k}"]`);
+  polishUndo[polishKey(field)] = raw;
+  if (ta) ta.value = polished;
+  s[field] = polished;
+  persist(); schedulePreview(); syncPolishUndoBtn(field);
+  setPolishState(field, `✨ 다듬었어요(데모 예시) · ${polished.length}자 · ↩ 되돌리기로 원문`, 'on');
+  toast('데모 모드예요 · 실제 Gemini 대신 예시 문장으로 다듬었어요', 'ok');
+  polishing = false;
+  btn.disabled = false; btn.textContent = old;
+}
 
 function seedData(){
   const classes = {};
   CLASS_TABS.forEach(tab => { classes[tab] = baseClass(tab, ''); });
   if (!DEMO_BUILD) return classes;
-  /* v3.17 — 샘플도 개강 첫날 모양으로. 모든 반이 1단원이고 단원테스트 점수는 1단원 한 칸에만 찍힌다. */
-  const c1 = classes['의특PB'];
-  const u1 = firstDefaultUnit(c1.courseId), u2 = secondDefaultUnit(c1.courseId);
-  c1.course = '공수1 기본'; c1.hasTest = true; c1.testUnit = u1.minor; c1.testIdx = 0;
-  c1.major = u1.major; c1.minor = u1.minor; c1.page = '';
-  c1.nextOn = true; c1.nextUnit = u2.minor;
-  c1.hw = [{n:'정석 유제',v:'p.68~71'},{n:'RPM',v:'p.45~48 B단계'},{n:'정석 연습문제',v:'3-1~6'}];
-  c1.unitAvg = (DEMO_UNIT_AVG['의특PB'] || []).slice();
-  c1.students = [
-    sampleStudent('김가상', {hw:95, wrong:'쎈 #112, #118', score:92, uScores:[82],
-      comment:'계산 실수 1문항만 보완하면 좋아요', wscores:{1:70,2:90,3:85,4:80}}),
-    sampleStudent('이예시', {hw:88, wrongDone:'미완료', score:'', uScores:[78],
-      comment:'합류 첫 주라 개념 정리에 집중했어요. 다음 시간 단원테스트를 봐요.',
-      wscores:{1:64,2:72}}),
-    sampleStudent('박테스트', {hw:100, wrong:'RPM #45', score:76, uScores:[70],
-      comment:'오답 정리까지 잘 마쳤어요', wscores:{1:55,2:60,4:60},
-      wcomment:'기본 계산은 안정적이에요. 이번 주는 다항식 계산 문제를 조금 더 풀어 보면 좋겠습니다.'})
-  ];
-  Object.keys(DEMO_STUDENTS).forEach((tab, i) => {
-    if (tab === '의특PB') return;
-    const c = classes[tab];
-    const uu = firstDefaultUnit(c.courseId), un = secondDefaultUnit(c.courseId);
-    c.hasTest = true; c.testUnit = uu.minor; c.testIdx = 0;
-    c.major = uu.major; c.minor = uu.minor;
-    c.students = DEMO_STUDENTS[tab].map((name, j) => sampleStudent(name, {
-      hw: 85 + ((i + j) % 3) * 5,
-      score: 74 + ((i * 3 + j * 7) % 18),
-      wrong: j === 0 ? '쎈 #112' : '', wrongDone: j === 0 ? '완료' : '미완료',
-      uScores: [80 - i], wscores: {1: 70 + j}
-    }));
-    c.nextOn = true; c.nextUnit = un.minor;
-  });
+  /* v5.2 데모 — 가상 반·학생·누적테스트 5회차(아래 demo-v52 블록) */
+  demoFill(classes);
   return classes;
 }
 
@@ -3240,13 +3521,15 @@ function migrateState(saved){
 
 let state = { tab:'daily', clsTab: CLASS_TABS[0], stuIdx:0, sec7Open:true, courses: cloneCourses(), classes: seedData(),
               weeklyRanges: cloneRanges(), teachers: cloneTeachers(), settingsTab:'courses',
+              /* v5.0 — 📚·📊 누적테스트 탭에서 읽은 값 (반 공통 · 학생별 값은 s.ct) */
+              cumul: DEMO_BUILD ? demoCumul() : { db: [], sum: [], courses: CT_COURSES.slice(), at: '' },
               favs: [], tchFilter: '' };
 let cfg = { url:'', pw:'', sheet:DEFAULT_SHEET, tab:'📅 수업_아카이브' };
 let lastPayload = null;
 
 /* v3.15 — 저장값이 옛 반 이름(1반_SB~7반_C2)으로 돼 있으면 새 반 이름으로 옮긴다.
    옛 반 내용은 전부 가상 데이터(김가상…)라 버리고, 새 반 기본값(요일·과정·담당)으로 시작한다.
-   시트 연결 정보(_cfg)와 주간 범위·선생님 목록은 그대로 살린다. */
+   시트 연결 정보(_cfg)와 선생님 목록은 그대로 살린다. */
 function migrateTabs(saved){
   if (!saved || typeof saved.classes !== 'object' || !saved.classes) return saved;
   const keys = Object.keys(saved.classes);
@@ -3478,10 +3761,16 @@ try{
     }
   }
 }catch(e){ console.warn('저장된 값 불러오기 실패', e); }
+if (DEMO_BUILD) state.unit1v = 317;   /* 데모 — 다시 열어도 진도·점수를 1단원으로 깎지 않는다 */
 if (!Array.isArray(state.courses) || !state.courses.length) state.courses = cloneCourses();
 if (!Array.isArray(state.weeklyRanges) || !state.weeklyRanges.length) state.weeklyRanges = cloneRanges();
 if (!Array.isArray(state.teachers) || !state.teachers.length) state.teachers = cloneTeachers();
-if (!['courses','ranges','teachers','sheet'].includes(state.settingsTab)) state.settingsTab = 'courses';
+if (!['courses','teachers','sheet'].includes(state.settingsTab)) state.settingsTab = 'courses';
+/* v5.0 — 탭 이름이 'weekly' 였던 저장값은 'analysis'(누적테스트 분석표)로 옮긴다 */
+if (state.tab !== 'daily' && state.tab !== 'analysis') state.tab = 'analysis';
+ensureCumul();
+/* v5.0 — 아카이브 탭 이름이 📊 주간_누적테스트 로 저장돼 있었으면 원래 쓰던 📅 수업_아카이브 로 되돌린다 */
+if (cfg.tab === '📊 주간_누적테스트') cfg.tab = '📅 수업_아카이브';
 /* v3.11 — ⭐ 즐겨찾기 반 목록 · 👤 선생님 필터 (예전 저장값에는 없으니 기본값을 깔아 둔다) */
 if (!Array.isArray(state.favs)) state.favs = [];
 if (typeof state.tchFilter !== 'string') state.tchFilter = '';
@@ -3610,11 +3899,11 @@ const chipLabel = (x, i) => `${(x && x.name) || `학생 ${i+1}`}${hasMkInput(x) 
        · 관리 코멘트는 매일 붙이는 칸이 아니어서(신윤지T 요청) 완료 판정에서 뺐다 — 비어도 완료(✅).
        · 과제율·오답완료는 기본값(100%·완료)이 늘 채워져 있어 빠질 수 없는 값이라 뺐다.
        · 단원평가를 껐으면 점수 칸도 잠기므로 코멘트·점수 없이 완료(✅).
-     · 주간 누적테스트(v4.14c) — 이번 주 점수만. 주간 코멘트는 선택 입력이라 요구하지 않는다.
+     · 누적테스트 분석표(v5.0) — 이 구간(5·10·15회)의 클리닉 대상 O/X 를 정했는지.
      · 결석·인정결석(v4.14b) — 그 수업을 듣지 않았으니 남길 말도, 볼 시험도 없다.
        출결을 '결석/인정결석'으로 골라 둔 것 자체가 그 학생의 입력이라 코멘트·점수가 비어도 완료(✅).
-       일일문자·주간 두 탭 모두 같은 기준이다(주간은 원래부터 결석·인정결석의 이번 주 점수를 요구하지 않았다).
-   관리 코멘트·주간 코멘트 입력칸과 ✨ 다듬기 기능은 그대로 둔다 — 필수가 아닌 선택 입력일 뿐이다.
+       일일문자·분석표 두 탭 모두 같은 기준이다.
+   관리 코멘트·종합 코멘트 입력칸과 ✨ 다듬기 기능은 그대로 둔다 — 필수가 아닌 선택 입력일 뿐이다.
    돌려주는 miss 는 아직 빈 칸 이름들 — 칩 툴팁과 일괄 다듬기 건너뜀 안내에 그대로 쓴다. */
 function stuMiss(c, s){
   if (!s) return ['학생'];
@@ -3622,9 +3911,10 @@ function stuMiss(c, s){
   const att = String(s.attend || '출석');
   const absent = att === '결석' || att === '인정결석';
   if (absent) return miss;                 // v4.14b — 결석·인정결석은 코멘트 없이도 완료
-  if (state.tab === 'weekly'){
-    const wk = (c && c.weekly) ? String(c.weekly.weekNo || 1) : '1';
-    if (!String((s.wscores || {})[wk] ?? '').trim()) miss.push('이번 주 점수');
+  if (state.tab !== 'daily'){
+    /* v5.0 분석표 — 이 구간의 클리닉 대상(O/X)을 정했는지가 그 학생의 입력 */
+    const end = ctRangeEnd(c);
+    if (!String(ensureCt(s).c[end] || '').trim()) miss.push(`${end}회 클리닉 O/X`);
     return miss;
   }
   if (c && c.hasTest && !String(s.score ?? '').trim()) miss.push('오늘 점수');
@@ -3838,49 +4128,29 @@ function dailyData(c, s){
        비어 있으면 "다음 시간 「2. 나머지 정리와 인수분해」 단원테스트를 진행합니다." */
     next: c.nextOn ? nextText(c) : '',
     comment: s.comment || '',
+    /* v5.0 — 겨울학기 누적테스트 (회차를 고른 날만 카드에 나간다) */
+    cumul: (() => {
+      const rd = Number(c.cumulRound) || 0;
+      if (!rd) return {on:false};
+      const info = ctRoundInfo(c, rd);
+      const inf = ctScoreInfo(s, rd);
+      const absent = (s.attend || '') === '결석' || inf.kind !== 'ok' || inf.score == null;
+      const txt = v => (v === '' || v == null || isNaN(Number(v))) ? '—' : String(round1(v));
+      return {
+        on: true, round: rd,
+        range: info ? info.range : `${rd}회차`,
+        mineTxt: absent ? '미응시' : String(round1(inf.score)),
+        avgTxt: txt(info && info.avg),
+        topTxt: txt(info && info.top),
+        absent
+      };
+    })(),
     footer:'fineman · 겨울학기 일일문자'
   };
 }
 
-function weeklyData(c, s){
-  syncWeeklyAuto(c);
-  const w = c.weekly;
-  const cur = Number(w.weekNo) || 1;
-  /* v4.13 — 카드에는 입력한 점수를 그대로 쓴다(문항 수로 환산·반올림하지 않음).
-     점수가 비었거나 출결이 결석이면 sc = null → 카드에 '결석', 이번 주 막대도 그리지 않는다. */
-  const rawW = (s.wscores && s.wscores[cur] !== '' && s.wscores[cur] != null) ? Number(s.wscores[cur]) : null;
-  const sc = ((s.attend || '') !== '결석' && rawW !== null && Number.isFinite(rawW)) ? rawW : null;
-  const items = Number(w.items) || 10;
-  const tracks = ['대수','기하'].map(name => {
-    const rows = w.weeks.filter(x => x.track === name).map(x => {
-      const no = Number(x.no);
-      let mine = no === cur ? sc
-        : (s.wscores && s.wscores[no] !== '' && s.wscores[no] != null ? Number(s.wscores[no]) : null);
-      /* 이번 주 막대의 학년 평균은 ① 카드 값과 같은 숫자로 맞춘다(카드가 AUTO면 계산값).
-         지난 주는 그 주에 적어 둔 ② 표의 학년 평균을 그대로 쓴다. */
-      const cardAvg = round1Or(numOrNull(w.avg));
-      /* v4.13 — 지난 주는 7개 반을 모은 학년 평균(없을 때만 ② 표에 적어 둔 값) */
-      const gAvg = no === cur ? null : gradeWeekAvg(no, c);
-      const avgV = (no === cur && cardAvg != null) ? cardAvg
-        : (gAvg != null ? gAvg : round1Or(Number(x.avg) || 0));
-      return [no, x.course, mine, avgV];
-    }).filter(r => r[2] != null).sort((a, b) => a[0] - b[0]);
-    return {name, courses: w.weeks.filter(x => x.track === name).map(x => x.course).join(' · '), slots:5, weeks:rows};
-  });
-  return {
-    date:c.date, brand:'fineman', title:'중1 주간 누적테스트', week_no:cur,
-    teacher:(c.teacher || '').trim(),
-    items, minutes:Number(w.minutes) || 20, range_now:w.rangeNow, range_track:w.rangeTrack,
-    name:s.name || '이름 없음', class_name:c.name, mine: sc,
-    avg:round1Or(numOrNull(w.avg)), respondents:numOrNull(w.respondents),
-    top_pct:Number(w.topPct) || 20, top_cut:numOrNull(w.topCut),
-    tracks, chips: String(w.chips || '').split(',').map(x => x.trim()).filter(Boolean),
-    comment: s.wcomment || '이번 주 학습을 잘 따라왔어요.'
-  };
-}
-
 function buildFor(c, s){
-  return state.tab === 'daily' ? buildDaily(dailyData(c, s)) : buildWeekly(weeklyData(c, s));
+  return state.tab === 'daily' ? buildDaily(dailyData(c, s)) : buildAnalysis(analysisData(c, s));
 }
 
 /* ── 미리보기 ────────────────────────────────── */
@@ -3895,8 +4165,10 @@ function renderPreview(){
   const s = curStu();
   const cv = document.getElementById('preview');
   const empty = document.getElementById('emptyState');
+  const wrap = document.getElementById('stageWrap');
   if (!s){
     cv.style.display = 'none'; empty.style.display = '';
+    if (wrap) wrap.style.display = 'none';   // v5.1 — 학생이 없을 땐 안내 카드가 서랍 가운데로
     document.getElementById('pillMode').textContent = '학생 없음';
     document.getElementById('pillSize').textContent = '—';
     document.getElementById('pillWho').textContent = c.tab;
@@ -3904,6 +4176,7 @@ function renderPreview(){
     return;
   }
   empty.style.display = 'none';
+  if (wrap) wrap.style.display = '';
   cv.style.display = '';
   const sheet = buildFor(c, s);
   cv.width = sheet.cv.width; cv.height = sheet.cv.height;
@@ -3917,8 +4190,8 @@ function renderPreview(){
     mode.className = 'pill burg';
     size.textContent = `${sheet.W} × ${sheet.meta.H}`;
   } else {
-    mode.textContent = '주간 누적테스트 · 네이비';
-    mode.className = 'pill navy';
+    mode.textContent = '누적테스트 분석표 · 딥 그린';
+    mode.className = 'pill green';
     size.textContent = `1080 × ${sheet.meta.H}`;
   }
   who.textContent = `${s.name || '이름 없음'} · ${c.tab}`;
@@ -3971,29 +4244,13 @@ function autoField(k, label, val, isAuto){
     </label>`;
 }
 
-/* 주간 ①: 응시 인원·학년 평균·상위 컷 칸 (AUTO 기본 + [직접 수정]/[AUTO 복귀]) */
-function weeklyAutoRow(c, key, label){
-  const auto = ensureWeeklyAuto(c);
-  const isAuto = !!auto[key];
-  const raw = c.weekly[key];
-  const v = (raw === '' || raw == null) ? '' : round1Or(raw);
-  return `<div class="wauto">
-      <span class="wl">${label}</span>
-      <div class="autobox${isAuto ? ' locked' : ''}">
-        <input type="number" data-k="weekly.${key}" aria-label="${esc(label)}" value="${esc(v)}"${isAuto ? ' readonly aria-readonly="true"' : ''} placeholder="${isAuto ? '—' : '직접 입력'}"${key === 'avg' ? ' step="0.1"' : ''}>
-        ${isAuto ? '<b class="autobadge">AUTO</b>' : ''}
-      </div>
-      <button type="button" class="togauto${isAuto ? '' : ' on'}" data-wauto="${key}" aria-label="${esc(label)} ${isAuto ? '직접 수정' : 'AUTO 복귀'}">${isAuto ? '직접 수정' : 'AUTO 복귀'}</button>
-    </div>`;
-}
-
 /* v4.14g — 패널을 다시 그려도 보던 자리를 잃지 않는다.
    기본은 스크롤 위치 유지, 반·탭처럼 화면이 통째로 바뀌는 호출만 renderPanel({top:true}) 로 맨 위부터. */
 function renderPanel(opts){
   const panel = document.getElementById('panel');
   const toTop = !!(opts && opts.top);
   const prevTop = panel.scrollTop;
-  panel.innerHTML = state.tab === 'daily' ? dailyPanelHTML() : weeklyPanelHTML();
+  panel.innerHTML = state.tab === 'daily' ? dailyPanelHTML() : analysisPanelHTML();
   refreshStudentSelect();       // v4.14 — #stuSel 의 ✅/📝 는 탭·학생 수·완료 상태를 따라간다
   if (toTop) panel.scrollTop = 0;
   else if (panel.scrollTop !== prevTop) panel.scrollTop = prevTop;
@@ -4001,8 +4258,8 @@ function renderPanel(opts){
 
 function jumpBar(kind){
   const items = kind === 'daily'
-    ? [['sec1','① 진도·숙제'],['sec2','② 단원평가·예고'],['sec2b','📢 반 공지'],['sec3','③ 학생별 기록', 1],['sec4','④ 누적 성취도']]
-    : [['sec1','① 이번 주 시험'],['sec2','② 주차별 점수'],['sec3','③ 학생별 기록', 1]];
+    ? [['sec1','① 진도·숙제'],['sec2','② 단원평가·예고'],['sec2b','📢 반 공지'],['sec3','③ 학생별 기록', 1],['sec4','④ 누적 성취도'],['sec2c','🧮 누적테스트']]
+    : [['sec1','① 분석 구간'],['sec2','② 학생별 클리닉', 1]];
   return `<div class="jump">${items.map(([id, label, key]) =>
     `<button data-jump="${id}"${key ? ' class="key"' : ''}>${label}</button>`).join('')}</div>`;
 }
@@ -4095,7 +4352,7 @@ function dailyPanelHTML(){
 
   return `
   ${jumpBar('daily')}
-  <div class="note">값을 바꾸면 <b>오른쪽 미리보기가 즉시</b> 바뀌고, <b>이 학생 PNG 저장</b>으로 바로 내려받을 수 있어요. ${cfg.url
+  <div class="note">값을 바꾸면 <b>미리보기가 즉시</b> 바뀌고, <b>👁️ 미리보기</b>로 크게 볼 수 있어요. <b>이 학생 PNG 저장</b>으로 바로 내려받아요. ${cfg.url
     ? `지금은 <b>시트 명단</b>이에요 — 불러올 때마다 시트 명단으로 통째로 바뀌어요${state.sheetLoad && state.sheetLoad.at ? ` (${esc(state.sheetLoad.at)} 불러옴)` : ''}.`
     : (DEMO_BUILD
         ? '지금은 <b>샘플 데이터</b>라 실제 학생 이름은 들어 있지 않아요.'
@@ -4136,7 +4393,7 @@ function dailyPanelHTML(){
       ${field('minor', '소단원 (직접 수정)', c.minor)}
     </div>
     ${field('page', '문제 번호 / 페이지', c.page)}
-    <p class="hint">왼쪽 드롭다운에서 고르면 오른쪽 칸에 바로 들어가고, 거기서 더 고쳐 쓸 수 있어요. 과정을 바꾸면 그래프 가로 눈금도 그 과정의 단원 수에 맞춰요. <b>반명</b>은 시트 <b>B4</b>와 주간 리포트에 들어가요.</p>
+    <p class="hint">왼쪽 드롭다운에서 고르면 오른쪽 칸에 바로 들어가고, 거기서 더 고쳐 쓸 수 있어요. 과정을 바꾸면 그래프 가로 눈금도 그 과정의 단원 수에 맞춰요. <b>반명</b>은 시트 <b>B4</b>와 누적테스트 분석표에 들어가요.</p>
     <div class="sub hwsub"><span>공통 숙제</span><i class="sline"></i>
       <button type="button" class="hwbtn add" id="addHw" title="공통 숙제 줄 추가 (최대 ${HW_MAX}줄)" aria-label="공통 숙제 줄 추가"${c.hw.length >= HW_MAX ? ' disabled' : ''}>＋ 추가</button>
     </div>
@@ -4216,95 +4473,158 @@ function dailyPanelHTML(){
       ${unitRows || '<p class="hint">과정에 단원이 없어요. 📚에서 단원을 추가해 주세요.</p>'}
     </div>
     <p class="hint">가운데는 그 회차의 반평균(점선), 오른쪽은 학생 점수(실선)예요. 결석한 학생은 점수 칸이 비어요.</p>
-  </details>`;
+  </details>
+
+  <div class="grp"><span>🧮</span>누적테스트<em>회차를 고른 날만 카드에 나가요</em></div>
+  ${cumulDailyCardHTML(c)}`;
 }
 
-function weeklyPanelHTML(){
+/* =========================================================================
+   v5.0 — 입력 패널 조각 (일일문자 누적테스트 카드 · 분석표 탭)
+   ========================================================================= */
+
+/* ── 일일문자: 🧮 겨울학기 누적테스트 카드 ─────────────────────────────── */
+function cumulDailyCardHTML(c){
+  const cuRd = Number(c.cumulRound) || 0;
+  const info = cuRd ? ctRoundInfo(c, cuRd) : null;
+  const loaded = ctLoaded();
+  const num = v => (v === '' || v == null || isNaN(Number(v))) ? '—' : String(round1(v));
+  const rows = c.students.map((x, i) => {
+    const inf = ctScoreInfo(x, cuRd || 1);
+    const txt = cuRd ? ctWrongText(x, cuRd) : '';
+    const absent = cuRd && (inf.kind !== 'ok' || inf.score == null || (x.attend || '') === '결석');
+    const sc = !cuRd ? '—' : (absent ? '미응시' : `${round1(inf.score)}점`);
+    return `<div class="ctrow${i === state.stuIdx ? ' sel' : ''}" data-rowstu="${i}">
+        <span class="ctname">${esc(x.name || `학생 ${i + 1}`)}</span>
+        <input type="text" data-k="stu:${i}.ctw" value="${esc(txt)}" placeholder="${cuRd ? '예: 3, 7 · 0 · 결석' : '회차를 먼저 골라 주세요'}"${cuRd ? '' : ' disabled'} aria-label="${esc(x.name || `학생 ${i + 1}`)} 누적테스트 오답번호">
+        <span class="ctsc${(sc === '미응시' || sc === '—') ? ' miss' : ''}">${esc(sc)}</span>
+      </div>`;
+  }).join('');
+
+  return `
+  <section class="card" id="sec2c">
+    <h3><span class="n">🧮</span>겨울학기 누적테스트 <span style="color:var(--faint); font-weight:400">(월·화·수는 없음, 목·금·토는 그 회차)</span></h3>
+    <label class="f"><span>누적테스트 회차</span>
+      <select data-k="cumul.round">
+        <option value="0"${cuRd === 0 ? ' selected' : ''}>없음 (카드에 넣지 않음)</option>
+        ${Array.from({length:15}, (_, i) => i + 1).map(n => `<option value="${n}"${cuRd === n ? ' selected' : ''}>${n}회차</option>`).join('')}
+      </select>
+    </label>
+    ${cuRd ? `<div class="ctsum">
+        <div><b>테스트 범위 (📚 시트)</b><span>${esc(info ? info.range : `${cuRd}회차`)}</span></div>
+        <div><b>1학년 평균</b><span>${esc(num(info && info.avg))}${info && num(info.avg) !== '—' ? '점' : ''}</span></div>
+        <div><b>상위 20% 컷</b><span>${esc(num(info && info.top))}${info && num(info.top) !== '—' ? '점' : ''}</span></div>
+      </div>` : `<p class="hint">회차를 고르면 카드의 <b>단원평가 성적 추이</b> 아래에 <b>겨울학기 누적테스트</b> 칸이 생겨요. <b>없음</b>이면 그 칸이 통째로 빠집니다.</p>`}
+    ${cuRd && c.students.length ? `
+      <div class="cttable">
+        <div class="cthead"><span>학생</span><span>오답번호</span><span>점수</span></div>
+        ${rows}
+      </div>
+      <p class="hint">틀린 문제 번호만 적어요 — <b>0</b>(만점) · <b>3, 7</b> · <b>결석</b>. 점수는 <b>10 − 틀린 문항 수</b>로 바로 보여 주고, [📤 시트에도 저장]을 누르면 📝 누적_오답입력의 그 회차 칸에 들어가요.</p>` : ''}
+    ${cuRd && !loaded ? '<p class="hint">⚠️ 아직 시트에서 누적테스트를 불러오지 않았어요 — 오른쪽 위 <b>📥 시트 불러오기</b>를 누르면 테스트 범위·1학년 평균·상위 20% 컷과 학생별 점수가 채워져요.</p>' : ''}
+  </section>`;
+}
+
+/* ── 분석표 탭: ① 구간 · ② 학생별 클리닉 ──────────────────────────────── */
+function analysisPanelHTML(){
   const c = cls();
   const s = curStu();
-  const w = c.weekly;
-  const autoW = ensureWeeklyAuto(c);
-  const wr = syncWeeklyAuto(c);
+  const from = ctRangeOf(c), end = from + 4;
+  const cu = ensureCumul();
+  const num = v => (v === '' || v == null || isNaN(Number(v))) ? '—' : String(round1(v));
   const chips = c.students.map((x, i) =>
     `<button class="chip ${i === state.stuIdx ? 'on' : ''}" data-stu="${i}" title="${esc(chipTitle(c, x, i))}">${chipHTML(c, x, i)}</button>`).join('');
-  const maxWeek = Math.max(4, Number(w.weekNo) || 4);
-  const weekRows = [];
-  for (let n = 1; n <= maxWeek; n++){
-    const row = w.weeks.find(x => Number(x.no) === n) || {no:n, course:'', track:'대수', avg:''};
-    weekRows.push(`
-      <div class="mini" style="grid-template-columns:34px 58px 68px 1fr 62px">
-        <span style="color:var(--ink); font-weight:700">${n}주</span>
-        <input type="text" data-k="w:${n}.course" value="${esc(row.course)}" placeholder="과정">
-        <select data-k="w:${n}.track" style="padding:5px 6px; font-size:11px">
-          ${['대수','기하'].map(t => `<option${t === row.track ? ' selected' : ''}>${t}</option>`).join('')}
-        </select>
-        <input type="text" data-k="w:${n}.avg" value="${esc(round1Or(row.avg))}" placeholder="학년 평균">
-        <input type="text" data-k="s:wscores.${n}" value="${esc(s ? (s.wscores[n] ?? '') : '')}" placeholder="내 점수">
+
+  const sumRows = [];
+  for (let no = from; no <= end; no++){
+    const info = ctRoundInfo(c, no);
+    sumRows.push(`<div class="ctrow">
+        <span class="ctno">${no}회</span>
+        <span class="ctrange">${esc(info ? info.range : '—')}</span>
+        <span class="ctn">${esc(info && info.n !== '' ? String(info.n) : '—')}</span>
+        <span class="ctn">${esc(num(info && info.avg))}</span>
+        <span class="ctn">${esc(num(info && info.top))}</span>
       </div>`);
   }
 
+  const rows = c.students.map((x, i) => {
+    const scores = ctRangeRounds(c, x, from).map(r => r.score == null ? '–' : String(round1(r.score))).join(' ');
+    const flag = String(ensureCt(x).c[end] || '').toUpperCase();
+    return `<div class="ctrow${i === state.stuIdx ? ' sel' : ''}" data-rowstu="${i}">
+        <span class="ctname">${esc(x.name || `학생 ${i + 1}`)}</span>
+        <span class="ctscores" title="${from}~${end}회차 점수">${esc(scores)}</span>
+        <span class="ctox">
+          <button type="button" class="o${flag === 'O' ? ' on' : ''}" data-ctclinic="${i}" data-v="O" aria-pressed="${flag === 'O'}" title="다음 주 클리닉 대상">O</button>
+          <button type="button" class="x${flag === 'X' ? ' on' : ''}" data-ctclinic="${i}" data-v="X" aria-pressed="${flag === 'X'}" title="클리닉 대상 아님">X</button>
+        </span>
+      </div>`;
+  }).join('');
+
+  const procs = s ? ctProcStats(c, s, from) : {any:false, list:[]};
+  const procCards = procs.list.map(p => `
+      <div><b>${esc(p.no)}</b><span>${p.pct == null ? '—' : p.pct + '%'}</span>
+        <em>${p.tot ? `${p.ok} / ${p.tot}문항` : '기록 없음'}</em></div>`).join('');
+
   return `
-  ${jumpBar('weekly')}
-  <div class="note">주간 누적테스트는 <b>네이비</b> 톤이에요. 주차별 내 점수를 넣으면 대수·기하 칸에 막대가 쌓이고, 이번 주 칸이 강조됩니다.</div>
+  ${jumpBar('analysis')}
+  <div class="note">분석표는 <b>딥 그린 + 웜 골드</b> 톤이에요. 구간을 고르면 그 5회차의 점수·과정별 정답률로 카드가 다시 그려지고, <b>클리닉 대상 O/X</b>는 [📤 시트에도 저장]으로 📝 누적_오답입력 <b>${end}회 클리닉</b> 열에 들어가요. ${cu.at
+    ? `지금은 <b>${esc(cu.at)}</b> 에 불러온 시트 값이에요.`
+    : (DEMO_BUILD
+        ? '지금은 <b>가상 데이터</b>로 만든 시연용 분석표예요 — 실제 학생 이름은 들어 있지 않아요.'
+        : '아직 <b>시트에서 불러오지 않았어요</b> — <b>📥 시트 불러오기</b>를 먼저 눌러 주세요.')}</div>
 
-  <section class="card weekly" id="sec1">
-    <h3><span class="n">1</span>이번 주 시험</h3>
-    <div class="row2">
-      <label class="f"><span>주차</span><select data-k="weekly.weekNo">
-        ${Array.from({length:10}, (_, i) => i+1).map(n => `<option value="${n}"${Number(w.weekNo) === n ? ' selected' : ''}>${n}주차</option>`).join('')}
-      </select></label>
-      ${field('weekly.items', '문항 수', w.items, {type:'number'})}
+  <section class="card analysis" id="sec1">
+    <h3><span class="n">1</span>분석 구간</h3>
+    <div class="ctseg" role="group" aria-label="분석 구간">
+      ${[1, 6, 11].map(v => `<button type="button" data-ctrange="${v}" class="${from === v ? 'on' : ''}" aria-pressed="${from === v}">${v}~${v + 4}회차</button>`).join('')}
     </div>
-    <div class="row2">
-      ${field('weekly.minutes', '시간(분)', w.minutes, {type:'number'})}
-      <label class="f"><span>이번 주 영역</span><select data-k="weekly.rangeTrack">
-        ${['대수','기하'].map(t => `<option${t === w.rangeTrack ? ' selected' : ''}>${t}</option>`).join('')}
-      </select></label>
+    <p class="hint">구간 끝 회차의 클리닉 열을 씁니다 — <b>1~5회차 → 5회 클리닉</b> · <b>6~10회차 → 10회 클리닉</b> · <b>11~15회차 → 15회 클리닉</b>.</p>
+    <div class="cttable wide">
+      <div class="cthead"><span>회차</span><span>테스트 범위</span><span>응시</span><span>1학년 평균</span><span>상위 20%</span></div>
+      ${sumRows.join('')}
     </div>
-    <div class="row2">
-      <label class="f"><span>출제 범위 (목록)</span>
-        <select data-k="pick:rangeNow">
-          <option value="">목록에서 선택…</option>
-          ${state.weeklyRanges.map(r => `<option value="${esc(r)}"${r === w.rangeNow ? ' selected' : ''}>${esc(r)}</option>`).join('')}
-        </select>
-      </label>
-      ${field('weekly.rangeNow', '출제 범위 (직접 수정)', w.rangeNow, {ph:'예: 중3-1'})}
-    </div>
-    <p class="hint">목록은 <b>⚙ 전체 설정 → 📊 주간 출제 범위</b>에서 추가·수정해요. 여기서 고른 범위가 리포트 배지와 2주차 표에 들어가요.</p>
-
-    <div class="sub">📊 학년 전체 수치 · AUTO</div>
-    ${weeklyAutoRow(c, 'respondents', '응시 인원')}
-    ${weeklyAutoRow(c, 'avg', '학년 평균')}
-    ${weeklyAutoRow(c, 'topCut', `상위 ${wr.pct}% 컷`)}
-    <p class="hint"><b>1학년 전체</b>(<b class="autocnt" data-wautocnt>${wr.n ? `${CLASS_TABS.length}개 반 중 ${wr.classes}개 반 · ${wr.n}명` : '아직 없음'}</b>)의 이번 주 점수로 계산해요 — <b>결석·빈칸·글자는 빼고 0점은 넣어요</b>. 상위 ${wr.pct}% 컷은 내림차순 <b data-wrank>${wr.n ? wr.rank : '—'}</b>번째 학생 점수예요. 점수가 없으면 <b>—</b>로 비워 둬요.</p>
-    <div class="go3">👉 이 반은 지금 입력한 점수, <b>다른 반은 마지막 📥 시트 불러오기</b> 때 점수로 모아요. 다른 선생님들이 저장을 마친 뒤 <b>📥 시트 불러오기</b>를 누르고 리포트를 뽑으면 정확해요.</div>
-    ${field('weekly.topPct', '상위 % 기준 (기본 20)', w.topPct, {type:'number'})}
-    ${field('weekly.chips', '이번 주 복습 단원 (쉼표로 구분)', w.chips)}
+    <p class="hint">${cu.db.length
+      ? '테스트 범위는 📚 누적_시험지DB, 응시 인원·1학년 평균·상위 20% 컷은 📊 주간_누적테스트에서 읽어 와요.'
+      : '시트를 불러오면 회차별 테스트 범위·1학년 평균·상위 20% 컷이 여기에 채워져요.'}</p>
   </section>
 
-  <section class="card weekly" id="sec2">
-    <h3><span class="n">2</span>주차별 과정 · 내 점수</h3>
-    <div class="mini" style="grid-template-columns:34px 58px 68px 1fr 62px; color:var(--faint)">
-      <span>주차</span><span>과정</span><span>영역</span><span>학년평균</span><span>내점수</span>
+  <section class="card analysis" id="sec2">
+    <h3><span class="n">2</span>학생별 클리닉 · 종합 코멘트 <span style="color:var(--faint); font-weight:400">(${c.students.length}명)</span></h3>
+    <div class="chips">${chips || '<span class="hint">아직 학생이 없어요 · [📥 시트 불러오기]로 명단을 받아 주세요.</span>'}</div>
+    ${c.students.length ? `
+    <div class="cttable">
+      <div class="cthead"><span>학생</span><span>${from}~${end}회 점수</span><span>클리닉</span></div>
+      ${rows}
     </div>
-    ${weekRows.join('')}
-    <p class="hint">'내 점수'는 선택한 학생 기준이에요. 이번 주 점수는 위의 '이번 주 시험' 카드 점수로 들어가요.</p>
-  </section>
-
-  <section class="card weekly" id="sec3">
-    <h3><span class="n">3</span>학생별 기록 <span style="color:var(--faint); font-weight:400">(${c.students.length}명)</span></h3>
-    <div class="chips">${chips || '<span class="hint">아직 학생이 없어요.</span>'}</div>
-    <div class="row2 rosterbar">
-      <button class="btn sm" id="addStudent">＋ 학생 추가</button>
-      <button class="btn sm" id="delStudent" ${s ? '' : 'disabled'}>선택 학생 삭제</button>
-    </div>
+    <p class="hint">점수가 <b>–</b> 인 회차는 미응시예요. 클리닉 <b>O</b>를 누르면 카드 오른쪽 위에 <b>다음 주 클리닉 대상</b> 배지가 붙고, 같은 단추를 한 번 더 누르면 지워져요.</p>
+    <div class="divider"></div>
     ${s ? `
-      ${field('s:name', '학생 이름', s.name)}
-      ${field('s:wscores.' + w.weekNo, '이번 주 내 점수', s.wscores[w.weekNo] ?? '', {type:'number', ph:'예: 80'})}
-      <label class="f"><span>주간 코멘트</span><textarea id="stuWComment" data-k="s:wcomment" rows="3">${esc(s.wcomment)}</textarea></label>
-      ${polishBar('wcomment', '주간 코멘트')}
-    ` : `<p class="hint">학생을 추가하면 이름·점수·코멘트를 넣을 수 있어요.</p>`}
+      <div class="sub">선택한 학생 · <b>${esc(s.name || '이름 없음')}</b></div>
+      <div class="ctprocs">${procCards || ''}</div>
+      <p class="hint">${procs.any ? '이 구간에서 본 회차의 문항을 과정별로 모아 센 정답률이에요.' : '이 구간에 아직 점수가 없어 과정별 정답률을 만들 수 없어요.'}</p>
+      <label class="f"><span>선생님 종합 코멘트</span><textarea id="stuWComment" data-k="s:wcomment" rows="4" placeholder="예: 다섯 회차 모두 6점 이상을 지키며 평균 7.6점으로 안정적입니다.">${esc(s.wcomment || '')}</textarea></label>
+      ${polishBar('wcomment', '종합 코멘트')}
+      <p class="hint">거칠게 메모하고 <b>✨ 다듬기</b>를 누르면 학부모님께 보낼 존댓말 코멘트로 다듬어요. 코멘트는 이 브라우저에 저장돼요(시트에는 클리닉 O/X만 저장).</p>
+    ` : '<p class="hint">학생을 고르면 이 구간의 과정별 정답률과 종합 코멘트를 여기서 쓸 수 있어요.</p>'}
+    ` : '<p class="hint">[📥 시트 불러오기]로 7개 반 명단을 받으면 학생별 점수와 클리닉을 여기서 볼 수 있어요.</p>'}
   </section>`;
+}
+
+/* ── 저장 payload ─────────────────────────────────────────────── */
+function analysisPayload(c){
+  const end = ctRangeEnd(c);
+  const clinic = [];
+  c.students.forEach(s => {
+    const ct = ensureCt(s);
+    if (!String(s.name || '').trim()) return;
+    if (!Object.prototype.hasOwnProperty.call(ct.c, end)) return;
+    clinic.push({tab: c.tab, name: s.name, round: end, value: String(ct.c[end] || '')});
+  });
+  return {
+    action:'saveAnalysis', password: cfg.pw || '', sheetId: sheetIdOf(cfg.sheet) || DEFAULT_SHEET,
+    tab: c.tab, date: c.date, range:[ctRangeOf(c), end],
+    cumul: {clinic}
+  };
 }
 
 /* ── 값 쓰기 ─────────────────────────────────── */
@@ -4362,10 +4682,6 @@ function applyPick(which){
       state.teacherCustom = false;
       c.teacher = v;
     }
-  } else if (which === 'rangeNow'){
-    const el = sel('pick:rangeNow');
-    const v = el ? el.value : '';
-    if (v) c.weekly.rangeNow = v;
   } else if (which === 'course'){
     const el = sel('pick:course');
     const co = state.courses.find(x => x.id === (el ? el.value : ''));
@@ -4415,7 +4731,7 @@ function selectStudent(i, opts = {}){
   const s = c.students[i];
   if (!s) return;
   state.stuIdx = i;
-  /* v4.14g — 학생마다 값이 다른 칸(이름·주간 점수·코멘트·누적 점수)을 먼저 채운다
+  /* v4.14g — 학생마다 값이 다른 칸(이름·종합 코멘트·누적 점수)을 먼저 채운다
      (예전에는 패널을 통째로 다시 그려서 맞췄는데, 그게 스크롤을 튀게 했다) */
   fillStudentFields(s);
   document.querySelectorAll('#sec3 .chip').forEach(el =>
@@ -4443,7 +4759,7 @@ function selectStudent(i, opts = {}){
 }
 
 /* v4.14g — 학생 전환 하나로 끝낸다: 보던 자리·입력 중인 칸을 지키고 학생만 바꾼다.
-   · 포커스가 학생별 입력칸(관리 피드백·주간 코멘트·클리닉·점수…)에 있었으면 먼저 blur() 한다.
+   · 포커스가 학생별 입력칸(관리 피드백·종합 코멘트·클리닉·점수…)에 있었으면 먼저 blur() 한다.
      (아이폰은 단추를 눌러도 포커스가 안 옮겨가서, 안 풀면 이전 학생 글자가 남는다)
    · 패널 스크롤과 창 스크롤을 저장했다가 그대로 되돌린다.
    · 골라 둔 칩(el)을 기준점으로 기억해, 미리보기 카드 높이가 달라도 화면이 밀리지 않게 한다. */
@@ -4673,6 +4989,25 @@ document.getElementById('panel').addEventListener('input', e => {
   const ck = /^s:clinic(Date|TimeH|TimeM|Room)$/.exec(k);
   if (ck){ applyClinicInput('clinic' + ck[1], t, e); return; }
   const val = t.type === 'checkbox' ? t.checked : t.value;
+  /* v5.0 🧮 누적테스트 오답번호 — 지금 고른 회차 칸에 쓰고, 그 줄의 점수만 바꾼다(입력 중인 칸은 그대로) */
+  if (/^stu:\d+\.ctw$/.test(k)){
+    const i = Number(k.split(':')[1].split('.')[0]);
+    const st = cls().students[i];
+    const rd = Number(cls().cumulRound) || 0;
+    if (!st || !rd) return;
+    ensureCt(st).w[rd] = String(t.value || '');
+    const row = t.closest('.ctrow');
+    const cell = row && row.querySelector('.ctsc');
+    if (cell){
+      const inf = ctScoreInfo(st, rd);
+      const absent = (st.attend || '') === '결석' || inf.kind !== 'ok' || inf.score == null;
+      cell.textContent = absent ? '미응시' : `${round1(inf.score)}점`;
+      cell.classList.toggle('miss', absent);
+    }
+    syncStuMarks();
+    persist(); schedulePreview();
+    return;
+  }
   if (k.startsWith('stu:')){                  // ③ 표의 행 칸 — 그 행의 학생에 바로 쓴다
     const [idxS, prop] = k.slice(4).split('.');
     const i = Number(idxS);
@@ -4684,7 +5019,6 @@ document.getElementById('panel').addEventListener('input', e => {
     selectStudent(i, {preview:false});
     syncStuMarks();                            // v4.14 — 오늘 점수·출결이 바뀌면 칩 점도 따라온다
     if (state.tab === 'daily'){ syncAuto(cls()); syncUnitAuto(cls()); if (prop === 'score' || prop === 'attend' || prop === 'name') refreshPendBox(); }
-    if (state.tab === 'weekly') syncWeeklyAuto(cls());
     persist(); schedulePreview();
     return;
   }
@@ -4692,15 +5026,10 @@ document.getElementById('panel').addEventListener('input', e => {
     const s = curStu(); if (!s) return;
     setPath(s, k.slice(2), val);
     if (k.startsWith('s:name')) refreshStudentSelect();
-    syncStuMarks();                            // v4.14 — 관리/주간 코멘트·점수가 바뀌면 칩 점도 따라온다
+    syncStuMarks();                            // v4.14 — 관리 코멘트·점수가 바뀌면 칩 점도 따라온다
     if (state.tab === 'daily'){ syncAuto(cls()); syncUnitAuto(cls()); }
-    if (state.tab === 'weekly') syncWeeklyAuto(cls());
     persist(); schedulePreview();
     return;
-  }
-  if (k.startsWith('w:')){
-    const [no, prop] = k.slice(2).split('.');      // w:1.avg → 1 · avg
-    return setWeek(cls(), Number(no), prop, val, {raw:true});   // 입력 중에는 친 그대로, blur(change)에서 1자리 반올림
   }
   if (k === 'hasTest'){
     cls().hasTest = val;
@@ -4716,15 +5045,12 @@ document.getElementById('panel').addEventListener('input', e => {
     const box = document.getElementById('nextFields');
     if (box) box.style.display = val ? '' : 'none';
   }
-  else if (k === 'weekly.weekNo'){
-    cls().weekly.weekNo = Number(val);
-    ensureWeeks(cls(), Math.max(4, Number(val)));
-    syncWeeklyAuto(cls());
-    renderPanel();
+  else if (k === 'cumul.round'){
+    cls().cumulRound = Number(val) || 0;
+    renderPanel();                          // 회차가 바뀌면 학생별 오답번호 표·요약을 다시 그린다
   }
   else setPath(cls(), k, val);
   if (state.tab === 'daily'){ syncAuto(cls()); syncUnitAuto(cls()); syncNextChip(cls()); }
-  if (state.tab === 'weekly') syncWeeklyAuto(cls());
   persist(); schedulePreview();
 });
 
@@ -4732,15 +5058,8 @@ document.getElementById('panel').addEventListener('change', e => {
   const t = e.target;
   const k = t.dataset.k;
   if (k && k.startsWith('pick:')) { applyPick(k.slice(5)); return; }
-  if (k && k.startsWith('w:')){
-    const [no, prop] = k.slice(2).split('.');      // w:1.avg → 1 · avg
-    setWeek(cls(), Number(no), prop, t.value);
-    /* 학년 평균은 blur 되는 순간 소수 첫째자리로 보여 준다 (68.3333333 → 68.3) */
-    if (prop === 'avg' && t.value !== '' && !isNaN(Number(t.value))) t.value = String(round1(t.value));
-    return;
-  }
   /* 학년 평균·단원 반평균·반평균·최고점을 직접 수정했을 때도 1자리로 맞춰 칸에 바로 보여 준다 */
-  if (k === 'weekly.avg' || k === 'testAvg' || k === 'testTop' || (k && k.startsWith('unitAvg.'))){
+  if (k === 'testAvg' || k === 'testTop' || (k && k.startsWith('unitAvg.'))){
     const n = Number(t.value);
     if (t.value !== '' && !isNaN(n) && round1(n) !== n){   // 소수 둘째자리 이하가 있을 때만 손본다
       setPath(cls(), k, round1(n));
@@ -4748,10 +5067,6 @@ document.getElementById('panel').addEventListener('change', e => {
       persist(); schedulePreview();
       return;
     }
-  }
-  if (k === 'weekly.topPct'){        // 기준 %가 바뀌면 칸 라벨(상위 N% 컷)과 AUTO 값을 다시 그린다
-    syncWeeklyAuto(cls()); renderPanel(); schedulePreview();
-    return;
   }
 });
 
@@ -4765,18 +5080,6 @@ document.getElementById('panel').addEventListener('toggle', e => {
     persist();
   }
 }, true);
-
-function setWeek(c, no, prop, val, opts){
-  ensureWeeks(c, Math.max(no, 4));
-  const row = c.weekly.weeks.find(x => Number(x.no) === no);
-  if (row){
-    const raw = !!(opts && opts.raw);
-    row[prop] = (prop === 'avg')
-      ? (val === '' || isNaN(Number(val)) ? '' : (raw ? Number(val) : round1(val)))
-      : val;
-    persist(); schedulePreview();
-  }
-}
 
 /* 행 안으로 포커스가 들어오면 그 학생을 선택(패널 다시 그리지 않음) */
 document.getElementById('panel').addEventListener('focusin', e => {
@@ -4796,6 +5099,28 @@ document.getElementById('panel').addEventListener('focusout', e => {
 });
 
 document.getElementById('panel').addEventListener('click', e => {
+  /* v5.0 📊 분석표 — 구간(1~5 · 6~10 · 11~15) 고르기 */
+  const rg = e.target.closest('[data-ctrange]');
+  if (rg){
+    e.preventDefault();
+    cls().anRange = Number(rg.dataset.ctrange) || 1;
+    persist(); renderPanel(); schedulePreview();
+    return;
+  }
+  /* v5.0 📊 분석표 — 클리닉 대상 O/X (같은 단추를 한 번 더 누르면 지운다) */
+  const cl = e.target.closest('[data-ctclinic]');
+  if (cl){
+    e.preventDefault();
+    const i = Number(cl.dataset.ctclinic);
+    const st = cls().students[i];
+    if (!st) return;
+    const end = ctRangeEnd(cls());
+    const ct = ensureCt(st);
+    const v = String(cl.dataset.v || '').toUpperCase() === 'X' ? 'X' : 'O';
+    ct.c[end] = (String(ct.c[end] || '') === v) ? '' : v;
+    persist(); renderPanel(); syncStuMarks(); schedulePreview();
+    return;
+  }
   /* v4.14 — ✨ 반 전체 일괄 다듬기 */
   if (e.target.closest('#bulkPolish')){
     e.preventDefault();
@@ -4895,16 +5220,6 @@ document.getElementById('panel').addEventListener('click', e => {
     const m = unitManual(c);
     if (m[i]) delete m[i]; else m[i] = true;
     syncAuto(c); syncUnitAuto(c);
-    persist(); renderPanel(); schedulePreview();
-    return;
-  }
-  const tg = e.target.closest('[data-wauto]');
-  if (tg){
-    e.preventDefault();
-    const c = cls();
-    const auto = ensureWeeklyAuto(c);
-    auto[tg.dataset.wauto] = !auto[tg.dataset.wauto];
-    syncWeeklyAuto(c);                     // AUTO 로 돌아오면 바로 다시 계산
     persist(); renderPanel(); schedulePreview();
     return;
   }
@@ -5068,7 +5383,7 @@ document.getElementById('stuSel').addEventListener('change', e => {
 });
 /* ── v4.11 — 미리보기 배율 [ 한눈에 | 70% | 100% ] ────────────────
    · 선택은 이 브라우저(localStorage)에 남고, 처음 열면 70%.
-   · body[data-zoom] 만 바꾸고 배율별 폭·스크롤은 CSS 가 맡는다(일일문자·주간 탭 공통).
+   · body[data-zoom] 만 바꾸고 배율별 폭·스크롤은 CSS 가 맡는다(두 탭 공통).
    · PNG 로 저장되는 시트(sheet.cv)는 배율과 무관하게 1080 × H 원본 그대로다. */
 const ZOOM_KEY = 'fineman-winter-preview-zoom';
 const ZOOMS = ['fit', '70', '100'];
@@ -5098,12 +5413,76 @@ document.getElementById('zoomSeg').addEventListener('click', e => {
   applyZoom(b.dataset.zoom);
 });
 
+/* ── v5.1 — 입력 크게(wide) / ⊞ 나란히(split) · 👁️ 미리보기 서랍 ────────
+   · wide(기본): 입력이 화면 전체, 미리보기는 오른쪽 서랍에서만 보인다.
+   · split     : 입력 52% : 미리보기 48% 두 칸.
+   · 선택은 이 브라우저(localStorage)에 남고, 폰(≤900px)은 항상 1단 + 전체 화면 서랍. */
+const LAYOUT_KEY = 'fineman-winter-layout';
+const LAYOUTS = ['wide', 'split'];
+let layoutMode = 'wide';
+try{
+  const l = localStorage.getItem(LAYOUT_KEY);
+  if (LAYOUTS.includes(l)) layoutMode = l;
+}catch(e){}
+function isPreviewOpen(){ return document.body.classList.contains('pv-open'); }
+function openPreview(){
+  if (isPreviewOpen()) return;
+  renderPreview();
+  document.body.classList.add('pv-open');
+  document.getElementById('btnPreview')?.setAttribute('aria-expanded', 'true');
+  document.getElementById('fabPreview')?.setAttribute('aria-expanded', 'true');
+  /* 서랍이 열린 동안 뒤 화면은 Tab 으로도 잡히지 않게(inert — 모르는 브라우저는 그냥 무시) */
+  try{ document.querySelector('header.top').inert = true; document.getElementById('panel').inert = true; }catch(e){}
+  const c = document.getElementById('pvClose');
+  if (c){ try{ c.focus({preventScroll:true}); }catch(e){} }
+}
+function closePreview(opts = {}){
+  if (!isPreviewOpen()) return;
+  document.body.classList.remove('pv-open');
+  try{ document.querySelector('header.top').inert = false; document.getElementById('panel').inert = false; }catch(e){}
+  const b = document.getElementById('btnPreview');
+  const f = document.getElementById('fabPreview');
+  if (b) b.setAttribute('aria-expanded', 'false');
+  if (f) f.setAttribute('aria-expanded', 'false');
+  if (!opts.silent && b){ try{ b.focus({preventScroll:true}); }catch(e){} }
+}
+function applyLayout(mode, opts = {}){
+  if (!LAYOUTS.includes(mode)) mode = 'wide';
+  layoutMode = mode;
+  /* 폰(≤900px)은 나란히가 불가능하니, 저장값이 split 이어도 1단 + 서랍으로 그린다 */
+  let eff = mode;
+  try{ if (window.matchMedia && window.matchMedia('(max-width:900px)').matches) eff = 'wide'; }catch(e){}
+  document.body.dataset.layout = eff;
+  const t = document.getElementById('layoutToggle');
+  if (t){
+    const split = mode === 'split';
+    t.setAttribute('aria-pressed', split ? 'true' : 'false');
+    t.title = split ? '나란히 보기 켜짐 — 누르면 입력을 화면 전체로 봅니다'
+                    : '입력 52% : 미리보기 48% 로 나란히 보기';
+  }
+  if (!opts.keepDrawer) closePreview({silent:true});
+  try{ localStorage.setItem(LAYOUT_KEY, mode); }catch(e){}
+  const wrap = document.getElementById('stageWrap');
+  if (wrap){ wrap.scrollTop = 0; wrap.scrollLeft = 0; }
+  setTimeout(renderPreview, 30);        // 서랍/칸 폭이 바뀐 뒤 캔버스 크기를 한 번 더 맞춘다
+}
+document.getElementById('btnPreview').addEventListener('click', openPreview);
+document.getElementById('fabPreview').addEventListener('click', openPreview);
+document.getElementById('pvClose').addEventListener('click', () => closePreview());
+document.getElementById('pvScrim').addEventListener('click', () => closePreview());
+document.getElementById('layoutToggle').addEventListener('click', () => {
+  applyLayout(layoutMode === 'split' ? 'wide' : 'split');
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isPreviewOpen()){ e.preventDefault(); closePreview(); }
+});
+
 document.getElementById('tabs').addEventListener('click', e => {
   const b = e.target.closest('button[data-tab]'); if (!b) return;
   state.tab = b.dataset.tab;
   [...document.querySelectorAll('#tabs button')].forEach(x => x.classList.toggle('on', x === b));
   persist(); renderPanel({top:true}); renderPreview();
-  document.querySelector('header.top').style.setProperty('--tab', state.tab === 'weekly' ? 'navy' : 'burg');
+  document.querySelector('header.top').style.setProperty('--tab', state.tab === 'daily' ? 'burg' : 'navy');
 });
 
 /* ── 토스트 ──────────────────────────────────── */
@@ -5121,7 +5500,7 @@ function toast(msg, kind = ''){
    · 웹앱 주소가 없거나 NO_API_KEY 면 무엇을 고쳐야 하는지 그 자리에서 안내한다. */
 const POLISH_FIELD = {
   comment:  { k:'s:comment',  kind:'관리 코멘트' },
-  wcomment: { k:'s:wcomment', kind:'주간 코멘트' }
+  wcomment: { k:'s:wcomment', kind:'종합 코멘트' }
 };
 const polishUndo = {};
 let polishing = false;
@@ -5196,6 +5575,7 @@ async function runPolish(field, btn){
     setPolishState(field, '다듬을 메모를 먼저 적어 주세요', 'err');
     return toast('코멘트를 먼저 적어 주세요', 'err');
   }
+  if (DEMO_BUILD) return demoRunPolish(field, btn, raw, s);   /* 데모 — 예시 문장 */
   if (!cfg.url){
     toast('먼저 ⚙ 전체 설정 → 🔗 구글 시트 연결에서 Apps Script 웹앱 주소를 넣어 주세요', 'err');
     openSettings('sheet');
@@ -5298,8 +5678,17 @@ async function runBulkPolish(){
     return toast('다듬을 관리 코멘트가 없어요 · ③ 표에서 학생을 골라 메모를 적어 주세요', 'err');
   }
   if (DEMO_BUILD){
-    setBulkState('데모 페이지에서는 AI 다듬기를 실제로 돌리지 않아요', 'err');
-    return toast('데모 페이지에서는 AI 다듬기를 쓸 수 없어요 · Apps Script 웹앱과 Gemini 키가 연결된 실전 주소에서 동작해요', 'err');
+    /* 데모 — Gemini 대신 예시 문장으로 채운다 */
+    let demoN = 0;
+    targets.forEach(({ s, i }) => {
+      const raw = String(s.comment ?? '').trim();
+      polishUndo[`${tabAt}|${i}|comment`] = raw;
+      s.comment = demoPolishText('comment', raw, s);
+      demoN++;
+    });
+    persist(); renderPanel(); schedulePreview(); syncStuMarks();
+    setBulkState(`✨ 데모 — ${demoN}명 코멘트를 예시 문장으로 다듬었어요 · 학생을 고르면 [↩ 되돌리기]로 원문`, 'on');
+    return toast(`데모 모드 — 반 전체 ${demoN}명 코멘트를 예시 문장으로 다듬었어요 (실제 Gemini 아님)`, 'ok');
   }
   if (!cfg.url){
     setBulkState('먼저 ⚙ 전체 설정 → 🔗 구글 시트 연결에서 Apps Script 웹앱 주소를 넣어 주세요', 'err');
@@ -5380,7 +5769,7 @@ function fileBase(kind, c, s){
   const d = c.date || todayStr();
   return kind === 'daily'
     ? `${safe(d)}_${safe(c.tab)}_${safe(s.name || '학생')}_일일문자`
-    : `${safe(d)}_${safe(c.tab)}_${safe(s.name || '학생')}_누적테스트_${c.weekly.weekNo}주차`;
+    : `${safe(d)}_${safe(c.tab)}_${safe(s.name || '학생')}_누적분석_${ctRangeOf(c)}~${ctRangeEnd(c)}회`;
 }
 
 function pngBlobOf(c, s){
@@ -5413,12 +5802,9 @@ function dateIssues(c){
     const wd = WEEK_KO[new Date(+m[1], +m[2] - 1, +m[3]).getDay()];
     if (!days.includes(wd)) out.push(`· ${c.name}(${days} 반) 수업일이 ${wd}요일이에요`);
   }
-  /* v4.13 — 주간: 학년 평균에 아직 안 모인 반이 있으면 알려 준다(AUTO일 때만) */
-  if (state.tab === 'weekly' && ensureWeeklyAuto(c).avg){
-    const r = weeklyStats(c);
-    if (r.classes < CLASS_TABS.length)
-      out.push(`· 학년 평균이 ${CLASS_TABS.length}개 반 중 ${r.classes}개 반 점수로만 계산됐어요 (다른 반 저장 후 📥 시트 불러오기)`);
-  }
+  /* v5.0 — 분석표: 누적테스트 시트를 아직 안 불러왔으면 먼저 알려 준다 */
+  if (state.tab !== 'daily' && !ctLoaded())
+    out.push('· 누적테스트 시트(📚·📝·📊)를 아직 불러오지 않았어요 — [📥 시트 불러오기]를 먼저 눌러 주세요');
   return out;
 }
 function confirmDate(c, what){
@@ -5444,6 +5830,8 @@ document.getElementById('btnPng').addEventListener('click', async () => {
   downloadBlob(blob, fileBase(state.tab, c, s) + '.png');
   toast(`${s.name || '학생'} PNG 저장 완료 · ${state.tab === 'daily' ? '1080px 세로형' : '1080px'}`, 'ok');
 });
+/* v5.1 — 미리보기 서랍 안의 [⬇ PNG] 는 머리말 단추와 같은 일을 한다(서랍을 닫지 않고 저장) */
+document.getElementById('btnPngMini').addEventListener('click', () => document.getElementById('btnPng').click());
 
 /* ── v4.14e 📋 이미지 복사 (신윤지T 전용) ──────────────────────────────
    지금 고른 학생·탭의 미리보기를 PNG Blob 으로 만들어 클립보드에 넣는다.
@@ -5552,17 +5940,19 @@ document.getElementById('btnAll').addEventListener('click', async () => {
     files.push({name: fileBase(state.tab, c, s) + '.png', u8: buf});
   }
   const zip = zipStore(files);
-  downloadBlob(zip, `${safe(c.date)}_${safe(c.tab)}_${state.tab === 'daily' ? '일일문자' : '누적테스트'}.zip`);
+  downloadBlob(zip, `${safe(c.date)}_${safe(c.tab)}_${state.tab === 'daily' ? '일일문자' : '누적분석표'}.zip`);
 
   /* 시트 연결 전(공개 데모) — ZIP 만 저장하고 짧게 안내한 뒤 끝낸다(모달로 흐름을 막지 않음) */
   if (!cfg.url){
-    toast(`${n}장을 ZIP으로 저장했어요 (시트 자동 저장은 ⚙ 구글 시트 연결 후 동작)`, 'ok');
+    toast(DEMO_BUILD
+      ? `${n}장을 ZIP으로 저장했어요 · 데모 모드에서는 실제 시트에 저장되지 않습니다`
+      : `${n}장을 ZIP으로 저장했어요 (시트 자동 저장은 ⚙ 구글 시트 연결 후 동작)`, 'ok');
     return;
   }
 
   /* 시트 연결 후 — ZIP 직후 같은 내용을 시트로도 보낸다 */
   toast(`${n}장 ZIP 저장 · 시트로 보내는 중…`);
-  const payload = state.tab === 'daily' ? dailyPayload(c) : weeklyPayload(c);
+  const payload = state.tab === 'daily' ? dailyPayload(c) : analysisPayload(c);
   try{
     await postToSheet(payload);
     if (state.tab === 'daily'){ applyMakeupsLocal(c); persist(); refreshPendBox(); }
@@ -5610,29 +6000,20 @@ function dailyPayload(c){
       /* v4.13 📝 지난 시험 — {종류:'보강'|'재시험', 단원, 점수} · 없으면 null (Apps Script v4.11 이 처리) */
       '지난 시험': (r => r ? {'종류': r.type === 'boost' ? '보강' : (r.type === 'exempt' ? '면제' : '재시험'), '단원': r.unit, '점수': r.score == null ? '' : r.score} : null)(mkReady(c, s))
     })),
+    /* v5.0 — 이번 회차 오답번호(웹에서 고친 값만) → 📝 누적_오답입력 해당 회차 칸 */
+    cumul: (() => {
+      const rd = Number(c.cumulRound) || 0;
+      if (!rd) return null;
+      const wrong = [];
+      c.students.forEach(s => {
+        if (!String(s.name || '').trim()) return;
+        const ct = ensureCt(s);
+        if (!Object.prototype.hasOwnProperty.call(ct.w, rd)) return;
+        wrong.push({tab: c.tab, name: s.name, round: rd, value: String(ct.w[rd] || '')});
+      });
+      return wrong.length ? {wrong} : null;
+    })(),
     archiveRows: rows
-  };
-}
-
-function weeklyPayload(c){
-  const w = c.weekly;
-  const rows = [];
-  c.students.forEach(s => {
-    const cur = Number(w.weekNo);
-    const sc = s.wscores && s.wscores[cur] !== '' && s.wscores[cur] != null ? Number(s.wscores[cur]) : '';
-    rows.push({
-      '주차': `${cur}주차`, '반명': c.name, '과정': w.rangeNow, '영역': w.rangeTrack,
-      '학년 평균': round1Or(w.avg), '응시 인원': w.respondents, '상위 컷': w.topCut,
-      '학생명': s.name, '내 점수': sc, '한줄 코멘트': s.wcomment || ''
-    });
-  });
-  return {
-    action:'saveWeekly', password: cfg.pw || '', sheetId: sheetIdOf(cfg.sheet) || DEFAULT_SHEET,
-    tab: '📊 주간_누적테스트', week: Number(w.weekNo), date: c.date,
-    weekInfo: {'주차': `${w.weekNo}주차`, '과정': w.rangeNow, '영역': w.rangeTrack,
-      '문항': w.items, '시간': w.minutes, '학년 평균': round1Or(w.avg), '응시 인원': w.respondents,
-      '상위 %컷': w.topPct, '상위 컷': w.topCut, '복습 단원': w.chips},
-    rows
   };
 }
 
@@ -5663,7 +6044,7 @@ async function postToSheet(payload, opts){
 }
 
 /* ── 📥 시트에서 불러오기 (v3.7 · doGet ?action=load) ─────────
-   시트가 가진 값(담당 선생님·명단·학교·누적 단원 점수·최근 과제율·주간 점수·단원 목록)만
+   시트가 가진 값(담당 선생님·명단·학교·누적 단원 점수·최근 과제율·단원 목록·누적테스트 3탭)만
    덮어쓰고, 웹에서만 쓰는 값(출결·오답·코멘트·오늘 점수·진도·숙제·주차 설정)은 그대로 둔다. */
 let loadingSheet = false;
 
@@ -5742,7 +6123,7 @@ function mergeSheetClass(c, d){
     c.unitAvg = d.unitAverages.map(v => round1Or(sheetNum(v)));   // 시트 값도 1자리로 맞춰 둔다
   }
   /* v4.13 — 주간표 '반 평균'은 더 이상 학년 평균 칸에 넣지 않는다.
-     학년 평균은 7개 반 학생 점수를 모아 weeklyData 가 직접 계산한다(gradeWeekAvg).
+     학년 평균은 이제 시트 📊 주간_누적테스트가 계산한 값을 그대로 읽는다(v5.0).
      시험 본 주차 행만 만들어 둔다. */
   if (Array.isArray(d.weeklyAverages)){
     d.weeklyAverages.forEach((v, i) => {
@@ -5800,16 +6181,68 @@ function mergeSheetClass(c, d){
   return list.filter(r => String((r && r.name) || '').trim()).length;
 }
 
+/* v5.0 — 📚·📊·📝 세 탭에서 읽은 값을 state.cumul(반 공통)과 학생 s.ct 에 넣는다.
+   반·이름이 같은 학생에게만 넣으므로, 시트에 없는 학생은 건드리지 않는다. */
+function applyCumul(cu){
+  const out = {rounds:0, students:0};
+  if (!cu || typeof cu !== 'object') return out;
+  const st = ensureCumul();
+  if (Array.isArray(cu.db)){
+    st.db = cu.db.map(x => ({
+      no: Number(x.no) || 0, code: String(x.code || ''), range: String(x.range || ''),
+      courses: (Array.isArray(x.courses) ? x.courses : []).map(v => String(v == null ? '' : v).trim()),
+      majors: (Array.isArray(x.majors) ? x.majors : []).map(v => String(v == null ? '' : v).trim())
+    }));
+    out.rounds = st.db.length;
+  }
+  if (Array.isArray(cu.sum)){
+    st.sum = cu.sum.map(x => ({no:Number(x.no) || 0, n:sheetNum(x.n), avg:sheetNum(x.avg), top:sheetNum(x.top)}));
+  }
+  if (Array.isArray(cu.courses) && cu.courses.filter(v => String(v || '').trim()).length >= 6)
+    st.courses = cu.courses.slice(0, 6).map(v => String(v || '').trim());
+  st.at = nowText();
+  (Array.isArray(cu.students) ? cu.students : []).forEach(row => {
+    const tab = String((row && row.tab) || '').trim();
+    const name = String((row && row.name) || '').trim();
+    if (!tab || !name) return;
+    const c = (state.classes || {})[tab];
+    if (!c) return;
+    const s = (c.students || []).find(x => String((x && x.name) || '').trim() === name);
+    if (!s) return;
+    const ct = ensureCt(s);
+    ct.w = {}; ct.s = {}; ct.c = {};
+    (Array.isArray(row.wrong) ? row.wrong : []).forEach((v, i) => {
+      const txt = String(v == null ? '' : v).trim();
+      if (txt) ct.w[i + 1] = txt;
+    });
+    (Array.isArray(row.scores) ? row.scores : []).forEach((v, i) => {
+      const n = sheetNum(v);
+      if (n !== '') ct.s[i + 1] = n;
+    });
+    (Array.isArray(row.clinic) ? row.clinic : []).forEach((v, i) => {
+      const t = String(v == null ? '' : v).trim().toUpperCase();
+      const rd = CT_CLINIC_ROUNDS[i];
+      if (rd && (t === 'O' || t === 'X')) ct.c[rd] = t;
+    });
+    out.students++;
+  });
+  return out;
+}
+
 function setSheetLoadInfo(){
   const el = document.getElementById('cfgLoadInfo');
   if (el){
     const info = state.sheetLoad || {};
-    el.textContent = info.at
-      ? `마지막 불러오기 ${info.at} · ${info.classes}개 반 ${info.students}명 (시트 명단으로 교체)`
-      : '아직 시트에서 불러오지 않았어요.';
+    const cum = ensureCumul();
+    const ctxt = cum.db.length ? ` · 누적테스트 ${cum.db.length}회차` : '';
+    el.textContent = DEMO_BUILD
+      ? `데모 · 가상 데이터 ${info.classes || CLASS_TABS.length}개 반 ${info.students || demoStudentCount()}명${ctxt} (실제 시트와 연결되지 않음)`
+      : (info.at
+        ? `마지막 불러오기 ${info.at} · ${info.classes}개 반 ${info.students}명 (시트 명단으로 교체)${ctxt}`
+        : '아직 시트에서 불러오지 않았어요.');
   }
   const st = document.getElementById('cfgState');
-  if (st) st.textContent = cfg.url ? '시트 연결됨' : '시트 미연결';
+  if (st) st.textContent = DEMO_BUILD ? '데모 · 시트 미연결' : (cfg.url ? '시트 연결됨' : '시트 미연결');
 }
 
 function applySheetPayload(body){
@@ -5822,6 +6255,7 @@ function applySheetPayload(body){
     const n = mergeSheetClass(c, src[tab]);
     if (n > 0){ info.classes++; info.students += n; }
   });
+  if (body.cumul) applyCumul(body.cumul);       // v5.0 — 📚·📊·📝 누적테스트 3탭
   state.stuIdx = Math.min(Math.max(0, state.stuIdx || 0), Math.max(0, cls().students.length - 1));
   state.sheetLoad = { at: nowText(), classes: info.classes, students: info.students };
   setSheetLoadInfo();
@@ -5838,6 +6272,7 @@ function setLoadBusy(on){
 /* quiet: 페이지를 열 때 자동 불러오기 — 실패해도 토스트 없이 콘솔에만 남긴다. */
 async function loadFromSheet(opts = {}){
   const quiet = !!opts.quiet;
+  if (DEMO_BUILD) return demoLoad(quiet);          /* 데모 — 시트 대신 가상 데이터 */
   if (!cfg.url){
     if (!quiet){
       toast('먼저 ⚙ 전체 설정 → 🔗 구글 시트 연결에서 웹앱 주소를 넣어 주세요', 'err');
@@ -5865,7 +6300,7 @@ async function loadFromSheet(opts = {}){
     persist(); refreshSelects(); renderPanel(); renderPreview();
     const found = Object.keys(body.classes || {}).length;
     if (info.classes) toast(`시트 명단으로 ${info.classes}개 반 ${info.students}명을 교체했어요!`, 'ok');
-    else if (found < CLASS_TABS.length) toast(`시트에서 반 탭 ${found}개만 찾았어요 — 탭 이름(의특PB~의특MA+)과 Apps Script v3.15 배포를 확인해 주세요`, 'err');
+    else if (found < CLASS_TABS.length) toast(`시트에서 반 탭 ${found}개만 찾았어요 — 탭 이름(의특PB~의특MA+)과 Apps Script v5.2 배포를 확인해 주세요`, 'err');
     else toast('시트에 아직 학생 명단이 없어요 · 반 탭 명단 행에 이름을 넣어 주세요', 'err');
     return true;
   }catch(err){
@@ -5890,10 +6325,13 @@ document.getElementById('btnSheet').addEventListener('click', async () => {
   if (!c.students.length) return toast('학생이 없어서 저장할 내용이 없어요', 'err');
   if (cfg.url && !confirmDate(c, '시트에 저장')) return;
   if (cfg.url && state.tab === 'daily' && !confirmMakeups(c)) return toast('저장하지 않았어요 · 📝 지난 시험 입력을 확인해 주세요', 'err');
-  const payload = state.tab === 'daily' ? dailyPayload(c) : weeklyPayload(c);
+  const payload = state.tab === 'daily' ? dailyPayload(c) : analysisPayload(c);
   if (!cfg.url){
-    openPayload(payload, '시트로 보낼 내용 (연결 전 미리보기)',
-      '아직 Apps Script 주소가 없어서 실제 전송은 하지 않고, 보낼 구조만 보여 드려요. ⚙ 전체 설정 → 🔗 구글 시트 연결에서 주소를 넣으면 이 내용이 그대로 전송돼요.');
+    if (DEMO_BUILD) toast('데모 모드에서는 실제 시트에 저장되지 않습니다 · 보낼 구조만 미리보기로 보여 드려요', 'ok');
+    openPayload(payload, DEMO_BUILD ? '시트로 보낼 내용 (데모 미리보기)' : '시트로 보낼 내용 (연결 전 미리보기)',
+      DEMO_BUILD
+        ? '데모 페이지라 실제 시트로는 보내지 않아요. 실전 주소에서는 이 내용이 그대로 전송돼요.'
+        : '아직 Apps Script 주소가 없어서 실제 전송은 하지 않고, 보낼 구조만 보여 드려요. ⚙ 전체 설정 → 🔗 구글 시트 연결에서 주소를 넣으면 이 내용이 그대로 전송돼요.');
     return;
   }
   toast('시트로 보내는 중…');
@@ -5935,9 +6373,9 @@ document.getElementById('plCopy').addEventListener('click', async () => {
 });
 document.getElementById('plClose').addEventListener('click', () => document.getElementById('mPayload').classList.remove('on'));
 
-/* ── ⚙ 전체 설정 (탭 4개: 과정·단원 / 주간 출제 범위 / 반·선생님 / 시트 연결) ── */
+/* ── ⚙ 전체 설정 (탭 3개: 과정·단원 / 반·선생님 / 시트 연결) ── */
 const mSettings = document.getElementById('mSettings');
-const SET_TABS = ['courses','ranges','teachers','sheet'];
+const SET_TABS = ['courses','teachers','sheet'];
 
 function renderCourseEditor(){
   const wrap_ = document.getElementById('courseList');
@@ -6011,18 +6449,7 @@ document.getElementById('resetCourses').addEventListener('click', () => {
   persist(); renderCourseEditor(); renderPanel(); renderPreview();
 });
 
-/* ── 전체 설정: 탭 전환 · 주간 출제 범위 · 선생님/반 이름 ── */
-function renderRangeEditor(){
-  const wrap_ = document.getElementById('rangeList');
-  wrap_.innerHTML = state.weeklyRanges.map((r, i) => `
-    <div class="crow range" data-ri="${i}">
-      <input type="text" data-r="name" data-ri="${i}" value="${esc(r)}" placeholder="예: 중2-2 · 도형의 닮음">
-      <button class="btn sm ghost" data-ract="del" data-ri="${i}" title="범위 삭제">×</button>
-    </div>`).join('') || '<p class="hint">등록된 출제 범위가 없어요. <b>＋ 범위 추가</b>로 만들어 주세요.</p>';
-  const cnt = document.getElementById('rangeCount');
-  if (cnt) cnt.textContent = state.weeklyRanges.length;
-}
-
+/* ── 전체 설정: 탭 전환 · 선생님/반 이름 ── */
 function renderTeacherEditor(){
   const w = document.getElementById('teacherList');
   w.innerHTML = state.teachers.map((t, i) => `
@@ -6045,7 +6472,6 @@ function openSettingsTab(name){
   [...document.querySelectorAll('#stabBar button')].forEach(b => b.classList.toggle('on', b.dataset.stab === name));
   document.querySelectorAll('#mSettings .spanel').forEach(p => { p.hidden = p.dataset.sp !== name; });
   if (name === 'courses') renderCourseEditor();
-  if (name === 'ranges') renderRangeEditor();
   if (name === 'teachers') renderTeacherEditor();
   if (name === 'sheet'){
     document.getElementById('cfgUrl').value = cfg.url || '';
@@ -6070,6 +6496,7 @@ const URL_DBL_SLASH = '/' + '/';
 
 /* 📊 시트 열기 — 설정의 시트 ID(또는 주소)로 새 탭에서 바로 연다. 비어 있으면 연결 설정 탭을 열어 준다. */
 document.getElementById('btnOpenSheet').addEventListener('click', () => {
+  if (DEMO_BUILD){ toast('데모 페이지에서는 실제 구글 시트를 열지 않아요 · 가상 데이터로만 동작합니다'); return; }
   const id = sheetIdOf(cfg.sheet || DEFAULT_SHEET);
   if (!id){
     toast('먼저 ⚙ 전체 설정 → 🔗 구글 시트 연결에서 스프레드시트 ID(또는 주소)를 넣어 주세요!', 'err');
@@ -6085,36 +6512,6 @@ document.getElementById('stabBar').addEventListener('click', e => {
 document.getElementById('settingsClose').addEventListener('click', () => mSettings.classList.remove('on'));
 
 /* 출제 범위 목록 */
-document.getElementById('rangeList').addEventListener('input', e => {
-  const t = e.target;
-  if (t.dataset.r !== 'name') return;
-  const i = Number(t.dataset.ri);
-  if (i < 0 || i >= state.weeklyRanges.length) return;
-  state.weeklyRanges[i] = t.value;
-  persist();
-});
-document.getElementById('rangeList').addEventListener('change', () => { renderPanel(); schedulePreview(); });
-document.getElementById('rangeList').addEventListener('click', e => {
-  const b = e.target.closest('[data-ract]'); if (!b) return;
-  if (b.dataset.ract === 'del'){
-    state.weeklyRanges.splice(Number(b.dataset.ri), 1);
-    persist(); renderRangeEditor(); renderPanel();
-  }
-});
-document.getElementById('addRange').addEventListener('click', () => {
-  state.weeklyRanges.push('새 범위');
-  persist(); renderRangeEditor(); renderPanel();
-  const list = document.querySelectorAll('#rangeList input');
-  const last = list[list.length - 1];
-  if (last){ last.focus(); last.select(); }
-});
-document.getElementById('resetRanges').addEventListener('click', () => {
-  if (!confirm('주간 출제 범위 목록을 기본값으로 되돌릴까요? 직접 고친 목록은 사라집니다.')) return;
-  state.weeklyRanges = cloneRanges();
-  persist(); renderRangeEditor(); renderPanel(); renderPreview();
-  toast('주간 출제 범위를 기본값으로 되돌렸어요', 'ok');
-});
-
 /* 선생님 목록 · 반 이름 */
 document.getElementById('teacherList').addEventListener('input', e => {
   const t = e.target;
@@ -6352,12 +6749,16 @@ function initLock(){
 function boot(){
   initLock();                                 // v4.14 — 실전이면 잠금 화면부터(데모는 그냥 통과)
   applyZoom(zoomMode, {resetScroll:false});   // v4.11 — 저장된 배율(처음에는 70%)을 먼저 적용
+  applyLayout(layoutMode, {keepDrawer:true}); // v5.1 — 저장된 레이아웃(입력 크게 / 나란히)도 먼저 적용
   /* v4.13 — 페이지를 열 때마다 모든 반의 수업일을 오늘로 맞춘다(지난 수업 날짜가 그대로 남지 않게).
      다른 날짜로 고쳐 쓰면 저장·PNG 때 경고창이 한 번 더 확인한다. */
   const today = todayStr();
   Object.values(state.classes || {}).forEach(c => { if (c && typeof c === 'object' && c.date !== today) c.date = today; });
   persistNow();
   if (applyUrlPick()) persistNow();      // 링크로 연 반·선생님도 다음에 그대로 열린다
+  /* v5.0 — 저장해 둔 탭(일일문자 / 누적테스트 분석표)을 머리말 단추와 색에 맞춘다 */
+  [...document.querySelectorAll('#tabs button')].forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
+  document.querySelector('header.top').style.setProperty('--tab', state.tab === 'daily' ? 'burg' : 'navy');
   state.stuIdx = Math.min(Math.max(0, state.stuIdx || 0), Math.max(0, cls().students.length - 1));
   refreshSelects();
   renderPanel();
